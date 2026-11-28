@@ -58,22 +58,23 @@ is that of catR's `semTheta` with its default `sem.type = "classic"`, which
 catR has given the WLE since version 3.0, because the corrected formula sometimes
 led to mathematical problems ([catR's
 NEWS](https://github.com/cran/catR/blob/master/NEWS)); its `sem.type = "new"` is
-the sandwich formula of {cite:t}`Magis2016`. With
-`bounds=(-4, 4)`, catR's default range, the parity tests
+the sandwich formula of {cite:t}`Magis2016`. irtlib's parity tests compare the
+estimate with catR's on fixed responses, as irtlib's
+{external+irtlib:doc}`Weighted Likelihood <methods/ability/wle>` page says. With
+`bounds=(-4, 4)`, catR's default range, catsim's parity tests
 ({doc}`ADR-0020 </adr/0020-catr-as-the-reference>`) find the same estimates and
-standard errors on fixed responses, all-correct and all-incorrect ones
-included, and in whole tests on recorded responses under MFI, bOpt and MLWI
+standard errors in whole tests on recorded responses under MFI, bOpt and MLWI
 selection, with one departure, which they keep as an expected failure.
 
 When the modified score has several roots in the range, catR's `uniroot` returns
 whichever root its search converges to, and catsim the one of largest weighted
 likelihood (see Definition); no setting makes catsim follow catR. Two items
 with guessing, one answered correctly and the other incorrectly, can give three
-roots, two maxima and a minimum: on one such pattern catR returns −0.59 and
-catsim 0.66. In a whole test with MLWI selection, the roots after the first two
-items are −0.44, 0.63 and 0.84, and catR returns 0.84 and catsim −0.44; the test's
-items are the same in both, and the estimates agree again from the third
-response on.
+roots, two maxima and a minimum: on one such pattern, a case of irtlib's parity
+tests, catR returns −0.59 and catsim 0.66. In a whole test with MLWI selection,
+the roots after the first two items are −0.44, 0.63 and 0.84, and catR returns
+0.84 and catsim −0.44; the test's items are the same in both, and the estimates
+agree again from the third response on.
 :::
 
 ## Guarantees

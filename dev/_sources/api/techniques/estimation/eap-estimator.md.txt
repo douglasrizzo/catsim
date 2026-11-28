@@ -74,9 +74,10 @@ weights[[0, -1]] /= 2
 catr_eap = EAPEstimator(grid=QuadratureGrid(nodes=numpy.linspace(-4, 4, 33), weights=weights))
 ```
 
-On such grids the parity tests find catR's estimates and standard errors, to a
-relative $10^{-10}$, on fixed responses under normal and uniform priors,
-on catsim's 121 nodes as on catR's 33, and in whole tests on recorded responses.
+On such grids irtlib's parity tests find catR's estimates and standard errors,
+to a relative $10^{-10}$, on fixed responses, as irtlib's
+{external+irtlib:doc}`Expected A Posteriori <methods/ability/eap>` page says, and
+catsim's parity tests find them in whole tests on recorded responses.
 The simulations that check the randomized selectors against catR estimate with
 this estimator too. They find no departure.
 :::

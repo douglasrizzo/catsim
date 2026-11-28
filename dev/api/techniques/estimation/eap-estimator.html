@@ -540,9 +540,10 @@ weights reproduces catR’s estimator:</p>
 <span class="n">catr_eap</span> <span class="o">=</span> <span class="n">EAPEstimator</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">QuadratureGrid</span><span class="p">(</span><span class="n">nodes</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">33</span><span class="p">),</span> <span class="n">weights</span><span class="o">=</span><span class="n">weights</span><span class="p">))</span>
 </pre></div>
 </div>
-<p class="sd-card-text">On such grids the parity tests find catR’s estimates and standard errors, to a
-relative <span class="math notranslate nohighlight">\(10^{-10}\)</span>, on fixed responses under normal and uniform priors,
-on catsim’s 121 nodes as on catR’s 33, and in whole tests on recorded responses.
+<p class="sd-card-text">On such grids irtlib’s parity tests find catR’s estimates and standard errors,
+to a relative <span class="math notranslate nohighlight">\(10^{-10}\)</span>, on fixed responses, as irtlib’s
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/ability/eap.html" title="(in irtlib v0.1.0)"><span class="xref std std-doc">Expected A Posteriori</span></a> page says, and
+catsim’s parity tests find them in whole tests on recorded responses.
 The simulations that check the randomized selectors against catR estimate with
 this estimator too. They find no departure.</p>
 </div>

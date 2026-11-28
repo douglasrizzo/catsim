@@ -525,15 +525,14 @@ page compares the estimate with the MLE and with EAP’s.</p>
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Comparison with catR</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">The estimator is catR’s Bayes modal estimator, <code class="docutils literal notranslate"><span class="pre">thetaEst</span></code> with <code class="docutils literal notranslate"><span class="pre">method</span> <span class="pre">=</span> <span class="pre">&quot;BM&quot;</span></code>,
-and its standard error is that of catR’s <code class="docutils literal notranslate"><span class="pre">semTheta</span></code>. With <code class="docutils literal notranslate"><span class="pre">bounds=(-4,</span> <span class="pre">4)</span></code>,
-catR’s default range, and the matching prior, the parity tests
+and its standard error is that of catR’s <code class="docutils literal notranslate"><span class="pre">semTheta</span></code>. irtlib’s parity tests
+compare the estimate with catR’s on fixed responses, as irtlib’s
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/ability/map.html" title="(in irtlib v0.1.0)"><span class="xref std std-doc">Maximum A Posteriori</span></a> page says. With
+<code class="docutils literal notranslate"><span class="pre">bounds=(-4,</span> <span class="pre">4)</span></code>, catR’s default range, catsim’s parity tests
 (<a class="reference internal" href="../../../adr/0020-catr-as-the-reference.html"><span class="doc">ADR-0020</span></a>) find the same estimates and
-standard errors on fixed responses, all-correct and all-incorrect ones
-included, under a standard normal prior, a normal prior of mean 0.5 and standard
-deviation 1.5 and a uniform prior on <span class="math notranslate nohighlight">\([-3, 3]\)</span>, and in whole tests on recorded
-responses under MFI, bOpt and MLWI selection. They find no departure. catR’s
-Jeffreys prior has no <code class="docutils literal notranslate"><span class="pre">log_prior</span></code> counterpart, since it depends on the
-administered items.</p>
+standard errors in whole tests on recorded responses under MFI, bOpt and MLWI
+selection, and no departure. catR’s Jeffreys prior has no <code class="docutils literal notranslate"><span class="pre">log_prior</span></code>
+counterpart, since it depends on the administered items.</p>
 </div>
 </details></section>
 <section id="guarantees">

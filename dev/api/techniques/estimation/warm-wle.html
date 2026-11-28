@@ -526,21 +526,22 @@ is that of catR’s <code class="docutils literal notranslate"><span class="pre"
 catR has given the WLE since version 3.0, because the corrected formula sometimes
 led to mathematical problems (<a class="reference external" href="https://github.com/cran/catR/blob/master/NEWS">catR’s
 NEWS</a>); its <code class="docutils literal notranslate"><span class="pre">sem.type</span> <span class="pre">=</span> <span class="pre">&quot;new&quot;</span></code> is
-the sandwich formula of <span class="bibtex-citation" id="id2">Magis [<a class="reference internal" href="#id38" title="D. Magis. Efficient standard error formulas of ability estimators with dichotomous item response models. Psychometrika, 81(1):184–200, 2016. Not openly available. doi:10.1007/s11336-015-9443-3.">2016</a>]</span>. With
-<code class="docutils literal notranslate"><span class="pre">bounds=(-4,</span> <span class="pre">4)</span></code>, catR’s default range, the parity tests
+the sandwich formula of <span class="bibtex-citation" id="id2">Magis [<a class="reference internal" href="#id38" title="D. Magis. Efficient standard error formulas of ability estimators with dichotomous item response models. Psychometrika, 81(1):184–200, 2016. Not openly available. doi:10.1007/s11336-015-9443-3.">2016</a>]</span>. irtlib’s parity tests compare the
+estimate with catR’s on fixed responses, as irtlib’s
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/ability/wle.html" title="(in irtlib v0.1.0)"><span class="xref std std-doc">Weighted Likelihood</span></a> page says. With
+<code class="docutils literal notranslate"><span class="pre">bounds=(-4,</span> <span class="pre">4)</span></code>, catR’s default range, catsim’s parity tests
 (<a class="reference internal" href="../../../adr/0020-catr-as-the-reference.html"><span class="doc">ADR-0020</span></a>) find the same estimates and
-standard errors on fixed responses, all-correct and all-incorrect ones
-included, and in whole tests on recorded responses under MFI, bOpt and MLWI
+standard errors in whole tests on recorded responses under MFI, bOpt and MLWI
 selection, with one departure, which they keep as an expected failure.</p>
 <p class="sd-card-text">When the modified score has several roots in the range, catR’s <code class="docutils literal notranslate"><span class="pre">uniroot</span></code> returns
 whichever root its search converges to, and catsim the one of largest weighted
 likelihood (see Definition); no setting makes catsim follow catR. Two items
 with guessing, one answered correctly and the other incorrectly, can give three
-roots, two maxima and a minimum: on one such pattern catR returns −0.59 and
-catsim 0.66. In a whole test with MLWI selection, the roots after the first two
-items are −0.44, 0.63 and 0.84, and catR returns 0.84 and catsim −0.44; the test’s
-items are the same in both, and the estimates agree again from the third
-response on.</p>
+roots, two maxima and a minimum: on one such pattern, a case of irtlib’s parity
+tests, catR returns −0.59 and catsim 0.66. In a whole test with MLWI selection,
+the roots after the first two items are −0.44, 0.63 and 0.84, and catR returns
+0.84 and catsim −0.44; the test’s items are the same in both, and the estimates
+agree again from the third response on.</p>
 </div>
 </details></section>
 <section id="guarantees">
