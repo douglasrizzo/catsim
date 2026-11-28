@@ -832,7 +832,7 @@ window.runMermaid = runMermaid;</script>
 <span class="k">class</span><span class="w"> </span><span class="nc">MLEstimator</span><span class="p">(</span><span class="n">BaseEstimator</span><span class="p">):</span>
 <span class="w">  </span><span class="sd">"""Estimate ability by numerically maximizing the IRT log-likelihood.</span>
 
-<span class="sd">  The maximum is irtlib's maximum likelihood estimate within ``bounds``, ``irtlib.ability.maximum_likelihood``,</span>
+<span class="sd">  The maximum is irtlib's maximum likelihood estimate within ``bounds``, :func:`irtlib.ability.maximum_likelihood`,</span>
 <span class="sd">  which finds the highest of several maxima. While every response is correct, or every response is</span>
 <span class="sd">  incorrect, the likelihood has no maximum, and the estimate takes Dodd's step :cite:p:`Dod90`</span>
 <span class="sd">  toward the bank's hardest or easiest item instead.</span>

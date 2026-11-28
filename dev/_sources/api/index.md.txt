@@ -11,10 +11,10 @@ strategies, their base classes and the helpers for custom strategies from
 from {mod}`catsim.metrics` and {mod}`catsim.plot`. The technique pages document each strategy with
 its method.
 
-The item bank (`irtlib.ItemBank`, with `irtlib.IrtModel`), the item response functions
-(`irtlib.irt`) and the array types (`irtlib.typing`) come from
-[irtlib](https://github.com/douglasrizzo/irtlib), the item response theory package catsim builds
-on; their docstrings are their reference.
+The item bank ({py:class}`irtlib.ItemBank`, with {py:class}`irtlib.IrtModel`), the item
+response functions ({py:mod}`irtlib.irt`) and the array types ({py:mod}`irtlib.typing`) come
+from irtlib, the item response theory package catsim builds on, whose
+{external+irtlib:doc}`API reference <api/index>` documents them.
 
 ```{toctree}
 :maxdepth: 2

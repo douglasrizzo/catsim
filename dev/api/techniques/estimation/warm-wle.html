@@ -516,8 +516,8 @@ standard error: 13 of 3,920 sets of responses (0.4% of their probability) on ran
 3PL tests of 2 to 8 items, none of 4,560 on 2PL tests.</p>
 <section id="computation">
 <h3>Computation<a class="headerlink" href="#computation" title="Link to this heading">#</a></h3>
-<p>The estimate is irtlib’s, <code class="docutils literal notranslate"><span class="pre">irtlib.ability.weighted_likelihood</span></code>. The modified score is evaluated at
-121 equally spaced points over the search range <span class="math notranslate nohighlight">\([\theta_{\min}, \theta_{\max}]\)</span> given by
+<p>The estimate is irtlib’s, <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/ability/wle.html#irtlib.ability.weighted_likelihood" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.ability.weighted_likelihood()</span></code></a>. The modified score is
+evaluated at 121 equally spaced points over the search range <span class="math notranslate nohighlight">\([\theta_{\min}, \theta_{\max}]\)</span> given by
 <code class="docutils literal notranslate"><span class="pre">bounds</span></code>, by default <span class="math notranslate nohighlight">\([-6, 6]\)</span>
 (<code class="docutils literal notranslate"><span class="pre">THETA_MIN_EXTENDED</span></code>, <code class="docutils literal notranslate"><span class="pre">THETA_MAX_EXTENDED</span></code>), to bracket its roots. On the
 default range the points are 0.1 apart, so two roots closer than that can fall

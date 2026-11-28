@@ -471,8 +471,7 @@ of strategy must do, and ends by running all four in one simulation. It assumes
 </pre></div>
 </div>
 <p>The item bank, the item response functions and the array types come from
-<a class="reference external" href="https://github.com/douglasrizzo/irtlib">irtlib</a>, the item response theory package catsim builds
-on.</p>
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/index.html" title="(in irtlib v0.1.0)"><span class="xref std std-doc">irtlib</span></a>, the item response theory package catsim builds on.</p>
 <p><code class="docutils literal notranslate"><span class="pre">&#64;override</span></code> marks each method that implements one of a base class, so that a type checker reports a
 method that overrides nothing, such as one with a misspelt name.</p>
 <section id="an-initializer">
@@ -580,10 +579,10 @@ stoppers that target a precision compare it with their targets;</p></li>
 </ul>
 <p>Look-ahead selectors, such as MEI, also call the estimator with responses the examinee has not
 given, which is one more reason for it to keep nothing about a session. For the likelihood,
-<code class="docutils literal notranslate"><span class="pre">irtlib.irt.log_likelihood_function</span></code> returns the log-likelihood of each row of responses as a
-function of the ability, and <code class="docutils literal notranslate"><span class="pre">irtlib.irt.log_response_probabilities</span></code> returns
-<span class="math notranslate nohighlight">\(\log P_i(\theta)\)</span> and <span class="math notranslate nohighlight">\(\log Q_i(\theta)\)</span>. A Bayesian estimator can build on irtlib’s quadrature
-grid, priors and posterior, in <code class="docutils literal notranslate"><span class="pre">irtlib.quadrature</span></code>.</p>
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/item-response-functions.html#irtlib.irt.log_likelihood_function" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.irt.log_likelihood_function()</span></code></a> returns the log-likelihood of each row of
+responses as a function of the ability, and
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/item-response-functions.html#irtlib.irt.log_response_probabilities" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.irt.log_response_probabilities()</span></code></a> returns <span class="math notranslate nohighlight">\(\log P_i(\theta)\)</span> and <span class="math notranslate nohighlight">\(\log Q_i(\theta)\)</span>. A Bayesian estimator can build on irtlib’s quadrature
+grid, priors and posterior, in <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/quadrature.html#module-irtlib.quadrature" title="(in irtlib v0.1.0)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">irtlib.quadrature</span></code></a>.</p>
 </section>
 <section id="a-selector">
 <h2>A Selector<a class="headerlink" href="#a-selector" title="Link to this heading">#</a></h2>

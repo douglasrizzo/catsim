@@ -896,15 +896,16 @@ likelihood estimate it is <span class="bibtex-citation" id="id6">[<a class="refe
 <div class="math notranslate nohighlight">
 \[SE(\hat{\theta}) = \frac{1}{\sqrt{I(\hat{\theta})}}.\]</div>
 <p>Every item adds information, so the more items an examinee answers, the smaller the standard
-error. These quantities come from <a class="reference external" href="https://github.com/douglasrizzo/irtlib">irtlib</a>, the item
-response theory package catsim builds on, in its <code class="docutils literal notranslate"><span class="pre">irtlib.irt</span></code> module.</p>
+error. These quantities come from <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/index.html" title="(in irtlib v0.1.0)"><span class="xref std std-doc">irtlib</span></a>, the item response
+theory package catsim builds on, in its <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/item-response-functions.html#module-irtlib.irt" title="(in irtlib v0.1.0)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">irtlib.irt</span></code></a> module.</p>
 <section id="the-item-matrix">
 <h3>The Item Matrix<a class="headerlink" href="#the-item-matrix" title="Link to this heading">#</a></h3>
 <p>In <a class="reference internal" href="api/index.html#module-catsim" title="catsim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">catsim</span></code></a> and irtlib, the items are a <a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code></a> with one row per item and
 one column per parameter, the <em>item matrix</em>. Its four columns hold <span class="math notranslate nohighlight">\(a\)</span>, <span class="math notranslate nohighlight">\(b\)</span>, <span class="math notranslate nohighlight">\(c\)</span> and <span class="math notranslate nohighlight">\(d\)</span>, in this
 order. A matrix with one, two or three columns is read as <span class="math notranslate nohighlight">\([b]\)</span>, <span class="math notranslate nohighlight">\([a, b]\)</span> or <span class="math notranslate nohighlight">\([a, b, c]\)</span>, and the missing
-parameters take the values <span class="math notranslate nohighlight">\(a = 1\)</span>, <span class="math notranslate nohighlight">\(c = 0\)</span> and <span class="math notranslate nohighlight">\(d = 1\)</span>. An item bank, irtlib’s <code class="docutils literal notranslate"><span class="pre">ItemBank</span></code>, holds
-an item matrix, and <code class="docutils literal notranslate"><span class="pre">ItemBank.generate</span></code> draws one at random:</p>
+parameters take the values <span class="math notranslate nohighlight">\(a = 1\)</span>, <span class="math notranslate nohighlight">\(c = 0\)</span> and <span class="math notranslate nohighlight">\(d = 1\)</span>. An item bank, irtlib’s
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/api/bank.html#irtlib.ItemBank" title="(in irtlib v0.1.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ItemBank</span></code></a>, holds an item matrix, and
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/api/bank.html#irtlib.ItemBank.generate" title="(in irtlib v0.1.0)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ItemBank.generate</span></code></a> draws one at random:</p>
 <div class="highlight-pycon notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ItemBank</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">ItemBank</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="s2">"1PL"</span><span class="p">)</span>
 <span class="go">ItemBank(n_items=5, model=1PL)</span>
@@ -997,7 +998,7 @@ given: <code class="docutils literal notranslate"><span class="pre">True</span><
 </pre></div>
 </div>
 <p>Estimators fall into two groups. Maximum likelihood estimators return the ability at which the
-responses are most likely, the maximum of the <em>log-likelihood</em> (<code class="docutils literal notranslate"><span class="pre">irtlib.irt.log_likelihood</span></code>).
+responses are most likely, the maximum of the <em>log-likelihood</em> (<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/item-response-functions.html#irtlib.irt.log_likelihood" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.irt.log_likelihood()</span></code></a>).
 Bayesian estimators combine the likelihood with a prior distribution of the abilities in the
 population. Each estimator also gives the standard error of its estimate, by its own formula
 (<a class="reference internal" href="api/techniques/estimation/index.html"><span class="doc">estimation techniques</span></a>).</p>
@@ -1026,8 +1027,8 @@ holds, after an optional minimum number of items.</p>
     simulate[simulate] -- &quot;one session per&lt;br&gt;examinee&quot; --&gt; engine
     simulate -- returns --&gt; result[SimulationResult]
     </pre><ul class="simple">
-<li><p><strong>The item bank.</strong> An <code class="docutils literal notranslate"><span class="pre">ItemBank</span></code>, from irtlib, holds the calibrated items, their parameters and
-their names, and never changes.</p></li>
+<li><p><strong>The item bank.</strong> An <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/api/bank.html#irtlib.ItemBank" title="(in irtlib v0.1.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ItemBank</span></code></a>, from irtlib, holds the calibrated items,
+their parameters and their names, and never changes.</p></li>
 <li><p><strong>The engine and the session.</strong> A <a class="reference internal" href="api/engine.html#catsim.CatEngine" title="catsim.CatEngine"><code class="xref py py-class docutils literal notranslate"><span class="pre">CatEngine</span></code></a> holds an item bank and the
 strategies of a test. Its three steps follow the lifecycle above: <code class="docutils literal notranslate"><span class="pre">start</span></code> sets the initial
 estimate, <code class="docutils literal notranslate"><span class="pre">select</span></code> chooses the next item and <code class="docutils literal notranslate"><span class="pre">answer</span></code> records a response, updates the estimate

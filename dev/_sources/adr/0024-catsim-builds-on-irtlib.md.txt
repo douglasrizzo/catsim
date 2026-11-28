@@ -45,8 +45,8 @@ and it has not been released.
 - catsim does not install on Python 3.11.
 - catsim's estimators run at irtlib's speed for one examinee; a slowdown that matters to a study is
   measured and taken to irtlib.
-- Until irtlib publishes its documentation, catsim's pages name irtlib's objects without linking
-  them.
+- catsim's pages link irtlib's objects to irtlib's documentation, the one built from irtlib's `dev`
+  branch until irtlib's first release.
 - An installation of catsim from GitHub fetches irtlib from GitHub too, at the pinned commit.
 
 ## Alternatives Considered

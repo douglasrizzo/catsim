@@ -805,11 +805,11 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">  Parameters</span>
 <span class="sd">  ----------</span>
 <span class="sd">  grid : QuadratureGrid or None, optional</span>
-<span class="sd">      irtlib's quadrature grid over which the posterior is evaluated. Default is</span>
+<span class="sd">      irtlib's :class:`~irtlib.quadrature.QuadratureGrid` over which the posterior is evaluated. Default is</span>
 <span class="sd">      ``QuadratureGrid.uniform()``, 121 nodes on [-6, 6].</span>
 <span class="sd">  log_prior : LogPrior or None, optional</span>
-<span class="sd">      Vectorized log-density of the prior, such as irtlib's ``normal_log_prior`` or</span>
-<span class="sd">      ``uniform_log_prior``. Default is ``normal_log_prior()``, the standard normal.</span>
+<span class="sd">      Vectorized log-density of the prior, such as irtlib's :func:`~irtlib.quadrature.normal_log_prior` or</span>
+<span class="sd">      :func:`~irtlib.quadrature.uniform_log_prior`. Default is ``normal_log_prior()``, the standard normal.</span>
 
 <span class="sd">  Raises</span>
 <span class="sd">  ------</span>

@@ -478,8 +478,8 @@ logistic model, and its seed gives the same bank every time. A calibrated bank c
 file, <code class="docutils literal notranslate"><span class="pre">ItemBank.from_csv(&quot;items.csv&quot;)</span></code>, with the columns <code class="docutils literal notranslate"><span class="pre">a</span></code>, <code class="docutils literal notranslate"><span class="pre">b</span></code>, <code class="docutils literal notranslate"><span class="pre">c</span></code> and <code class="docutils literal notranslate"><span class="pre">d</span></code> and an optional
 <code class="docutils literal notranslate"><span class="pre">name</span></code> column, or from an array of parameters, <code class="docutils literal notranslate"><span class="pre">ItemBank(items,</span> <span class="pre">names=...)</span></code>. Every item has a name,
 generated as <code class="docutils literal notranslate"><span class="pre">item_000</span></code> to <code class="docutils literal notranslate"><span class="pre">item_299</span></code> when none is given, and <code class="docutils literal notranslate"><span class="pre">item_bank.to_csv(&quot;items.csv&quot;)</span></code> saves
-a bank, names included, to repeat or share a study. The bank is irtlib’s <code class="docutils literal notranslate"><span class="pre">ItemBank</span></code>, whose docstring
-gives the file format.</p>
+a bank, names included, to repeat or share a study. The bank is irtlib’s
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/api/bank.html#irtlib.ItemBank" title="(in irtlib v0.1.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ItemBank</span></code></a>, whose reference gives the file format.</p>
 <p>Each strategy is a choice of method. The technique pages define each method and say when to choose
 it: <a class="reference internal" href="api/techniques/initialization/index.html"><span class="doc">initializers</span></a>,
 <a class="reference internal" href="api/techniques/selection/index.html"><span class="doc">selectors</span></a>,
@@ -500,7 +500,7 @@ otherwise give them every item in the bank.</p>
 never draws the abilities itself: draw them with a generator of your own, as above, so that the
 same population can be passed to every engine you compare. Each examinee answers an item correctly
 with the probability that the item’s characteristic curve gives at their true ability,
-<span class="math notranslate nohighlight">\(P_i(\theta)\)</span> (<code class="docutils literal notranslate"><span class="pre">irtlib.irt.icc</span></code>), and on the same seed answers it the same way whichever
+<span class="math notranslate nohighlight">\(P_i(\theta)\)</span> (<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/item-response-functions.html#irtlib.irt.icc" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.irt.icc()</span></code></a>), and on the same seed answers it the same way whichever
 engine gives it, and whenever.</p>
 <p><code class="docutils literal notranslate"><span class="pre">rng</span></code> seeds every random draw of the run, so the same seed and the same true abilities give the
 same result; <a class="reference internal" href="reproducibility.html"><span class="doc">Reproducibility</span></a> explains how a study is seeded. <code class="docutils literal notranslate"><span class="pre">progress</span></code> takes a function that
