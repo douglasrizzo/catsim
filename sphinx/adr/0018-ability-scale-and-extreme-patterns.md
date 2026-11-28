@@ -42,13 +42,9 @@ What each estimator does with an all-correct or all-incorrect pattern:
   incorrect ones. The step never moves against the responses, so an estimate already beyond that
   difficulty stays where it is, and the result is clipped to the bounds. There is no switch to turn
   it off.
-- `EAPEstimator` returns the posterior mean over its grid, which the prior pulls toward the prior
-  mean.
-- `MAPEstimator` returns the posterior mode inside its bounds. With the default normal prior the mode
-  is interior; with irtlib's `uniform_log_prior()` it is, to within `tol`, the bound the responses point to,
-  which is the maximum likelihood estimate restricted to the bounds.
-- `WarmLikelihoodEstimator` returns the root of Warm's modified score, which is finite for these
-  patterns, or the bound the modified score points to when the root lies beyond the bounds.
+- `EAPEstimator`, `MAPEstimator` and `WarmLikelihoodEstimator` return irtlib's estimates, which are
+  finite for these patterns within their grid or bounds. irtlib's ADR-0010 and its method pages give
+  what each returns.
 
 `THETA_MIN_TYPICAL` and `THETA_MAX_TYPICAL` do not bound any estimate.
 

@@ -1,7 +1,7 @@
 # Expected A Posteriori Estimator
 
 :Class: {py:class}`catsim.estimation.EAPEstimator`
-:Sources: {cite:t}`Bock1982`; {cite:t}`Bock1981`
+:Sources: {cite:t}`Bock1982`
 
 ## Motivation
 
@@ -12,74 +12,20 @@ where the MLE does not exist, so no heuristic such as Dodd's is needed early in
 the test; {cite:t}`Bock1982{p. 443}` conclude that it is stable at all
 adaptive test lengths, including the first few items.
 
-EAP's posterior also yields the posterior variance at no extra cost, and that
-variance serves as the error variance of the estimate {cite:p}`Bock1982{p. 432}`;
-in their simulations the posterior standard deviation behaved like the
-standard error of measurement (p. 431). The estimator reports the posterior
-standard deviation as the estimate's standard error
-{cite:p}`Magis12{p. 6, Equation 11}`, and the precision stoppers judge it.
+The posterior also gives the estimate's standard error, its standard deviation, at no extra cost,
+and the precision stoppers judge it.
 
 ## Definition
 
-The EAP estimate is the posterior mean:
-
-$$
-\hat{\theta}_{\mathrm{EAP}}
-=
-\mathbb{E}[\theta \mid \mathbf{u}]
-=
-\frac{\int \theta\,p(\theta)\,L(\mathbf{u}\mid\theta)\,d\theta}
-     {\int p(\theta)\,L(\mathbf{u}\mid\theta)\,d\theta}.
-$$
-
-On a grid of nodes $\theta_q$, $q = 1, \dots, Q$, with weights $w_q$, an
-{py:class}`irtlib.quadrature.QuadratureGrid`, the posterior mass at a node is proportional to $w_q\,p(\theta_q)\,L(\mathbf{u}\mid\theta_q)$ and
-the masses $\tilde{p}(\theta_q \mid \mathbf{u})$ sum to 1. The implementation approximates the
-integral as
-
-$$
-\hat{\theta}_{\mathrm{EAP}}
-\approx
-\sum_{q=1}^{Q}\theta_q\,\tilde{p}(\theta_q \mid \mathbf{u}),
-$$
-
-with posterior variance
-
-$$
-\operatorname{Var}(\theta \mid \mathbf{u})
-\approx
-\sum_{q=1}^{Q}
-(\theta_q-\hat{\theta}_{\mathrm{EAP}})^2
-\tilde{p}(\theta_q \mid \mathbf{u}).
-$$
-
-These are Equations 4 and 5 of {cite:t}`Bock1982{p. 433}`; {cite:t}`Bock1982{p. 432}` credit the
-quadrature formulas to {cite:t}`Bock1981`. catsim returns the variance, the square of their
-Equation 5, without the Sheppard's correction they apply (p. 433). Like Bock and Mislevy, catsim
-uses evenly spaced nodes rather than Gauss–Hermite points, which offer little advantage here
-because the likelihood is not a polynomial (p. 433).
-
-The estimator returns a {py:class}`~catsim.Estimate` with
-$\hat{\theta}_{\mathrm{EAP}}$ and the posterior standard deviation
-$\sqrt{\operatorname{Var}(\theta \mid \mathbf{u})}$ as its standard error. With
-no administered item the posterior is the prior, so the estimate and its
-standard error are the prior's mean and standard deviation on the grid.
-
-### Computation
-
-The estimate is irtlib's, {py:func}`irtlib.ability.expected_a_posteriori`. By default the grid
-has 121 equally spaced nodes on $[-6, 6]$ (spacing 0.1) and the prior is
-$\mathcal{N}(0, 1)$. The grid is accurate while it resolves the posterior. Compared with a
-2,401-node reference, the default grid reproduces the posterior mean and standard deviation to
-within about 0.25% while the posterior standard deviation is at least 0.065, which takes a test
-information of about 240. Below that it degrades: errors reach about 6% at a posterior standard
-deviation of 0.05 and about 44% at 0.035. The default follows the advice of
-{cite:t}`Bock1982{p. 433}`, who suggested about 80 points between $\pm 4$ standard deviations, also
-a spacing of 0.1, to keep precision down to a posterior standard deviation of 0.2. A coarser grid
-degrades sooner: with 41 nodes (spacing 0.3), errors reach about 7% at a posterior standard
-deviation of 0.15 and about 44% at 0.11. The estimator reports the posterior standard deviation as
-its standard error, so a precision stopper with a threshold below about 0.065 needs a finer grid
-than the default.
+The estimate is irtlib's expected a posteriori estimate,
+{py:func}`irtlib.ability.expected_a_posteriori`: the mean of the posterior, the prior density
+`log_prior` times the likelihood of the responses to the administered items, over the nodes of the
+quadrature grid `grid`, an {py:class}`irtlib.quadrature.QuadratureGrid`. Its standard error is the
+posterior standard deviation. irtlib's
+{external+irtlib:doc}`Expected A Posteriori <methods/ability/eap>` page defines both, and its
+{external+irtlib:doc}`Quadrature and Ability Priors <methods/models/quadrature>` page the grid and
+the priors. With no administered item the posterior is the prior, so the estimate and its standard
+error are the prior's mean and standard deviation on the grid.
 
 ## Parameters
 
@@ -101,9 +47,12 @@ than the default.
 
 ## Behavior and Comparison
 
-The estimate depends on the prior and on the grid. The default grid (121 nodes
-on $[-6, 6]$) is accurate while the posterior standard deviation is at least
-about 0.065; longer tests need a finer grid (see Computation above).
+The estimate depends on the prior and on the grid. By default the grid has 121 equally spaced nodes
+on $[-6, 6]$, 0.1 apart, and the prior is $\mathcal{N}(0, 1)$. The grid is accurate while it
+resolves the posterior, down to a posterior standard deviation of about 0.065, which takes a test
+information of about 240; irtlib's Expected A Posteriori page measures it. Since that standard
+deviation is the estimate's standard error, a precision stopper with a threshold below about 0.065
+needs a finer grid than the default.
 
 :::{dropdown} Comparison with catR
 

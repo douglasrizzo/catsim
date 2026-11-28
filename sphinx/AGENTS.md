@@ -67,8 +67,12 @@ irtlib page with `` {external+irtlib:doc}`Maximum Likelihood <methods/ability/ml
 
 ### Where a formula lives
 
-- A **method's** formulas (the definition of an estimator, a selector or a stopper) live on its
+- A **method's** formulas (the definition of a selector, a stopper or an initializer) live on its
   technique page, in the Definition section, with the source's equation and page.
+- An **ability estimator's** definition, standard error and computation live on its method page in
+  irtlib's documentation (ADR-0024). catsim's estimator page says in words what the estimate is,
+  links irtlib's page, and gives what catsim adds: Dodd's step, the finite-estimate contract, the
+  estimator's behaviour in a test and its catR parity.
 - The method's **docstring** says in one sentence what the method computes, in words, then gives
   the call contract and links the page: "The root of Warm's modified score equation, which removes
   the MLE's first-order bias; see the WLE page."
@@ -103,8 +107,10 @@ do not re-explain it. The map names ADRs by topic.
 
 | Topic | Home | Related documents |
 |---|---|---|
-| What CAT and IRT are; the CAT loop | Introduction | README, landing page |
-| Terms and symbols | Terms and notation | every page |
+| What CAT is; the CAT loop; IRT as a primer | Introduction | README, landing page |
+| The logistic models, item parameters and item response quantities | irtlib's introduction and Item Response Functions page | catsim's introduction (a primer that links them) |
+| Terms of adaptive testing and simulation; symbols | Terms and notation | every page |
+| Terms of item response theory | irtlib's Terms and Notation page | catsim's Terms and notation (a link, and catsim's API names) |
 | Install, quickstart, citation | README | landing page |
 | Running a simulation study; reading `SimulationResult` | "Running simulations" guide | the getting-started notebook |
 | Comparing strategies over replications | "Running simulations" guide | the comparing-strategies notebook |
@@ -115,8 +121,9 @@ do not re-explain it. The map names ADRs by topic.
 | Custom strategies: `StepContext`, `Estimate`, the base classes and their helpers | "Extending catsim" guide | the custom-strategies notebook |
 | How a simulation counts exposure rates (their denominator) | `simulate` docstring | the exposure-rates ADR for why; "Embedding catsim" for the rates an application passes |
 | A method's definition, parameters and behaviour | its technique page | its docstring (one link) |
-| Each estimator's standard error | the estimator's technique page | the estimation index compares them |
-| The WLE's standard error against Warm's corrected one | WLE technique page | |
+| An ability estimator's definition, standard error and computation | its method page in irtlib's documentation | catsim's estimator page (a link) |
+| What catsim's estimators add: Dodd's step, finite estimates, behaviour in a test | the estimator's technique page | the estimation index; the ability-scale ADR for why |
+| The WLE's standard error against Warm's corrected one | irtlib's Weighted Likelihood page | the WLE technique page (its effect on a stopper) |
 | Estimates within $[-6, 6]$; all-correct and all-incorrect patterns | estimation index page | the ability-scale ADR for why |
 | Combining stoppers with `StopRule` | stopping index page | each stopper's page |
 | Tie-breaking and exposure control in selection | selection index page | the tie-breaking ADR for why |
@@ -165,10 +172,12 @@ Each kind has one job, audience and level. "Not here" names where the excluded m
 
 ### Concept pages (introduction, terms and notation)
 
-- **Job:** the introduction is the CAT and IRT primer: what a test measures, the logistic models,
-  the CAT loop (start, select, respond, estimate, stop), and a short map of catsim's parts (item
-  bank, engine and session, strategies, `simulate` and its result) that links the guides. "Terms and notation" gives one term per concept
-  and the symbols.
+- **Job:** the introduction is the CAT primer: what a test measures, the logistic models as a short
+  primer that links irtlib's introduction, the CAT loop (start, select, respond, estimate, stop),
+  and a short map of catsim's parts (item bank, engine and session, strategies, `simulate` and its
+  result) that links the guides. "Terms and notation" gives one term per concept of adaptive testing
+  and simulation, catsim's API names for the IRT terms, and the symbols; irtlib's Terms and Notation
+  page defines the IRT terms.
 - **Audience and level:** researchers and integrators new to CAT; introductory.
 - **Belongs:** concepts, $P(\theta)$ and $I(\theta)$ as illustrations, figures, textbook citations.
 - **Not here:** internal types and their fields (`StepContext`), helpers (`pick_best`), validation
@@ -366,7 +375,8 @@ Each kind has one job, audience and level. "Not here" names where the excluded m
 
 ## Terms and notation
 
-`sphinx/terms-and-notation.md` is the source of truth for terms and symbols. Use its preferred term
+`sphinx/terms-and-notation.md` is the source of truth for terms and symbols, with irtlib's Terms and
+Notation page for the terms of item response theory. Use its preferred term
 for each concept everywhere; its synonyms appear only there and in quotations. When a document needs
 a term or symbol the page lacks, add it to the page first. The terms most often mixed up:
 

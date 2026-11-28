@@ -65,7 +65,7 @@ $$
 
 {cite:t}`Barrada2006{p. 157, Equations 1 and 2}` give $I_i^{\max}$ and
 $\theta_i^{\max}$ in closed form for the 3PL model, with the scaling constant
-$D = 1.7$; catsim's IRT functions use no scaling constant.
+$D = 1.7$; irtlib's response functions use no scaling constant.
 
 **Strata without blocking.** Items are sorted by increasing $k_i$ and split
 into $S$ contiguous strata of $\lfloor M/S \rfloor$ items, the first

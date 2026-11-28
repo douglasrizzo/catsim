@@ -42,6 +42,8 @@ and it has not been released.
   parity cases against catR and mirt there.
 - Code that builds a bank or computes a response probability imports from irtlib as well as from
   catsim, as `from irtlib import ItemBank`.
+- Item banks are read and written by irtlib's `ItemBank.from_csv` and `ItemBank.to_csv`, in the
+  format of irtlib's ADR-0009; catsim has no reader or writer of its own.
 - catsim does not install on Python 3.11.
 - catsim's estimators run at irtlib's speed for one examinee; a slowdown that matters to a study is
   measured and taken to irtlib.
