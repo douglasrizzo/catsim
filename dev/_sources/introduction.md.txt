@@ -27,64 +27,39 @@ on item response theory, the subject of the next section.
 
 ## Item Response Theory Models
 
-{py:mod}`catsim` uses item response theory {cite:p}`Lord68,Rasch66`, a family of models developed
-in the second half of the 20th century to measure abilities and to compare examinees on a common
-ability scale, which also justifies its use in adaptive testing. {py:mod}`catsim` implements its
-one-, two-, three- and four-parameter logistic models, in which examinees and items are represented
-by numbers, the models' parameters.
+{py:mod}`catsim` uses item response theory {cite:p}`Lord68,Rasch66`, which measures abilities and
+compares examinees on a common ability scale, and so justifies adaptive testing. Its one- to
+four-parameter logistic models are unidimensional: a test measures a single ability, through
+*items*, each scored correct or incorrect. irtlib's {external+irtlib:doc}`introduction <introduction>`
+presents the models; this section gives what an adaptive test needs from them.
 
-The logistic models are unidimensional: a test measures a single ability. The test is made of
-*items*, the questions an examinee answers, each scored correct or incorrect.
+An examinee's ability is written $\theta$, on a scale usually set so that the population follows
+the standard normal distribution. It cannot be observed, so it is estimated from the responses: the
+*ability estimate* $\hat{\theta}$, which tends to get closer to the true $\theta$ as the test gets
+longer. By default, {py:mod}`catsim`'s estimators keep their estimates within $[-6, 6]$, wider than
+any plausible examinee or item bank ({doc}`/adr/0018-ability-scale-and-extreme-patterns`).
 
-An examinee's ability is written $\theta$. It can take any real value, and its scale is set by
-whoever calibrates the test. It is common to set it so that the abilities of the population follow
-the standard normal distribution $N(0, 1)$, under which about 99.99% of examinees lie between $-4$
-and $4$. The ability cannot be observed, so it is estimated from the responses: the *ability
-estimate* $\hat{\theta}$, which tends to get closer to the true $\theta$ as the test gets longer.
-By default, {py:mod}`catsim`'s estimators keep their estimates within $[-6, 6]$, wider than any plausible
-examinee or item bank ({doc}`/adr/0018-ability-scale-and-extreme-patterns`).
-
-Under the logistic models, item $i$ has up to four parameters:
-
-- its *discrimination* $a_i$: how sharply the item separates examinees of lower and higher ability.
-  Examinees whose $\theta$ is above the item's difficulty tend to answer a highly discriminating item
-  correctly, and the others incorrectly; as $a_i$ gets lower, this threshold blurs and the item
-  gives less information. It is common for $a_i > 0$.
-- its *difficulty* $b_i$: the point of the ability scale at which the item's characteristic curve is
-  steepest, where it separates examinees best. The item is most informative at or near it (exactly at
-  it when $c_i = 0$ and $d_i = 1$). It is on the same scale as $\theta$, so difficulties and abilities
-  can be compared directly. A CAT needs items at every difficulty, so that it can give each
-  examinee the items that suit their ability.
-- its *guessing parameter* $c_i$, the lower asymptote of its characteristic curve: the probability
-  that an examinee of very low ability still answers the item correctly. It lies between 0 and the
-  upper asymptote, $0 \leq c_i < d_i$, and the lower it is, the better the item.
-- its *upper asymptote* $d_i$: the probability that an examinee of very high ability answers the
-  item correctly. $1 - d_i$, the *slipping parameter*, is the probability that they still answer it
-  incorrectly. It lies between the guessing parameter and 1, $c_i < d_i \leq 1$, and the higher it
-  is, the better the item.
-
-When every item has $d_i = 1$, the four-parameter logistic model reduces to the three-parameter
-one. When, in addition, every $c_i = 0$, it reduces to the two-parameter model, and when every
-$a_i$ is also equal, to the one-parameter model. The one-parameter model with every $a_i = 1$ is
-the Rasch model {cite:p}`Rasch66`. The formulas below hold for all of them, given the item
-parameters, so {py:mod}`catsim` treats the four models alike.
-
-Under IRT, the probability that an examinee of ability $\theta$ answers item $i$ correctly is the
-item's *characteristic curve* {cite:p}`Ayala2009,Magis13`
+Item $i$ has up to four parameters: its *discrimination* $a_i$, how sharply it separates examinees
+of lower and higher ability; its *difficulty* $b_i$, on the same scale as $\theta$; its *guessing
+parameter* $c_i$, the probability that an examinee of very low ability answers correctly; and its
+*upper asymptote* $d_i$, the probability that one of very high ability does. The probability that
+an examinee of ability $\theta$ answers item $i$ correctly is the item's *characteristic curve*
+{cite:p}`Ayala2009,Magis13`
 
 $$
-P_i(\theta) = c_i + \frac{d_i - c_i}{1 + e^{-a_i(\theta - b_i)}}.
+P_i(\theta) = c_i + \frac{d_i - c_i}{1 + e^{-a_i(\theta - b_i)}},
 $$
 
-The *information* the item gives at ability $\theta$, how much a response to it sharpens an
+and the *information* the item gives at ability $\theta$, how much a response to it sharpens an
 estimate near $\theta$, is {cite:p}`Ayala2009,Magis13`
 
 $$
 I_i(\theta) = \frac{a_i^2 [P_i(\theta) - c_i]^2 [d_i - P_i(\theta)]^2}{(d_i - c_i)^2 P_i(\theta) Q_i(\theta)},
 $$
 
-where $Q_i(\theta) = 1 - P_i(\theta)$ is the probability of an incorrect response. The following
-figure draws both curves for one item: the item is most informative near its difficulty.
+where $Q_i(\theta) = 1 - P_i(\theta)$. The following figure draws both curves for one item: the
+item is most informative near its difficulty, so an adaptive test gives each examinee the items
+whose difficulties lie near the estimate.
 
 ```{eval-rst}
 .. plot::
@@ -100,52 +75,17 @@ figure draws both curves for one item: the item is most informative near its dif
     plt.show()
 ```
 
-The sum of the information of the items administered to an examinee is the *test information*
-{cite:p}`Ayala2009`:
+The information of the administered items adds up to the *test information* $I(\theta)$, and the
+uncertainty of an ability estimate, its *standard error* $SE(\hat{\theta})$, shrinks as the test
+information grows: for a maximum likelihood estimate it is $1/\sqrt{I(\hat{\theta})}$
+{cite:p}`Ayala2009`. These quantities come from irtlib, in its {py:mod}`irtlib.irt` module, which
+irtlib's {external+irtlib:doc}`Item Response Functions <methods/models/item-response-functions>`
+page defines.
 
-$$
-I(\theta) = \sum_i I_i(\theta).
-$$
-
-The uncertainty of an ability estimate is its *standard error* $SE(\hat{\theta})$. For a maximum
-likelihood estimate it is {cite:p}`Ayala2009`
-
-$$
-SE(\hat{\theta}) = \frac{1}{\sqrt{I(\hat{\theta})}}.
-$$
-
-Every item adds information, so the more items an examinee answers, the smaller the standard
-error. These quantities come from {external+irtlib:doc}`irtlib <index>`, the item response
-theory package catsim builds on, in its {py:mod}`irtlib.irt` module.
-
-### The Item Matrix
-
-In {py:mod}`catsim` and irtlib, the items are a {py:class}`numpy.ndarray` with one row per item and
-one column per parameter, the *item matrix*. Its four columns hold $a$, $b$, $c$ and $d$, in this
-order. A matrix with one, two or three columns is read as $[b]$, $[a, b]$ or $[a, b, c]$, and the missing
-parameters take the values $a = 1$, $c = 0$ and $d = 1$. An item bank, irtlib's
-{py:class}`~irtlib.ItemBank`, holds an item matrix, and
-{py:meth}`ItemBank.generate <irtlib.ItemBank.generate>` draws one at random:
-
-```pycon
->>> from irtlib import ItemBank
->>> ItemBank.generate(5, "1PL")
-ItemBank(n_items=5, model=1PL)
->>> ItemBank.generate(5, "2PL")
-ItemBank(n_items=5, model=2PL)
->>> ItemBank.generate(5, "3PL")
-ItemBank(n_items=5, model=3PL)
->>> ItemBank.generate(5, "4PL")
-ItemBank(n_items=5, model=4PL)
->>> ItemBank.generate(5, "3PL", corr=0.5).items.shape
-(5, 4)
-```
-
-These examples draw five items under each logistic model. Whatever the model, the item matrix has
-four columns. In the last example, the discrimination and the difficulty have a correlation of
-$0.5$, which simulations may need {cite:p}`Chang2001`. Each item also has a name, so that results
-can say which item is which; a calibrated bank and its names can be read from a CSV file
-(`ItemBank.from_csv`).
+An item bank, irtlib's {py:class}`~irtlib.ItemBank`, holds the calibrated items: one row
+$[a, b, c, d]$ per item, the *item matrix*, and a name for each item.
+{py:meth}`ItemBank.generate <irtlib.ItemBank.generate>` draws a bank at random under any of the four
+models, and {py:meth}`ItemBank.from_csv <irtlib.ItemBank.from_csv>` reads a calibrated one.
 
 ## Computerized Adaptive Tests
 

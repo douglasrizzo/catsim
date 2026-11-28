@@ -1,67 +1,30 @@
 # Terms and Notation
 
-The catsim documentation uses one term for each concept. This page lists each term with the
-synonyms you may know from the literature and the name to look for in the API, then the symbols
-that the formulas use.
+The catsim documentation uses one term for each concept. This page lists each term of adaptive
+testing and simulation with the synonyms you may know from the literature and the name to look for
+in the API, then the symbols that the formulas use. The terms of item response theory are irtlib's.
 
 ## Examinees and items
 
-examinee
-: The person who takes a test. Also called *respondent* or *test taker*.
+The terms of item response theory, from *examinee* and *ability* to the item parameters, the item
+characteristic curve, information and the standard error, are those of irtlib's
+{external+irtlib:doc}`Terms and Notation <terms-and-notation>` page, with their synonyms and
+definitions. catsim names some of them in its own API:
 
 ability $\theta$
-: The latent trait a test measures, on a continuous scale. Also called *proficiency*, *latent
-  trait* or *person parameter*. A simulation knows each examinee's true ability when it is run
-  with `true_thetas`.
+: In a simulation, each examinee's true ability: `true_thetas`.
 
 ability estimate $\hat{\theta}$
-: The estimate of an examinee's ability from the responses so far: *provisional* while the test
-  runs, *final* when it ends. In the API: `theta` in an `Estimate` and in a strategy's context,
-  `current_theta` on a session, the `theta` column of a simulation result's tables.
+: *Provisional* while the test runs, *final* when it ends. `theta` in an `Estimate` and in a
+  strategy's context, `current_theta` on a session, the `theta` column of a simulation result's
+  tables.
 
 item
-: One question of a test, scored correct or incorrect. In the API an item is its row in the item
-  bank, its *index*, counted from 0 (`item`). Each item also has a *name*, unique in its bank
-  (`name`), which results, plots and error messages show.
+: Its row in the item bank, its *index*, counted from 0 (`item`). Its *name* (`name`) is what
+  results, plots and error messages show.
 
 item bank
-: The calibrated items a test draws from. Also called *item pool*. In the API: `ItemBank`, which
-  holds $M$ items, `n_items`, and their `names`.
-
-logistic models
-: The item response models catsim supports: the one-, two-, three- and four-parameter logistic
-  models (1PL to 4PL). The 1PL with every discrimination equal to 1 is the *Rasch model*.
-  `ItemBank.model` tells which of them a bank's parameters need.
-
-discrimination $a_i$
-: How sharply item $i$ separates examinees of lower and higher ability: the slope of its
-  characteristic curve. Also called the *slope parameter*. `ItemBank.discrimination`.
-
-difficulty $b_i$
-: The ability at which item $i$'s characteristic curve is steepest, on the same scale as $\theta$.
-  Also called the *location* or *threshold*. `ItemBank.difficulty`.
-
-guessing parameter $c_i$
-: The lower asymptote of item $i$'s characteristic curve: the probability that an examinee of very
-  low ability answers correctly. Also called the *pseudo-guessing parameter*.
-  `ItemBank.pseudo_guessing`; 0 under the 1PL and 2PL.
-
-upper asymptote $d_i$
-: The upper asymptote of item $i$'s characteristic curve: the probability that an examinee of very
-  high ability answers correctly. $1 - d_i$ is called the *slipping* or *carelessness* parameter.
-  `ItemBank.upper_asymptote`; 1 under every model but the 4PL.
-
-item characteristic curve $P_i(\theta)$
-: The probability of a correct response to item $i$ at ability $\theta$. Also called the *item
-  response function* (IRF). `ItemBank.icc`.
-
-item information $I_i(\theta)$
-: The Fisher information of item $i$ at ability $\theta$: how much a response to the item sharpens
-  an estimate near $\theta$. `ItemBank.information`.
-
-test information $I(\theta)$
-: The sum of the information of the administered items. The more information, the smaller the
-  standard error. The functions for these quantities are in irtlib's {py:mod}`irtlib.irt` module.
+: irtlib's {py:class}`~irtlib.ItemBank`, which a {py:class}`~catsim.CatEngine` holds.
 
 ## The adaptive test
 
@@ -125,11 +88,11 @@ stop reason
   when its selector had no item to offer, or none that the exposure control accepted.
 
 standard error $SE(\hat{\theta})$
-: The uncertainty of an ability estimate, on the scale of $\theta$. Also called the *standard
-  error of estimation* (SEE) or *standard error of measurement* (SEM). Each estimator computes it
-  by its own formula; for maximum likelihood it is $1/\sqrt{I(\hat{\theta})}$. In the API: `se` in
-  an `Estimate` and in a strategy's context, `current_se` on a session, the `se` column of a
-  simulation result's tables.
+: The uncertainty of an ability estimate, as irtlib's
+  {external+irtlib:doc}`Terms and Notation <terms-and-notation>` page defines it. Each estimator
+  computes it by its own formula, which irtlib's page for the estimator gives and the estimator's
+  technique page links. In the API: `se` in an `Estimate` and in a
+  strategy's context, `current_se` on a session, the `se` column of a simulation result's tables.
 
 ## Simulations
 

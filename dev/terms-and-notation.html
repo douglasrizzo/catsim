@@ -449,55 +449,26 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="terms-and-notation">
 <h1>Terms and Notation<a class="headerlink" href="#terms-and-notation" title="Link to this heading">#</a></h1>
-<p>The catsim documentation uses one term for each concept. This page lists each term with the
-synonyms you may know from the literature and the name to look for in the API, then the symbols
-that the formulas use.</p>
+<p>The catsim documentation uses one term for each concept. This page lists each term of adaptive
+testing and simulation with the synonyms you may know from the literature and the name to look for
+in the API, then the symbols that the formulas use. The terms of item response theory are irtlib’s.</p>
 <section id="examinees-and-items">
 <h2>Examinees and items<a class="headerlink" href="#examinees-and-items" title="Link to this heading">#</a></h2>
+<p>The terms of item response theory, from <em>examinee</em> and <em>ability</em> to the item parameters, the item
+characteristic curve, information and the standard error, are those of irtlib’s
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/terms-and-notation.html" title="(in irtlib v0.1.0)"><span class="xref std std-doc">Terms and Notation</span></a> page, with their synonyms and
+definitions. catsim names some of them in its own API:</p>
 <dl class="simple myst">
-<dt>examinee</dt><dd><p>The person who takes a test. Also called <em>respondent</em> or <em>test taker</em>.</p>
+<dt>ability <span class="math notranslate nohighlight">\(\theta\)</span></dt><dd><p>In a simulation, each examinee’s true ability: <code class="docutils literal notranslate"><span class="pre">true_thetas</span></code>.</p>
 </dd>
-<dt>ability <span class="math notranslate nohighlight">\(\theta\)</span></dt><dd><p>The latent trait a test measures, on a continuous scale. Also called <em>proficiency</em>, <em>latent
-trait</em> or <em>person parameter</em>. A simulation knows each examinee’s true ability when it is run
-with <code class="docutils literal notranslate"><span class="pre">true_thetas</span></code>.</p>
+<dt>ability estimate <span class="math notranslate nohighlight">\(\hat{\theta}\)</span></dt><dd><p><em>Provisional</em> while the test runs, <em>final</em> when it ends. <code class="docutils literal notranslate"><span class="pre">theta</span></code> in an <code class="docutils literal notranslate"><span class="pre">Estimate</span></code> and in a
+strategy’s context, <code class="docutils literal notranslate"><span class="pre">current_theta</span></code> on a session, the <code class="docutils literal notranslate"><span class="pre">theta</span></code> column of a simulation result’s
+tables.</p>
 </dd>
-<dt>ability estimate <span class="math notranslate nohighlight">\(\hat{\theta}\)</span></dt><dd><p>The estimate of an examinee’s ability from the responses so far: <em>provisional</em> while the test
-runs, <em>final</em> when it ends. In the API: <code class="docutils literal notranslate"><span class="pre">theta</span></code> in an <code class="docutils literal notranslate"><span class="pre">Estimate</span></code> and in a strategy’s context,
-<code class="docutils literal notranslate"><span class="pre">current_theta</span></code> on a session, the <code class="docutils literal notranslate"><span class="pre">theta</span></code> column of a simulation result’s tables.</p>
+<dt>item</dt><dd><p>Its row in the item bank, its <em>index</em>, counted from 0 (<code class="docutils literal notranslate"><span class="pre">item</span></code>). Its <em>name</em> (<code class="docutils literal notranslate"><span class="pre">name</span></code>) is what
+results, plots and error messages show.</p>
 </dd>
-<dt>item</dt><dd><p>One question of a test, scored correct or incorrect. In the API an item is its row in the item
-bank, its <em>index</em>, counted from 0 (<code class="docutils literal notranslate"><span class="pre">item</span></code>). Each item also has a <em>name</em>, unique in its bank
-(<code class="docutils literal notranslate"><span class="pre">name</span></code>), which results, plots and error messages show.</p>
-</dd>
-<dt>item bank</dt><dd><p>The calibrated items a test draws from. Also called <em>item pool</em>. In the API: <code class="docutils literal notranslate"><span class="pre">ItemBank</span></code>, which
-holds <span class="math notranslate nohighlight">\(M\)</span> items, <code class="docutils literal notranslate"><span class="pre">n_items</span></code>, and their <code class="docutils literal notranslate"><span class="pre">names</span></code>.</p>
-</dd>
-<dt>logistic models</dt><dd><p>The item response models catsim supports: the one-, two-, three- and four-parameter logistic
-models (1PL to 4PL). The 1PL with every discrimination equal to 1 is the <em>Rasch model</em>.
-<code class="docutils literal notranslate"><span class="pre">ItemBank.model</span></code> tells which of them a bank’s parameters need.</p>
-</dd>
-<dt>discrimination <span class="math notranslate nohighlight">\(a_i\)</span></dt><dd><p>How sharply item <span class="math notranslate nohighlight">\(i\)</span> separates examinees of lower and higher ability: the slope of its
-characteristic curve. Also called the <em>slope parameter</em>. <code class="docutils literal notranslate"><span class="pre">ItemBank.discrimination</span></code>.</p>
-</dd>
-<dt>difficulty <span class="math notranslate nohighlight">\(b_i\)</span></dt><dd><p>The ability at which item <span class="math notranslate nohighlight">\(i\)</span>’s characteristic curve is steepest, on the same scale as <span class="math notranslate nohighlight">\(\theta\)</span>.
-Also called the <em>location</em> or <em>threshold</em>. <code class="docutils literal notranslate"><span class="pre">ItemBank.difficulty</span></code>.</p>
-</dd>
-<dt>guessing parameter <span class="math notranslate nohighlight">\(c_i\)</span></dt><dd><p>The lower asymptote of item <span class="math notranslate nohighlight">\(i\)</span>’s characteristic curve: the probability that an examinee of very
-low ability answers correctly. Also called the <em>pseudo-guessing parameter</em>.
-<code class="docutils literal notranslate"><span class="pre">ItemBank.pseudo_guessing</span></code>; 0 under the 1PL and 2PL.</p>
-</dd>
-<dt>upper asymptote <span class="math notranslate nohighlight">\(d_i\)</span></dt><dd><p>The upper asymptote of item <span class="math notranslate nohighlight">\(i\)</span>’s characteristic curve: the probability that an examinee of very
-high ability answers correctly. <span class="math notranslate nohighlight">\(1 - d_i\)</span> is called the <em>slipping</em> or <em>carelessness</em> parameter.
-<code class="docutils literal notranslate"><span class="pre">ItemBank.upper_asymptote</span></code>; 1 under every model but the 4PL.</p>
-</dd>
-<dt>item characteristic curve <span class="math notranslate nohighlight">\(P_i(\theta)\)</span></dt><dd><p>The probability of a correct response to item <span class="math notranslate nohighlight">\(i\)</span> at ability <span class="math notranslate nohighlight">\(\theta\)</span>. Also called the <em>item
-response function</em> (IRF). <code class="docutils literal notranslate"><span class="pre">ItemBank.icc</span></code>.</p>
-</dd>
-<dt>item information <span class="math notranslate nohighlight">\(I_i(\theta)\)</span></dt><dd><p>The Fisher information of item <span class="math notranslate nohighlight">\(i\)</span> at ability <span class="math notranslate nohighlight">\(\theta\)</span>: how much a response to the item sharpens
-an estimate near <span class="math notranslate nohighlight">\(\theta\)</span>. <code class="docutils literal notranslate"><span class="pre">ItemBank.information</span></code>.</p>
-</dd>
-<dt>test information <span class="math notranslate nohighlight">\(I(\theta)\)</span></dt><dd><p>The sum of the information of the administered items. The more information, the smaller the
-standard error. The functions for these quantities are in irtlib’s <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/item-response-functions.html#module-irtlib.irt" title="(in irtlib v0.1.0)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">irtlib.irt</span></code></a> module.</p>
+<dt>item bank</dt><dd><p>irtlib’s <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/api/bank.html#irtlib.ItemBank" title="(in irtlib v0.1.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ItemBank</span></code></a>, which a <a class="reference internal" href="api/engine.html#catsim.CatEngine" title="catsim.CatEngine"><code class="xref py py-class docutils literal notranslate"><span class="pre">CatEngine</span></code></a> holds.</p>
 </dd>
 </dl>
 </section>
@@ -550,11 +521,11 @@ proposes; the session then excludes that item for the rest of its test.</p>
 <dt>stop reason</dt><dd><p>Why a session ended: <code class="docutils literal notranslate"><span class="pre">StopReason.STOPPER</span></code> when its stopper was satisfied, <code class="docutils literal notranslate"><span class="pre">StopReason.NO_ITEMS</span></code>
 when its selector had no item to offer, or none that the exposure control accepted.</p>
 </dd>
-<dt>standard error <span class="math notranslate nohighlight">\(SE(\hat{\theta})\)</span></dt><dd><p>The uncertainty of an ability estimate, on the scale of <span class="math notranslate nohighlight">\(\theta\)</span>. Also called the <em>standard
-error of estimation</em> (SEE) or <em>standard error of measurement</em> (SEM). Each estimator computes it
-by its own formula; for maximum likelihood it is <span class="math notranslate nohighlight">\(1/\sqrt{I(\hat{\theta})}\)</span>. In the API: <code class="docutils literal notranslate"><span class="pre">se</span></code> in
-an <code class="docutils literal notranslate"><span class="pre">Estimate</span></code> and in a strategy’s context, <code class="docutils literal notranslate"><span class="pre">current_se</span></code> on a session, the <code class="docutils literal notranslate"><span class="pre">se</span></code> column of a
-simulation result’s tables.</p>
+<dt>standard error <span class="math notranslate nohighlight">\(SE(\hat{\theta})\)</span></dt><dd><p>The uncertainty of an ability estimate, as irtlib’s
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/terms-and-notation.html" title="(in irtlib v0.1.0)"><span class="xref std std-doc">Terms and Notation</span></a> page defines it. Each estimator
+computes it by its own formula, which irtlib’s page for the estimator gives and the estimator’s
+technique page links. In the API: <code class="docutils literal notranslate"><span class="pre">se</span></code> in an <code class="docutils literal notranslate"><span class="pre">Estimate</span></code> and in a
+strategy’s context, <code class="docutils literal notranslate"><span class="pre">current_se</span></code> on a session, the <code class="docutils literal notranslate"><span class="pre">se</span></code> column of a simulation result’s tables.</p>
 </dd>
 </dl>
 </section>

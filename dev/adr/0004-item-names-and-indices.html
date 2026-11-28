@@ -50,7 +50,7 @@
     <link rel="icon" href="../_static/favicon.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="ADR-0005: Item Banks Read and Write One CSV Format" href="0005-item-bank-csv-format.html" />
+    <link rel="next" title="ADR-0006: Each Step Is Computed From Explicit Inputs, and the Session Is a Value" href="0006-steps-from-explicit-inputs.html" />
     <link rel="prev" title="ADR-0003: Items Are an n×4 Matrix of 4PL Parameters" href="0003-four-parameter-item-matrix.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
@@ -382,7 +382,6 @@
 <li class="toctree-l1"><a class="reference internal" href="0002-unidimensional-dichotomous-scope.html">ADR-0002: Unidimensional, Dichotomous IRT Only</a></li>
 <li class="toctree-l1"><a class="reference internal" href="0003-four-parameter-item-matrix.html">ADR-0003: Items Are an n×4 Matrix of 4PL Parameters</a></li>
 <li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">ADR-0004: Items Have Names, and Computations Use Their Indices</a></li>
-<li class="toctree-l1"><a class="reference internal" href="0005-item-bank-csv-format.html">ADR-0005: Item Banks Read and Write One CSV Format</a></li>
 <li class="toctree-l1"><a class="reference internal" href="0006-steps-from-explicit-inputs.html">ADR-0006: Each Step Is Computed From Explicit Inputs, and the Session Is a Value</a></li>
 <li class="toctree-l1"><a class="reference internal" href="0007-strategy-contracts.html">ADR-0007: Strategies Are Classes That Take One Step Context</a></li>
 <li class="toctree-l1"><a class="reference internal" href="0008-what-may-be-cached.html">ADR-0008: Only Derived Data Is Cached, and History Caches Are Explicit</a></li>
@@ -478,16 +477,14 @@ identification.</p>
 <section id="decision">
 <h2>Decision<a class="headerlink" href="#decision" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p>Every item has a name: a non-empty string, unique within its bank. <code class="docutils literal notranslate"><span class="pre">ItemBank(items,</span> <span class="pre">names=None)</span></code>
-takes one name per row, or generates them. The bank is irtlib’s (ADR-0024), and irtlib’s ADR-0009
-holds its rules for names.</p></li>
-<li><p>A generated name is <code class="docutils literal notranslate"><span class="pre">item_</span></code> followed by the row index, zero-based like the indices, and
-zero-padded to the width of the last index: <code class="docutils literal notranslate"><span class="pre">item_000</span></code> to <code class="docutils literal notranslate"><span class="pre">item_499</span></code> in a 500-item bank.</p></li>
+<li><p>Every item has a name: a non-empty string, unique within its bank, given or generated as <code class="docutils literal notranslate"><span class="pre">item_</span></code>
+and the zero-padded row index (<code class="docutils literal notranslate"><span class="pre">item_000</span></code> to <code class="docutils literal notranslate"><span class="pre">item_499</span></code> in a 500-item bank). The bank is irtlib’s
+(ADR-0024), and irtlib’s ADR-0009 holds the rules for names, <code class="docutils literal notranslate"><span class="pre">bank.names</span></code> and the translation
+between names and indices.</p></li>
 <li><p>Computations use row indices. The strategy contract, the step context, the session and the step
 methods take and return indices, <code class="docutils literal notranslate"><span class="pre">0</span></code> to <code class="docutils literal notranslate"><span class="pre">n_items</span> <span class="pre">-</span> <span class="pre">1</span></code>.</p></li>
 <li><p>Outputs read by people carry names: the tables of a simulation result have a name column
 (ADR-0016), plots label items by name, and an error about an item gives its name and its index.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">bank.names</span></code> holds the names in row order, and the bank translates between names and indices.</p></li>
 <li><p>Every other per-item input, such as a recorded response matrix or a technique’s cluster labels or
 content groups, matches items by position: column or element <code class="docutils literal notranslate"><span class="pre">i</span></code> belongs to item <code class="docutils literal notranslate"><span class="pre">i</span></code>.</p></li>
 </ul>
@@ -538,11 +535,11 @@ catsim reports.</p></li>
       </div>
     </a>
     <a class="right-next"
-       href="0005-item-bank-csv-format.html"
+       href="0006-steps-from-explicit-inputs.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">ADR-0005: Item Banks Read and Write One CSV Format</p>
+        <p class="prev-next-title">ADR-0006: Each Step Is Computed From Explicit Inputs, and the Session Is a Value</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

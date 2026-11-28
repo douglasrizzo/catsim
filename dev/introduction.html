@@ -833,111 +833,60 @@ on item response theory, the subject of the next section.</p>
 </section>
 <section id="item-response-theory-models">
 <h2>Item Response Theory Models<a class="headerlink" href="#item-response-theory-models" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="api/index.html#module-catsim" title="catsim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">catsim</span></code></a> uses item response theory <span class="bibtex-citation" id="id1">[<a class="reference internal" href="references.html#id10" title="F. M. Lord and M. R. Novick. Statistical theories of mental test scores. Addison-Wesley, Reading, MA, 1968. With contributions by A. Birnbaum.">Lord and Novick, 1968</a>, <a class="reference internal" href="references.html#id12" title="G. Rasch. An item analysis which takes individual differences into account. The British Journal of Mathematical and Statistical Psychology, 19(1):49–57, 1966. doi:10.1111/j.2044-8317.1966.tb00354.x.">Rasch, 1966</a>]</span>, a family of models developed
-in the second half of the 20th century to measure abilities and to compare examinees on a common
-ability scale, which also justifies its use in adaptive testing. <a class="reference internal" href="api/index.html#module-catsim" title="catsim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">catsim</span></code></a> implements its
-one-, two-, three- and four-parameter logistic models, in which examinees and items are represented
-by numbers, the models’ parameters.</p>
-<p>The logistic models are unidimensional: a test measures a single ability. The test is made of
-<em>items</em>, the questions an examinee answers, each scored correct or incorrect.</p>
-<p>An examinee’s ability is written <span class="math notranslate nohighlight">\(\theta\)</span>. It can take any real value, and its scale is set by
-whoever calibrates the test. It is common to set it so that the abilities of the population follow
-the standard normal distribution <span class="math notranslate nohighlight">\(N(0, 1)\)</span>, under which about 99.99% of examinees lie between <span class="math notranslate nohighlight">\(-4\)</span>
-and <span class="math notranslate nohighlight">\(4\)</span>. The ability cannot be observed, so it is estimated from the responses: the <em>ability
-estimate</em> <span class="math notranslate nohighlight">\(\hat{\theta}\)</span>, which tends to get closer to the true <span class="math notranslate nohighlight">\(\theta\)</span> as the test gets longer.
-By default, <a class="reference internal" href="api/index.html#module-catsim" title="catsim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">catsim</span></code></a>’s estimators keep their estimates within <span class="math notranslate nohighlight">\([-6, 6]\)</span>, wider than any plausible
-examinee or item bank (<a class="reference internal" href="adr/0018-ability-scale-and-extreme-patterns.html"><span class="doc">ADR-0018: Ability Scale and Extreme Response Patterns</span></a>).</p>
-<p>Under the logistic models, item <span class="math notranslate nohighlight">\(i\)</span> has up to four parameters:</p>
-<ul class="simple">
-<li><p>its <em>discrimination</em> <span class="math notranslate nohighlight">\(a_i\)</span>: how sharply the item separates examinees of lower and higher ability.
-Examinees whose <span class="math notranslate nohighlight">\(\theta\)</span> is above the item’s difficulty tend to answer a highly discriminating item
-correctly, and the others incorrectly; as <span class="math notranslate nohighlight">\(a_i\)</span> gets lower, this threshold blurs and the item
-gives less information. It is common for <span class="math notranslate nohighlight">\(a_i &gt; 0\)</span>.</p></li>
-<li><p>its <em>difficulty</em> <span class="math notranslate nohighlight">\(b_i\)</span>: the point of the ability scale at which the item’s characteristic curve is
-steepest, where it separates examinees best. The item is most informative at or near it (exactly at
-it when <span class="math notranslate nohighlight">\(c_i = 0\)</span> and <span class="math notranslate nohighlight">\(d_i = 1\)</span>). It is on the same scale as <span class="math notranslate nohighlight">\(\theta\)</span>, so difficulties and abilities
-can be compared directly. A CAT needs items at every difficulty, so that it can give each
-examinee the items that suit their ability.</p></li>
-<li><p>its <em>guessing parameter</em> <span class="math notranslate nohighlight">\(c_i\)</span>, the lower asymptote of its characteristic curve: the probability
-that an examinee of very low ability still answers the item correctly. It lies between 0 and the
-upper asymptote, <span class="math notranslate nohighlight">\(0 \leq c_i &lt; d_i\)</span>, and the lower it is, the better the item.</p></li>
-<li><p>its <em>upper asymptote</em> <span class="math notranslate nohighlight">\(d_i\)</span>: the probability that an examinee of very high ability answers the
-item correctly. <span class="math notranslate nohighlight">\(1 - d_i\)</span>, the <em>slipping parameter</em>, is the probability that they still answer it
-incorrectly. It lies between the guessing parameter and 1, <span class="math notranslate nohighlight">\(c_i &lt; d_i \leq 1\)</span>, and the higher it
-is, the better the item.</p></li>
-</ul>
-<p>When every item has <span class="math notranslate nohighlight">\(d_i = 1\)</span>, the four-parameter logistic model reduces to the three-parameter
-one. When, in addition, every <span class="math notranslate nohighlight">\(c_i = 0\)</span>, it reduces to the two-parameter model, and when every
-<span class="math notranslate nohighlight">\(a_i\)</span> is also equal, to the one-parameter model. The one-parameter model with every <span class="math notranslate nohighlight">\(a_i = 1\)</span> is
-the Rasch model <span class="bibtex-citation" id="id2">[<a class="reference internal" href="references.html#id12" title="G. Rasch. An item analysis which takes individual differences into account. The British Journal of Mathematical and Statistical Psychology, 19(1):49–57, 1966. doi:10.1111/j.2044-8317.1966.tb00354.x.">Rasch, 1966</a>]</span>. The formulas below hold for all of them, given the item
-parameters, so <a class="reference internal" href="api/index.html#module-catsim" title="catsim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">catsim</span></code></a> treats the four models alike.</p>
-<p>Under IRT, the probability that an examinee of ability <span class="math notranslate nohighlight">\(\theta\)</span> answers item <span class="math notranslate nohighlight">\(i\)</span> correctly is the
-item’s <em>characteristic curve</em> <span class="bibtex-citation" id="id3">[<a class="reference internal" href="references.html#id3" title="R. J. De Ayala. The Theory and Practice of Item Response Theory. Guilford Press, New York, 2009. URL: http://books.google.com/books?id=-k36zbOBa28C&amp;pgis=1.">De Ayala, 2009</a>, <a class="reference internal" href="references.html#id9" title="D. Magis. A note on the item information function of the four-parameter logistic model. Applied Psychological Measurement, 37(4):304–315, 2013. doi:10.1177/0146621613475471.">Magis, 2013</a>]</span></p>
+<p><a class="reference internal" href="api/index.html#module-catsim" title="catsim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">catsim</span></code></a> uses item response theory <span class="bibtex-citation" id="id1">[<a class="reference internal" href="references.html#id10" title="F. M. Lord and M. R. Novick. Statistical theories of mental test scores. Addison-Wesley, Reading, MA, 1968. With contributions by A. Birnbaum.">Lord and Novick, 1968</a>, <a class="reference internal" href="references.html#id12" title="G. Rasch. An item analysis which takes individual differences into account. The British Journal of Mathematical and Statistical Psychology, 19(1):49–57, 1966. doi:10.1111/j.2044-8317.1966.tb00354.x.">Rasch, 1966</a>]</span>, which measures abilities and
+compares examinees on a common ability scale, and so justifies adaptive testing. Its one- to
+four-parameter logistic models are unidimensional: a test measures a single ability, through
+<em>items</em>, each scored correct or incorrect. irtlib’s <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/introduction.html" title="(in irtlib v0.1.0)"><span class="xref std std-doc">introduction</span></a>
+presents the models; this section gives what an adaptive test needs from them.</p>
+<p>An examinee’s ability is written <span class="math notranslate nohighlight">\(\theta\)</span>, on a scale usually set so that the population follows
+the standard normal distribution. It cannot be observed, so it is estimated from the responses: the
+<em>ability estimate</em> <span class="math notranslate nohighlight">\(\hat{\theta}\)</span>, which tends to get closer to the true <span class="math notranslate nohighlight">\(\theta\)</span> as the test gets
+longer. By default, <a class="reference internal" href="api/index.html#module-catsim" title="catsim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">catsim</span></code></a>’s estimators keep their estimates within <span class="math notranslate nohighlight">\([-6, 6]\)</span>, wider than
+any plausible examinee or item bank (<a class="reference internal" href="adr/0018-ability-scale-and-extreme-patterns.html"><span class="doc">ADR-0018: Ability Scale and Extreme Response Patterns</span></a>).</p>
+<p>Item <span class="math notranslate nohighlight">\(i\)</span> has up to four parameters: its <em>discrimination</em> <span class="math notranslate nohighlight">\(a_i\)</span>, how sharply it separates examinees
+of lower and higher ability; its <em>difficulty</em> <span class="math notranslate nohighlight">\(b_i\)</span>, on the same scale as <span class="math notranslate nohighlight">\(\theta\)</span>; its <em>guessing
+parameter</em> <span class="math notranslate nohighlight">\(c_i\)</span>, the probability that an examinee of very low ability answers correctly; and its
+<em>upper asymptote</em> <span class="math notranslate nohighlight">\(d_i\)</span>, the probability that one of very high ability does. The probability that
+an examinee of ability <span class="math notranslate nohighlight">\(\theta\)</span> answers item <span class="math notranslate nohighlight">\(i\)</span> correctly is the item’s <em>characteristic curve</em>
+<span class="bibtex-citation" id="id2">[<a class="reference internal" href="references.html#id3" title="R. J. De Ayala. The Theory and Practice of Item Response Theory. Guilford Press, New York, 2009. URL: http://books.google.com/books?id=-k36zbOBa28C&amp;pgis=1.">De Ayala, 2009</a>, <a class="reference internal" href="references.html#id9" title="D. Magis. A note on the item information function of the four-parameter logistic model. Applied Psychological Measurement, 37(4):304–315, 2013. doi:10.1177/0146621613475471.">Magis, 2013</a>]</span></p>
 <div class="math notranslate nohighlight">
-\[P_i(\theta) = c_i + \frac{d_i - c_i}{1 + e^{-a_i(\theta - b_i)}}.\]</div>
-<p>The <em>information</em> the item gives at ability <span class="math notranslate nohighlight">\(\theta\)</span>, how much a response to it sharpens an
-estimate near <span class="math notranslate nohighlight">\(\theta\)</span>, is <span class="bibtex-citation" id="id4">[<a class="reference internal" href="references.html#id3" title="R. J. De Ayala. The Theory and Practice of Item Response Theory. Guilford Press, New York, 2009. URL: http://books.google.com/books?id=-k36zbOBa28C&amp;pgis=1.">De Ayala, 2009</a>, <a class="reference internal" href="references.html#id9" title="D. Magis. A note on the item information function of the four-parameter logistic model. Applied Psychological Measurement, 37(4):304–315, 2013. doi:10.1177/0146621613475471.">Magis, 2013</a>]</span></p>
+\[P_i(\theta) = c_i + \frac{d_i - c_i}{1 + e^{-a_i(\theta - b_i)}},\]</div>
+<p>and the <em>information</em> the item gives at ability <span class="math notranslate nohighlight">\(\theta\)</span>, how much a response to it sharpens an
+estimate near <span class="math notranslate nohighlight">\(\theta\)</span>, is <span class="bibtex-citation" id="id3">[<a class="reference internal" href="references.html#id3" title="R. J. De Ayala. The Theory and Practice of Item Response Theory. Guilford Press, New York, 2009. URL: http://books.google.com/books?id=-k36zbOBa28C&amp;pgis=1.">De Ayala, 2009</a>, <a class="reference internal" href="references.html#id9" title="D. Magis. A note on the item information function of the four-parameter logistic model. Applied Psychological Measurement, 37(4):304–315, 2013. doi:10.1177/0146621613475471.">Magis, 2013</a>]</span></p>
 <div class="math notranslate nohighlight">
 \[I_i(\theta) = \frac{a_i^2 [P_i(\theta) - c_i]^2 [d_i - P_i(\theta)]^2}{(d_i - c_i)^2 P_i(\theta) Q_i(\theta)},\]</div>
-<p>where <span class="math notranslate nohighlight">\(Q_i(\theta) = 1 - P_i(\theta)\)</span> is the probability of an incorrect response. The following
-figure draws both curves for one item: the item is most informative near its difficulty.</p>
-<figure class="align-default" id="id9">
+<p>where <span class="math notranslate nohighlight">\(Q_i(\theta) = 1 - P_i(\theta)\)</span>. The following figure draws both curves for one item: the
+item is most informative near its difficulty, so an adaptive test gives each examinee the items
+whose difficulties lie near the estimate.</p>
+<figure class="align-default" id="id6">
 <img alt="_images/introduction-item-curves.svg" class="plot-directive" src="_images/introduction-item-curves.svg" />
 <figcaption>
-<p><span class="caption-number">Fig. 1 </span><span class="caption-text">Item characteristic and information curves for an item. The dot represents the point at which the item is most informative.</span><a class="headerlink" href="#id9" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 1 </span><span class="caption-text">Item characteristic and information curves for an item. The dot represents the point at which the item is most informative.</span><a class="headerlink" href="#id6" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
-<p>The sum of the information of the items administered to an examinee is the <em>test information</em>
-<span class="bibtex-citation" id="id5">[<a class="reference internal" href="references.html#id3" title="R. J. De Ayala. The Theory and Practice of Item Response Theory. Guilford Press, New York, 2009. URL: http://books.google.com/books?id=-k36zbOBa28C&amp;pgis=1.">De Ayala, 2009</a>]</span>:</p>
-<div class="math notranslate nohighlight">
-\[I(\theta) = \sum_i I_i(\theta).\]</div>
-<p>The uncertainty of an ability estimate is its <em>standard error</em> <span class="math notranslate nohighlight">\(SE(\hat{\theta})\)</span>. For a maximum
-likelihood estimate it is <span class="bibtex-citation" id="id6">[<a class="reference internal" href="references.html#id3" title="R. J. De Ayala. The Theory and Practice of Item Response Theory. Guilford Press, New York, 2009. URL: http://books.google.com/books?id=-k36zbOBa28C&amp;pgis=1.">De Ayala, 2009</a>]</span></p>
-<div class="math notranslate nohighlight">
-\[SE(\hat{\theta}) = \frac{1}{\sqrt{I(\hat{\theta})}}.\]</div>
-<p>Every item adds information, so the more items an examinee answers, the smaller the standard
-error. These quantities come from <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/index.html" title="(in irtlib v0.1.0)"><span class="xref std std-doc">irtlib</span></a>, the item response
-theory package catsim builds on, in its <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/item-response-functions.html#module-irtlib.irt" title="(in irtlib v0.1.0)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">irtlib.irt</span></code></a> module.</p>
-<section id="the-item-matrix">
-<h3>The Item Matrix<a class="headerlink" href="#the-item-matrix" title="Link to this heading">#</a></h3>
-<p>In <a class="reference internal" href="api/index.html#module-catsim" title="catsim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">catsim</span></code></a> and irtlib, the items are a <a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code></a> with one row per item and
-one column per parameter, the <em>item matrix</em>. Its four columns hold <span class="math notranslate nohighlight">\(a\)</span>, <span class="math notranslate nohighlight">\(b\)</span>, <span class="math notranslate nohighlight">\(c\)</span> and <span class="math notranslate nohighlight">\(d\)</span>, in this
-order. A matrix with one, two or three columns is read as <span class="math notranslate nohighlight">\([b]\)</span>, <span class="math notranslate nohighlight">\([a, b]\)</span> or <span class="math notranslate nohighlight">\([a, b, c]\)</span>, and the missing
-parameters take the values <span class="math notranslate nohighlight">\(a = 1\)</span>, <span class="math notranslate nohighlight">\(c = 0\)</span> and <span class="math notranslate nohighlight">\(d = 1\)</span>. An item bank, irtlib’s
-<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/api/bank.html#irtlib.ItemBank" title="(in irtlib v0.1.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ItemBank</span></code></a>, holds an item matrix, and
-<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/api/bank.html#irtlib.ItemBank.generate" title="(in irtlib v0.1.0)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ItemBank.generate</span></code></a> draws one at random:</p>
-<div class="highlight-pycon notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ItemBank</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">ItemBank</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="s2">"1PL"</span><span class="p">)</span>
-<span class="go">ItemBank(n_items=5, model=1PL)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">ItemBank</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="s2">"2PL"</span><span class="p">)</span>
-<span class="go">ItemBank(n_items=5, model=2PL)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">ItemBank</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="s2">"3PL"</span><span class="p">)</span>
-<span class="go">ItemBank(n_items=5, model=3PL)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">ItemBank</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="s2">"4PL"</span><span class="p">)</span>
-<span class="go">ItemBank(n_items=5, model=4PL)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">ItemBank</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="s2">"3PL"</span><span class="p">,</span> <span class="n">corr</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="o">.</span><span class="n">shape</span>
-<span class="go">(5, 4)</span>
-</pre></div>
-</div>
-<p>These examples draw five items under each logistic model. Whatever the model, the item matrix has
-four columns. In the last example, the discrimination and the difficulty have a correlation of
-<span class="math notranslate nohighlight">\(0.5\)</span>, which simulations may need <span class="bibtex-citation" id="id7">[<a class="reference internal" href="references.html#id14" title="H.-H. Chang, J. Qian, and Z. Ying. a-stratified multistage computerized adaptive testing with b blocking. Applied Psychological Measurement, 25(4):333–341, 2001. Not openly available; Barrada et al. (2006) describe the method. doi:10.1177/01466210122032181.">Chang <em>et al.</em>, 2001</a>]</span>. Each item also has a name, so that results
-can say which item is which; a calibrated bank and its names can be read from a CSV file
-(<code class="docutils literal notranslate"><span class="pre">ItemBank.from_csv</span></code>).</p>
-</section>
+<p>The information of the administered items adds up to the <em>test information</em> <span class="math notranslate nohighlight">\(I(\theta)\)</span>, and the
+uncertainty of an ability estimate, its <em>standard error</em> <span class="math notranslate nohighlight">\(SE(\hat{\theta})\)</span>, shrinks as the test
+information grows: for a maximum likelihood estimate it is <span class="math notranslate nohighlight">\(1/\sqrt{I(\hat{\theta})}\)</span>
+<span class="bibtex-citation" id="id4">[<a class="reference internal" href="references.html#id3" title="R. J. De Ayala. The Theory and Practice of Item Response Theory. Guilford Press, New York, 2009. URL: http://books.google.com/books?id=-k36zbOBa28C&amp;pgis=1.">De Ayala, 2009</a>]</span>. These quantities come from irtlib, in its <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/item-response-functions.html#module-irtlib.irt" title="(in irtlib v0.1.0)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">irtlib.irt</span></code></a> module, which
+irtlib’s <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/item-response-functions.html" title="(in irtlib v0.1.0)"><span class="xref std std-doc">Item Response Functions</span></a>
+page defines.</p>
+<p>An item bank, irtlib’s <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/api/bank.html#irtlib.ItemBank" title="(in irtlib v0.1.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ItemBank</span></code></a>, holds the calibrated items: one row
+<span class="math notranslate nohighlight">\([a, b, c, d]\)</span> per item, the <em>item matrix</em>, and a name for each item.
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/api/bank.html#irtlib.ItemBank.generate" title="(in irtlib v0.1.0)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ItemBank.generate</span></code></a> draws a bank at random under any of the four
+models, and <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/api/bank.html#irtlib.ItemBank.from_csv" title="(in irtlib v0.1.0)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ItemBank.from_csv</span></code></a> reads a calibrated one.</p>
 </section>
 <section id="computerized-adaptive-tests">
 <h2>Computerized Adaptive Tests<a class="headerlink" href="#computerized-adaptive-tests" title="Link to this heading">#</a></h2>
-<p>Computerized adaptive testing emerged in the 1970s as <em>tailored testing</em> <span class="bibtex-citation" id="id8">[<a class="reference internal" href="references.html#id11" title="F. M. Lord. A broad-range tailored test of verbal ability. Applied Psychological Measurement, 1(1):95–100, 1977. Open copy: https://hdl.handle.net/11299/98423. doi:10.1177/014662167700100115.">Lord, 1977</a>]</span>. A linear
+<p>Computerized adaptive testing emerged in the 1970s as <em>tailored testing</em> <span class="bibtex-citation" id="id5">[<a class="reference internal" href="references.html#id11" title="F. M. Lord. A broad-range tailored test of verbal ability. Applied Psychological Measurement, 1(1):95–100, 1977. Open copy: https://hdl.handle.net/11299/98423. doi:10.1177/014662167700100115.">Lord, 1977</a>]</span>. A linear
 test estimates an examinee’s ability once, at the end. A computerized adaptive test (CAT) updates the
 estimate after each response. Knowing more about the ability at each step lets the test
 choose more informative items <em>during</em> the test, so the standard error of the estimate falls
 faster. The figure compares the two on one simulated population: as items accumulate, the adaptive
 test’s estimates come closer to the true abilities than the linear test’s.</p>
-<figure class="align-default" id="id11">
+<figure class="align-default" id="id8">
 <img alt="_images/introduction-adaptive-and-linear.svg" class="plot-directive" src="_images/introduction-adaptive-and-linear.svg" />
 <figcaption>
-<p><span class="caption-number">Fig. 3 </span><span class="caption-text">The RMSE of 300 simulated examinees’ estimates after each item, from one 200-item bank. The adaptive test chooses each examinee’s items by maximum information; the linear test gives everyone the 30 items most informative at the population’s mean.</span><a class="headerlink" href="#id11" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 3 </span><span class="caption-text">The RMSE of 300 simulated examinees’ estimates after each item, from one 200-item bank. The adaptive test chooses each examinee’s items by maximum information; the linear test gives everyone the 30 items most informative at the population’s mean.</span><a class="headerlink" href="#id8" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <section id="the-cat-lifecycle">
@@ -1100,10 +1049,7 @@ input.</p>
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-a-test-measures">What a Test Measures</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-problem-with-linear-tests">The Problem with Linear Tests</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#item-response-theory-models">Item Response Theory Models</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-item-matrix">The Item Matrix</a></li>
-</ul>
-</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#item-response-theory-models">Item Response Theory Models</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#computerized-adaptive-tests">Computerized Adaptive Tests</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-cat-lifecycle">The CAT Lifecycle</a><ul class="nav section-nav flex-column">
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#initialization">Initialization</a></li>

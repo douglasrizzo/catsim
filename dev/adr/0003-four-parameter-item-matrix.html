@@ -384,7 +384,6 @@
 <li class="toctree-l1"><a class="reference internal" href="0002-unidimensional-dichotomous-scope.html">ADR-0002: Unidimensional, Dichotomous IRT Only</a></li>
 <li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">ADR-0003: Items Are an n×4 Matrix of 4PL Parameters</a></li>
 <li class="toctree-l1"><a class="reference internal" href="0004-item-names-and-indices.html">ADR-0004: Items Have Names, and Computations Use Their Indices</a></li>
-<li class="toctree-l1"><a class="reference internal" href="0005-item-bank-csv-format.html">ADR-0005: Item Banks Read and Write One CSV Format</a></li>
 <li class="toctree-l1"><a class="reference internal" href="0006-steps-from-explicit-inputs.html">ADR-0006: Each Step Is Computed From Explicit Inputs, and the Session Is a Value</a></li>
 <li class="toctree-l1"><a class="reference internal" href="0007-strategy-contracts.html">ADR-0007: Strategies Are Classes That Take One Step Context</a></li>
 <li class="toctree-l1"><a class="reference internal" href="0008-what-may-be-cached.html">ADR-0008: Only Derived Data Is Cached, and History Caches Are Explicit</a></li>
@@ -483,26 +482,12 @@ no error.</p>
 </section>
 <section id="decision">
 <h2>Decision<a class="headerlink" href="#decision" title="Link to this heading">#</a></h2>
-<p>The item bank is irtlib’s <code class="docutils literal notranslate"><span class="pre">ItemBank</span></code> (ADR-0024), whose ADR-0009 records the rules below; catsim’s
-strategies rely on them.</p>
-<ul class="simple">
-<li><p>Every item bank holds an n×4 matrix of 4PL parameters, one row per item, with the columns <span class="math notranslate nohighlight">\(a\)</span>,
-<span class="math notranslate nohighlight">\(b\)</span>, <span class="math notranslate nohighlight">\(c\)</span> and <span class="math notranslate nohighlight">\(d\)</span>. Every item response function and every strategy reads that shape.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">ItemBank(items)</span></code> takes a matrix of one to four columns, read as <span class="math notranslate nohighlight">\([b]\)</span>, <span class="math notranslate nohighlight">\([a, b]\)</span>, <span class="math notranslate nohighlight">\([a, b, c]\)</span> or
-<span class="math notranslate nohighlight">\([a, b, c, d]\)</span>, and fills the missing parameters with <span class="math notranslate nohighlight">\(a = 1\)</span>, <span class="math notranslate nohighlight">\(c = 0\)</span> and <span class="math notranslate nohighlight">\(d = 1\)</span>; a 1-D array
-is one item. A matrix with more than four columns is rejected, never truncated.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">ItemBank(items)</span></code> always validates: every parameter is finite, with <span class="math notranslate nohighlight">\(a &gt; 0\)</span> and
-<span class="math notranslate nohighlight">\(0 \leq c &lt; d \leq 1\)</span>. The expansion and the checks are private to the item bank, which is their
-only entry point.</p></li>
-<li><p>The bank is immutable: its arrays are read-only, and it holds nothing about any session or run.</p></li>
-<li><p>The bank reports its model as an <code class="docutils literal notranslate"><span class="pre">IrtModel</span></code>, a <code class="docutils literal notranslate"><span class="pre">StrEnum</span></code> whose members equal <code class="docutils literal notranslate"><span class="pre">&quot;1PL&quot;</span></code> to <code class="docutils literal notranslate"><span class="pre">&quot;4PL&quot;</span></code>:
-the simplest model that fits every item.</p></li>
-</ul>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">bank</span> <span class="o">=</span> <span class="n">ItemBank</span><span class="p">(</span><span class="n">items</span><span class="p">)</span>  <span class="c1"># items: n×1 [b], n×2 [a, b], n×3 [a, b, c] or n×4 [a, b, c, d]</span>
-<span class="n">bank</span><span class="o">.</span><span class="n">items</span>              <span class="c1"># n×4, read-only</span>
-<span class="n">bank</span><span class="o">.</span><span class="n">model</span>              <span class="c1"># IrtModel.PL1 to IrtModel.PL4</span>
-</pre></div>
-</div>
+<p>The item bank is irtlib’s <code class="docutils literal notranslate"><span class="pre">ItemBank</span></code> (ADR-0024). Its rules are irtlib’s ADR-0009: an n×4 matrix of
+4PL parameters, one row per item with the columns <span class="math notranslate nohighlight">\(a\)</span>, <span class="math notranslate nohighlight">\(b\)</span>, <span class="math notranslate nohighlight">\(c\)</span> and <span class="math notranslate nohighlight">\(d\)</span>, read from one to four
+columns with the missing parameters at <span class="math notranslate nohighlight">\(a = 1\)</span>, <span class="math notranslate nohighlight">\(c = 0\)</span> and <span class="math notranslate nohighlight">\(d = 1\)</span>, always validated, immutable,
+and with its model reported as an <code class="docutils literal notranslate"><span class="pre">IrtModel</span></code>.</p>
+<p>catsim’s strategies read that matrix as the one shape of every model: none branches on the model,
+checks the parameters again or slices the matrix’s columns.</p>
 </section>
 <section id="consequences">
 <h2>Consequences<a class="headerlink" href="#consequences" title="Link to this heading">#</a></h2>
@@ -514,8 +499,6 @@ estimation.</p></li>
 <li><p>Every bank’s parameters are valid, so the values derived and cached from them (ADR-0008) are
 finite and in range, and no strategy checks them.</p></li>
 <li><p>One bank serves any number of sessions, runs and processes, since nothing in it changes.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">IrtModel</span></code> members compare equal to their names, so code and configuration can pass <code class="docutils literal notranslate"><span class="pre">&quot;3PL&quot;</span></code>
-wherever catsim takes a model.</p></li>
 </ul>
 </section>
 <section id="alternatives-considered">
@@ -525,10 +508,6 @@ wherever catsim takes a model.</p></li>
 strategy would branch on the shape.</p></li>
 <li><p>Further columns for exposure or metadata: exposure belongs to a run or an application
 (ADR-0012), and the per-item inputs of techniques are arrays aligned with the rows (ADR-0004).</p></li>
-<li><p>Optional validation, for speed: a bank built without it carries invalid parameters into every
-derived value, while validation runs once per bank.</p></li>
-<li><p>The model as its number of parameters: an <code class="docutils literal notranslate"><span class="pre">int</span></code> reads like a column count, which is always 4,
-and cannot be passed where catsim takes a model name.</p></li>
 </ul>
 </section>
 </section>

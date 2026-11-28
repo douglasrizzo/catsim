@@ -460,7 +460,7 @@
 <dd class="field-odd"><p><a class="reference internal" href="#catsim.estimation.WarmLikelihoodEstimator" title="catsim.estimation.WarmLikelihoodEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">catsim.estimation.WarmLikelihoodEstimator</span></code></a></p>
 </dd>
 <dt class="field-even">Sources<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="bibtex-citation" id="id1">Warm [<a class="reference internal" href="#id51" title="T. A. Warm. Weighted likelihood estimation of ability in item response theory. Psychometrika, 54(3):427–450, 1989. Not openly available; Warm (1985) derives the same estimator. doi:10.1007/BF02294627.">1989</a>]</span></p>
+<dd class="field-even"><p><span class="bibtex-citation" id="id1">Warm [<a class="reference internal" href="#id37" title="T. A. Warm. Weighted likelihood estimation of ability in item response theory. Psychometrika, 54(3):427–450, 1989. Not openly available; Warm (1985), https://shareok.org/handle/11244/5356, derives the same estimator. doi:10.1007/BF02294627.">1989</a>]</span></p>
 </dd>
 </dl>
 <section id="motivation">
@@ -475,59 +475,16 @@ short-test behavior that matters most in adaptive testing.</p>
 </section>
 <section id="definition">
 <h2>Definition<a class="headerlink" href="#definition" title="Link to this heading">#</a></h2>
-<p>Warm’s estimator maximizes the likelihood multiplied by a weight function
-<span class="math notranslate nohighlight">\(w(\theta)\)</span> chosen so that the first-order (<span class="math notranslate nohighlight">\(O(n^{-1})\)</span>) bias of the MLE cancels.
-The weight is defined through its log-derivative,
-<span class="math notranslate nohighlight">\(\frac{d}{d\theta}\ln w(\theta) = J(\theta) / [2 I(\theta)]\)</span>
-<span class="bibtex-citation" id="id2">[<a class="reference internal" href="#id52" title="T. A. Warm. Weighted likelihood estimation of ability in item response theory with tests of finite length. PhD thesis, University of Oklahoma, 1985. Open access. URL: https://shareok.org/handle/11244/5356.">Warm, 1985</a>, p. 8, Equations 9 and 10]</span>, so the estimate is the root of the modified score equation</p>
-<div class="math notranslate nohighlight">
-\[\sum_i \frac{\bigl[u_i - P_i(\theta)\bigr] P_i'(\theta)}{P_i(\theta)\,[1-P_i(\theta)]}
-+
-\frac{J(\theta)}{2\,I(\theta)}
-= 0,\]</div>
-<p><span class="bibtex-citation" id="id3">[<a class="reference internal" href="#id52" title="T. A. Warm. Weighted likelihood estimation of ability in item response theory with tests of finite length. PhD thesis, University of Oklahoma, 1985. Open access. URL: https://shareok.org/handle/11244/5356.">Warm, 1985</a>, p. 8, Equation 11]</span>; <span class="bibtex-citation" id="id4">[<a class="reference internal" href="#id24" title="D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. Journal of Statistical Software, 48(8):1–31, 2012. Open access. doi:10.18637/jss.v048.i08.">Magis and Raîche, 2012</a>, p. 6, Equations 12 and 13]</span>,
-where <span class="math notranslate nohighlight">\(I(\theta)\)</span> is test information and</p>
-<div class="math notranslate nohighlight">
-\[J(\theta)
-=
-\sum_i
-\frac{P_i'(\theta)\,P_i''(\theta)}
-     {P_i(\theta)\,[1-P_i(\theta)]}.\]</div>
-<p>For models without guessing or slipping (<span class="math notranslate nohighlight">\(c = 0\)</span>, <span class="math notranslate nohighlight">\(d = 1\)</span>), <span class="math notranslate nohighlight">\(J = I'\)</span> and the
-weight is <span class="math notranslate nohighlight">\(w(\theta) = \sqrt{I(\theta)}\)</span>: the WLE then maximizes
-<span class="math notranslate nohighlight">\(L(\theta)\sqrt{I(\theta)}\)</span>, the likelihood under a Jeffreys prior
-<span class="bibtex-citation" id="id5">[<a class="reference internal" href="#id52" title="T. A. Warm. Weighted likelihood estimation of ability in item response theory with tests of finite length. PhD thesis, University of Oklahoma, 1985. Open access. URL: https://shareok.org/handle/11244/5356.">Warm, 1985</a>, p. 9]</span>; <span class="bibtex-citation" id="id6">[<a class="reference internal" href="#id24" title="D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. Journal of Statistical Software, 48(8):1–31, 2012. Open access. doi:10.18637/jss.v048.i08.">Magis and Raîche, 2012</a>, p. 6]</span>. With guessing
-or slipping, <span class="math notranslate nohighlight">\(J \neq I'\)</span>, so the WLE is defined by the equation above and not by
-the <span class="math notranslate nohighlight">\(\sqrt{I}\)</span>-weighted likelihood.</p>
-<p>Expanding the equation around the MLE gives the familiar approximation
-<span class="math notranslate nohighlight">\(\hat{\theta}_{\mathrm{WLE}} \approx \hat{\theta}_{\mathrm{MLE}} + J/(2I^2)\)</span>, which
-is why <span class="math notranslate nohighlight">\(-J/(2I^2)\)</span> is the MLE’s first-order bias <span class="bibtex-citation" id="id7">[<a class="reference internal" href="#id53" title="F. M. Lord. Unbiased estimators of ability parameters, of their variance, and of their parallel-forms reliability. Psychometrika, 48(2):233–245, 1983. Not openly available; Warm (1985, p. 7) gives its bias formula. doi:10.1007/BF02294018.">Lord, 1983</a>]</span>, as given by
-<span class="bibtex-citation" id="id8">Warm [<a class="reference internal" href="#id52" title="T. A. Warm. Weighted likelihood estimation of ability in item response theory with tests of finite length. PhD thesis, University of Oklahoma, 1985. Open access. URL: https://shareok.org/handle/11244/5356.">1985</a>, p. 7, Equation 6]</span>. The implementation
-does not use this approximation: it fails exactly where WLE matters most, because
-the MLE is infinite for all-correct and all-incorrect patterns, and with guessing it
-can sit on the search bound, where <span class="math notranslate nohighlight">\(I \approx 0\)</span> makes the correction explode.</p>
-<p>The estimator returns a <a class="reference internal" href="../../context.html#catsim.Estimate" title="catsim.Estimate"><code class="xref py py-class docutils literal notranslate"><span class="pre">Estimate</span></code></a>. Its standard error
-is the Fisher one at the estimate, <span class="math notranslate nohighlight">\(1/\sqrt{I(\hat{\theta})}\)</span>, infinite where
-the information is 0. This departs from <span class="bibtex-citation" id="id9">Magis and Raîche [<a class="reference internal" href="#id24" title="D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. Journal of Statistical Software, 48(8):1–31, 2012. Open access. doi:10.18637/jss.v048.i08.">2012</a>, p. 6, Equation 14]</span>,
-who add <span class="math notranslate nohighlight">\((I'J - IJ')/(2I^2)\)</span> to the information. Under the 1PL and 2PL models the
-corrected sum is the curvature of the weighted likelihood at its maximum, so it is
-positive; with guessing or slipping parameters it can be negative, which leaves no
-standard error: 13 of 3,920 sets of responses (0.4% of their probability) on random
-3PL tests of 2 to 8 items, none of 4,560 on 2PL tests.</p>
-<section id="computation">
-<h3>Computation<a class="headerlink" href="#computation" title="Link to this heading">#</a></h3>
-<p>The estimate is irtlib’s, <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/ability/wle.html#irtlib.ability.weighted_likelihood" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.ability.weighted_likelihood()</span></code></a>. The modified score is
-evaluated at 121 equally spaced points over the search range <span class="math notranslate nohighlight">\([\theta_{\min}, \theta_{\max}]\)</span> given by
-<code class="docutils literal notranslate"><span class="pre">bounds</span></code>, by default <span class="math notranslate nohighlight">\([-6, 6]\)</span>
-(<code class="docutils literal notranslate"><span class="pre">THETA_MIN_EXTENDED</span></code>, <code class="docutils literal notranslate"><span class="pre">THETA_MAX_EXTENDED</span></code>), to bracket its roots. On the
-default range the points are 0.1 apart, so two roots closer than that can fall
-in one interval and go unseen. Each sign change from positive to negative brackets a maximum
-of the weighted likelihood and is refined with Brent’s method. If several maxima
-exist, which can happen with guessing, the one with the largest weighted
-likelihood is returned; the maxima are ranked by integrating the modified score,
-the derivative of the weighted log-likelihood. If the modified score never changes
-sign, the estimate is the bound it points to.</p>
-</section>
+<p>The estimate is irtlib’s weighted likelihood estimate within <code class="docutils literal notranslate"><span class="pre">bounds</span></code>,
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/ability/wle.html#irtlib.ability.weighted_likelihood" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.ability.weighted_likelihood()</span></code></a>: the root of Warm’s modified score equation, the
+maximum of the likelihood times a weight that cancels the maximum likelihood estimate’s first-order
+bias, found to within <code class="docutils literal notranslate"><span class="pre">tol</span></code>. Where the equation has several roots in the bounds, as can happen with
+guessing, the estimate is the maximum with the largest weighted likelihood; where the modified score never
+changes sign, it is the bound the score points to. Its standard error is the Fisher standard error at
+the estimate, <span class="math notranslate nohighlight">\(1/\sqrt{I(\hat{\theta})}\)</span>, infinite where the information is 0. irtlib’s
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/ability/wle.html" title="(in irtlib v0.1.0)"><span class="xref std std-doc">Weighted Likelihood</span></a> page defines the equation, the
+search and the choice of standard error. With no administered item, the estimate and its standard
+error are the session’s, unchanged.</p>
 </section>
 <section id="parameters">
 <h2>Parameters<a class="headerlink" href="#parameters" title="Link to this heading">#</a></h2>
@@ -558,14 +515,9 @@ sign, the estimate is the bound it points to.</p>
 </section>
 <section id="behavior-and-comparison">
 <h2>Behavior and Comparison<a class="headerlink" href="#behavior-and-comparison" title="Link to this heading">#</a></h2>
-<p>Against the WLE’s sampling spread at a known ability (every possible set of
-responses to 5 and 10 items, 3,000 simulated ones for 20 and 40), the classic formula
-overestimates the error in short tests, by 10% under the 2PL and 28% under the 3PL
-at 5 items. That is conservative: a standard-error stopper runs a few items longer
-than needed. Equation 14 roughly halves that gap. The sandwich formula of
-<span class="bibtex-citation" id="id10">Magis [<a class="reference internal" href="#id54" title="D. Magis. Efficient standard error formulas of ability estimators with dichotomous item response models. Psychometrika, 81(1):184–200, 2016. Not openly available. doi:10.1007/s11336-015-9443-3.">2016</a>]</span> is closest under the 3PL but underestimates the
-error under the 2PL (by 8% at 5 items), which would stop tests too early. From 20
-items on, the three agree within about 3%.</p>
+<p>On short tests the Fisher standard error overestimates the WLE’s error, which irtlib’s Weighted
+Likelihood page measures. That is conservative: a standard-error stopper runs a few items longer than
+needed.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Comparison with catR</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
@@ -574,7 +526,7 @@ is that of catR’s <code class="docutils literal notranslate"><span class="pre"
 catR has given the WLE since version 3.0, because the corrected formula sometimes
 led to mathematical problems (<a class="reference external" href="https://github.com/cran/catR/blob/master/NEWS">catR’s
 NEWS</a>); its <code class="docutils literal notranslate"><span class="pre">sem.type</span> <span class="pre">=</span> <span class="pre">&quot;new&quot;</span></code> is
-the sandwich formula of <span class="bibtex-citation" id="id11">Magis [<a class="reference internal" href="#id54" title="D. Magis. Efficient standard error formulas of ability estimators with dichotomous item response models. Psychometrika, 81(1):184–200, 2016. Not openly available. doi:10.1007/s11336-015-9443-3.">2016</a>]</span>. With
+the sandwich formula of <span class="bibtex-citation" id="id2">Magis [<a class="reference internal" href="#id38" title="D. Magis. Efficient standard error formulas of ability estimators with dichotomous item response models. Psychometrika, 81(1):184–200, 2016. Not openly available. doi:10.1007/s11336-015-9443-3.">2016</a>]</span>. With
 <code class="docutils literal notranslate"><span class="pre">bounds=(-4,</span> <span class="pre">4)</span></code>, catR’s default range, the parity tests
 (<a class="reference internal" href="../../../adr/0020-catr-as-the-reference.html"><span class="doc">ADR-0020</span></a>) find the same estimates and
 standard errors on fixed responses, all-correct and all-incorrect ones
@@ -582,7 +534,7 @@ included, and in whole tests on recorded responses under MFI, bOpt and MLWI
 selection, with one departure, which they keep as an expected failure.</p>
 <p class="sd-card-text">When the modified score has several roots in the range, catR’s <code class="docutils literal notranslate"><span class="pre">uniroot</span></code> returns
 whichever root its search converges to, and catsim the one of largest weighted
-likelihood (see Computation); no setting makes catsim follow catR. Two items
+likelihood (see Definition); no setting makes catsim follow catR. Two items
 with guessing, one answered correctly and the other incorrectly, can give three
 roots, two maxima and a minimum: on one such pattern catR returns −0.59 and
 catsim 0.66. In a whole test with MLWI selection, the roots after the first two
@@ -600,7 +552,7 @@ response on.</p>
 all-correct and all-incorrect patterns where the MLE diverges.</p></li>
 <li><p>Relative to a finite MLE, the WLE is pulled toward the abilities at which the administered items are most informative.</p></li>
 <li><p>On a short test without guessing, the exact expected bias (by enumeration of every possible set of responses)
-is small, and smaller than the MLE’s first-order bias above wherever that bias is
+is small, and smaller than the MLE’s first-order bias wherever that bias is
 non-negligible. With guessing and few items, the WLE at low ability is pulled upward, toward
 the items, so no unconditional bias guarantee is made for that case.</p></li>
 <li><p>The standard error is the Fisher standard error at the returned estimate, or <code class="docutils literal notranslate"><span class="pre">math.inf</span></code> where the information is 0.</p></li>
@@ -608,31 +560,16 @@ the items, so no unconditional bias guarantee is made for that case.</p></li>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
-<div class="docutils container" id="id12">
+<div class="docutils container" id="id3">
 <div role="list" class="citation-list">
-<div class="citation" id="id53" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id7">Lor83</a><span class="fn-bracket">]</span></span>
-<p>F. M. Lord. Unbiased estimators of ability parameters, of their variance, and of their parallel-forms reliability. <em>Psychometrika</em>, 48(2):233–245, 1983. Not openly available; Warm (1985, p. 7) gives its bias formula. <a class="reference external" href="https://doi.org/10.1007/BF02294018">doi:10.1007/BF02294018</a>.</p>
-</div>
-<div class="citation" id="id54" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>Mag16<span class="fn-bracket">]</span></span>
-<span class="backrefs">(<a role="doc-backlink" href="#id10">1</a>,<a role="doc-backlink" href="#id11">2</a>)</span>
+<div class="citation" id="id38" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id2">Mag16</a><span class="fn-bracket">]</span></span>
 <p>D. Magis. Efficient standard error formulas of ability estimators with dichotomous item response models. <em>Psychometrika</em>, 81(1):184–200, 2016. Not openly available. <a class="reference external" href="https://doi.org/10.1007/s11336-015-9443-3">doi:10.1007/s11336-015-9443-3</a>.</p>
 </div>
-<div class="citation" id="id24" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>MR12<span class="fn-bracket">]</span></span>
-<span class="backrefs">(<a role="doc-backlink" href="#id4">1</a>,<a role="doc-backlink" href="#id6">2</a>,<a role="doc-backlink" href="#id9">3</a>)</span>
-<p>D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. <em>Journal of Statistical Software</em>, 48(8):1–31, 2012. Open access. <a class="reference external" href="https://doi.org/10.18637/jss.v048.i08">doi:10.18637/jss.v048.i08</a>.</p>
-</div>
-<div class="citation" id="id52" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>War85<span class="fn-bracket">]</span></span>
-<span class="backrefs">(<a role="doc-backlink" href="#id2">1</a>,<a role="doc-backlink" href="#id3">2</a>,<a role="doc-backlink" href="#id5">3</a>,<a role="doc-backlink" href="#id8">4</a>)</span>
-<p>T. A. Warm. <em>Weighted likelihood estimation of ability in item response theory with tests of finite length</em>. PhD thesis, University of Oklahoma, 1985. Open access. URL: <a class="reference external" href="https://shareok.org/handle/11244/5356">https://shareok.org/handle/11244/5356</a>.</p>
-</div>
-<div class="citation" id="id51" role="doc-biblioentry">
+<div class="citation" id="id37" role="doc-biblioentry">
 <span class="label"><span class="fn-bracket">[</span>War89<span class="fn-bracket">]</span></span>
 <span class="backrefs">(<a role="doc-backlink" href="#id1">1</a>,<a role="doc-backlink" href="#id1">2</a>)</span>
-<p>T. A. Warm. Weighted likelihood estimation of ability in item response theory. <em>Psychometrika</em>, 54(3):427–450, 1989. Not openly available; Warm (1985) derives the same estimator. <a class="reference external" href="https://doi.org/10.1007/BF02294627">doi:10.1007/BF02294627</a>.</p>
+<p>T. A. Warm. Weighted likelihood estimation of ability in item response theory. <em>Psychometrika</em>, 54(3):427–450, 1989. Not openly available; Warm (1985), <a class="reference external" href="https://shareok.org/handle/11244/5356">https://shareok.org/handle/11244/5356</a>, derives the same estimator. <a class="reference external" href="https://doi.org/10.1007/BF02294627">doi:10.1007/BF02294627</a>.</p>
 </div>
 </div>
 </div>
@@ -643,7 +580,7 @@ the items, so no unconditional bias guarantee is made for that case.</p></li>
 <dt class="sig sig-object py" id="catsim.estimation.WarmLikelihoodEstimator">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">catsim.estimation.</span></span><span class="sig-name descname"><span class="pre">WarmLikelihoodEstimator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1e-06</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bounds</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">(-6.0,</span> <span class="pre">6.0)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/catsim/estimation/wle.html#WarmLikelihoodEstimator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.estimation.WarmLikelihoodEstimator" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="index.html#catsim.estimation.BaseEstimator" title="catsim.estimation.base.BaseEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseEstimator</span></code></a></p>
-<p>Weighted likelihood estimator (WLE) of <span class="bibtex-citation" id="id1">Warm [<a class="reference internal" href="#id51" title="T. A. Warm. Weighted likelihood estimation of ability in item response theory. Psychometrika, 54(3):427–450, 1989. Not openly available; Warm (1985) derives the same estimator. doi:10.1007/BF02294627.">1989</a>]</span>.</p>
+<p>Weighted likelihood estimator (WLE) of <span class="bibtex-citation" id="id1">Warm [<a class="reference internal" href="#id37" title="T. A. Warm. Weighted likelihood estimation of ability in item response theory. Psychometrika, 54(3):427–450, 1989. Not openly available; Warm (1985), https://shareok.org/handle/11244/5356, derives the same estimator. doi:10.1007/BF02294627.">1989</a>]</span>.</p>
 <p>The root of Warm’s modified score equation, which removes the MLE’s first-order bias and stays
 finite for all-correct and all-incorrect responses; see
 <a class="reference internal" href="#"><span class="doc">Warm Weighted Likelihood Estimator</span></a>. If the equation has several roots within <code class="docutils literal notranslate"><span class="pre">bounds</span></code>,
@@ -670,10 +607,11 @@ score points to.</p>
 <span class="sig-name descname"><span class="pre">estimate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../context.html#catsim.StepContext" title="catsim.StepContext"><span class="pre">StepContext</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../../context.html#catsim.Estimate" title="catsim.Estimate"><span class="pre">Estimate</span></a></span></span><a class="reference internal" href="../../../_modules/catsim/estimation/wle.html#WarmLikelihoodEstimator.estimate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.estimation.WarmLikelihoodEstimator.estimate" title="Link to this definition">#</a></dt>
 <dd><p>Return the root of Warm’s modified score equation, or <code class="docutils literal notranslate"><span class="pre">context.theta</span></code> when no item has been administered.</p>
 <p>The standard error is the inverse square root of the test information at the estimate, without
-Warm’s correction (the technique page compares the two), or <code class="docutils literal notranslate"><span class="pre">math.inf</span></code> where the information
-is 0. The evaluation count is the number of modified-score evaluations. A ranking integral that
-does not converge warns with <code class="docutils literal notranslate"><span class="pre">scipy.integrate.IntegrationWarning</span></code>. With no administered
-item, the estimate is <code class="docutils literal notranslate"><span class="pre">context.theta</span></code> and <code class="docutils literal notranslate"><span class="pre">context.se</span></code>, unchanged, after no evaluation.</p>
+Warm’s correction (irtlib’s Weighted Likelihood page compares the two), or <code class="docutils literal notranslate"><span class="pre">math.inf</span></code> where the
+information is 0. The evaluation count is the number of modified-score evaluations. A ranking
+integral that does not converge warns with <code class="docutils literal notranslate"><span class="pre">scipy.integrate.IntegrationWarning</span></code>. With no
+administered item, the estimate is <code class="docutils literal notranslate"><span class="pre">context.theta</span></code> and <code class="docutils literal notranslate"><span class="pre">context.se</span></code>, unchanged, after no
+evaluation.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">
@@ -744,10 +682,7 @@ modified-score evaluations.</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#motivation">Motivation</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#definition">Definition</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#computation">Computation</a></li>
-</ul>
-</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#definition">Definition</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#parameters">Parameters</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#behavior-and-comparison">Behavior and Comparison</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#guarantees">Guarantees</a></li>

@@ -382,7 +382,6 @@
 <li class="toctree-l1"><a class="reference internal" href="0002-unidimensional-dichotomous-scope.html">ADR-0002: Unidimensional, Dichotomous IRT Only</a></li>
 <li class="toctree-l1"><a class="reference internal" href="0003-four-parameter-item-matrix.html">ADR-0003: Items Are an n×4 Matrix of 4PL Parameters</a></li>
 <li class="toctree-l1"><a class="reference internal" href="0004-item-names-and-indices.html">ADR-0004: Items Have Names, and Computations Use Their Indices</a></li>
-<li class="toctree-l1"><a class="reference internal" href="0005-item-bank-csv-format.html">ADR-0005: Item Banks Read and Write One CSV Format</a></li>
 <li class="toctree-l1"><a class="reference internal" href="0006-steps-from-explicit-inputs.html">ADR-0006: Each Step Is Computed From Explicit Inputs, and the Session Is a Value</a></li>
 <li class="toctree-l1"><a class="reference internal" href="0007-strategy-contracts.html">ADR-0007: Strategies Are Classes That Take One Step Context</a></li>
 <li class="toctree-l1"><a class="reference internal" href="0008-what-may-be-cached.html">ADR-0008: Only Derived Data Is Cached, and History Caches Are Explicit</a></li>
@@ -503,13 +502,9 @@ current estimate to the bank’s largest difficulty after correct answers, or to
 incorrect ones. The step never moves against the responses, so an estimate already beyond that
 difficulty stays where it is, and the result is clipped to the bounds. There is no switch to turn
 it off.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">EAPEstimator</span></code> returns the posterior mean over its grid, which the prior pulls toward the prior
-mean.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">MAPEstimator</span></code> returns the posterior mode inside its bounds. With the default normal prior the mode
-is interior; with irtlib’s <code class="docutils literal notranslate"><span class="pre">uniform_log_prior()</span></code> it is, to within <code class="docutils literal notranslate"><span class="pre">tol</span></code>, the bound the responses point to,
-which is the maximum likelihood estimate restricted to the bounds.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">WarmLikelihoodEstimator</span></code> returns the root of Warm’s modified score, which is finite for these
-patterns, or the bound the modified score points to when the root lies beyond the bounds.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">EAPEstimator</span></code>, <code class="docutils literal notranslate"><span class="pre">MAPEstimator</span></code> and <code class="docutils literal notranslate"><span class="pre">WarmLikelihoodEstimator</span></code> return irtlib’s estimates, which are
+finite for these patterns within their grid or bounds. irtlib’s ADR-0010 and its method pages give
+what each returns.</p></li>
 </ul>
 <p><code class="docutils literal notranslate"><span class="pre">THETA_MIN_TYPICAL</span></code> and <code class="docutils literal notranslate"><span class="pre">THETA_MAX_TYPICAL</span></code> do not bound any estimate.</p>
 </section>
