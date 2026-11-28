@@ -1,0 +1,28 @@
+/*
+ * catsim's colors on pydata-sphinx-theme, from its logo. The primary color (links, the current page
+ * in the navigation, buttons) is the logo's orange, in a darker shade on the light theme so that
+ * links keep a contrast of at least 4.5:1 with the page. The secondary color (a link under the
+ * pointer) and the color of inline code are the slate of the logo's lines.
+ */
+
+html[data-theme="light"] {
+  --pst-color-primary: #b45309;
+  --pst-color-primary-highlight: #92400e;
+  --pst-color-primary-bg: #fff3e0;
+  --pst-color-secondary: #334155;
+  --pst-color-secondary-highlight: #1e293b;
+  --pst-color-secondary-bg: #e2e8f0;
+  --pst-color-link-higher-contrast: #92400e;
+  --pst-color-inline-code: #334155;
+}
+
+html[data-theme="dark"] {
+  --pst-color-primary: #ff9800;
+  --pst-color-primary-highlight: #ffa726;
+  --pst-color-primary-bg: #3d2600;
+  --pst-color-secondary: #cbd5e1;
+  --pst-color-secondary-highlight: #e2e8f0;
+  --pst-color-secondary-bg: #1e293b;
+  --pst-color-link-higher-contrast: #ffa726;
+  --pst-color-inline-code: #cbd5e1;
+}
