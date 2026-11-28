@@ -112,15 +112,19 @@ class TestIntervalInfoSelector:
 
     assert selected == remaining[int(np.argmax(integrals))]
 
-  def test_default_interval_is_the_whole_scale_while_the_standard_error_is_infinite(self) -> None:
+  @pytest.mark.parametrize("confidence", [0.95, 1e-17])
+  def test_default_interval_is_the_whole_scale_while_the_standard_error_is_infinite(self, confidence: float) -> None:
     """An infinite standard error must integrate over the whole ability scale (Equation 16), where a 2PL item scores a.
 
     Item 1 (a = 2, b = 5) then scores 2 against item 0's (a = 1, b = 0) 1. Over any interval narrower than
-    theta_hat +/- 4.98, item 0 scores more.
+    theta_hat +/- 4.98, item 0 scores more. At a confidence of 1e-17, z is 0, and a half-width of z * SE is NaN, whose
+    scores make the selection raise.
     """
     item_bank = ItemBank(np.array([[1.0, 0.0, 0.0, 1.0], [2.0, 5.0, 0.0, 1.0]]))
 
-    assert IntervalInfoSelector().select(make_context(item_bank, theta=0.0, se=np.inf)) == 1
+    selector = IntervalInfoSelector(confidence=confidence)
+
+    assert selector.select(make_context(item_bank, theta=0.0, se=np.inf)) == 1
 
   @pytest.mark.parametrize("se", [5e-324, 1e-300, 1e-16])
   def test_a_vanishing_interval_selects_the_most_informative_item_at_the_estimate(self, se: float) -> None:
