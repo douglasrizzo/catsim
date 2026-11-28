@@ -29,9 +29,9 @@ $$
 
 \<What each component of the equation is. Cite the source of each formula where it appears, with
 its page and equation, e.g. {cite:t}`Barrada2008{p. 498, Equation 12}` or
-{cite:p}`Barrada2008{p. 498, Equation 12}`, citing only locations you have read. Refer to the
-`irtlib.irt` function for a quantity such as information or the log-likelihood rather than
-re-derive it. Use the symbols of terms-and-notation.md.>
+{cite:p}`Barrada2008{p. 498, Equation 12}`, citing only locations you have read. Link the
+`irtlib.irt` function for a quantity such as information or the log-likelihood, e.g.
+{py:func}`irtlib.irt.information`, rather than re-derive it. Use the symbols of terms-and-notation.md.>
 
 % Optional: how catsim solves the definition numerically (search range, grid, tolerance), when it
 % changes what users observe. Delete the subsection otherwise.

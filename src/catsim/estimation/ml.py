@@ -55,7 +55,7 @@ def _dodd(theta: float, item_bank: ItemBank, *, correct: bool, bounds: tuple[flo
 class MLEstimator(BaseEstimator):
   """Estimate ability by numerically maximizing the IRT log-likelihood.
 
-  The maximum is irtlib's maximum likelihood estimate within ``bounds``, ``irtlib.ability.maximum_likelihood``,
+  The maximum is irtlib's maximum likelihood estimate within ``bounds``, :func:`irtlib.ability.maximum_likelihood`,
   which finds the highest of several maxima. While every response is correct, or every response is
   incorrect, the likelihood has no maximum, and the estimate takes Dodd's step :cite:p:`Dod90`
   toward the bank's hardest or easiest item instead.

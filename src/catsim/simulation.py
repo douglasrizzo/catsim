@@ -903,7 +903,7 @@ class SimulationResult:
   Raises
   ------
   TypeError
-      If ``item_bank`` is not an ``irtlib.ItemBank``, ``duration`` is not a number, a session
+      If ``item_bank`` is not an :class:`irtlib.ItemBank`, ``duration`` is not a number, a session
       is not a :class:`~catsim.Session`, the proposal counts are not integers, or ``parts`` is not
       an integer.
   ValueError

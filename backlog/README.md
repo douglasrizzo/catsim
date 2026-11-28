@@ -38,7 +38,7 @@ gives the better design (`AGENTS.md`).
 
 <!-- backlog-index:start -->
 
-45 cards: 25 ready, 5 needs-research, 8 needs-decision, 3 blocked, 4 parked.
+45 cards: 26 ready, 5 needs-research, 8 needs-decision, 2 blocked, 4 parked.
 
 ## Waiting for the maintainer
 
@@ -90,10 +90,10 @@ gives the better design (`AGENTS.md`).
 | [Starting rules (catR `randomCAT`'s `start` list)](initialization/starting-rules.md) | initialization | technique | needs-research | M |  | catR comparison |
 | [Editorial review of every document against the charter, and drift checks](maintenance/editorial-review.md) | maintenance | maintenance | ready | M |  | documentation charter |
 | [Give the worker tests a timeout, so a hang fails fast?](maintenance/worker-test-timeout.md) | maintenance | decision | needs-decision | XS |  | parallel parts (#222) |
-| [Link irtlib's names in the documentation once irtlib publishes its own](maintenance/irtlib-docs-links.md) | maintenance | docs | blocked | S |  | maintainer on 2026-11-27 |
 | [Make the stratified selectors' strata cache one attribute](maintenance/strata-cache-thread-race.md) | maintenance | fix | ready | XS |  | ADR audit (#225) |
 | [One annotation for responses across the package?](maintenance/responses-annotation.md) | maintenance | decision | needs-decision | S |  | ADR audit (#225) |
 | [Release the next version](maintenance/release-checklist.md) | maintenance | maintenance | blocked | M |  | rescoping plan |
+| [Review catsim's documentation against irtlib's, so that each topic has one home](maintenance/docs-one-home-with-irtlib.md) | maintenance | docs | ready | M |  | maintainer on 2026-11-27 |
 | [Simplify SimulationResult's constructor checks and other small duplication?](maintenance/result-constructor-checks.md) | maintenance | decision | needs-decision | S |  | ADR audit (#225) |
 | [Tighter and wider catR parity tests](maintenance/parity-extensions.md) | maintenance | maintenance | ready | M |  | catR parity whole tests (#223); technique pages (#226) |
 | [When to delete the rescoping's reference baseline?](maintenance/reference-baseline-removal.md) | maintenance | decision | needs-decision | XS |  | reference baseline (#218) |

@@ -22,6 +22,9 @@ maintainer is satisfied with the package.
   runs after the production docs deploy, so a release with the URL still in place deploys the docs
   and then fails to publish. TestPyPI rejects it too, so until then the TestPyPI job of the dev →
   main pull request fails after the dev docs deploy; it is not a required check.
+- With irtlib released, point `_IRTLIB` in `sphinx/conf.py`, which the intersphinx entry and the
+  redirects read, at irtlib's release documentation instead of its `dev` build, and refresh
+  `sphinx/_inventories/irtlib.inv`.
 - Bump the version with `uv version` only; `pyproject.toml` is its single source.
 - The release tag equals the version exactly, with no `v`.
 - Bump `UV_VERSION` by hand in `ci-cd.yml` and `linkcheck.yml`, which must stay equal (0.13.9 when

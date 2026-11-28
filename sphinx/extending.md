@@ -25,8 +25,7 @@ from irtlib.typing import IntArray
 ```
 
 The item bank, the item response functions and the array types come from
-[irtlib](https://github.com/douglasrizzo/irtlib), the item response theory package catsim builds
-on.
+{external+irtlib:doc}`irtlib <index>`, the item response theory package catsim builds on.
 
 `@override` marks each method that implements one of a base class, so that a type checker reports a
 method that overrides nothing, such as one with a misspelt name.
@@ -124,10 +123,10 @@ returns an {py:class}`~catsim.Estimate` of three fields:
 
 Look-ahead selectors, such as MEI, also call the estimator with responses the examinee has not
 given, which is one more reason for it to keep nothing about a session. For the likelihood,
-`irtlib.irt.log_likelihood_function` returns the log-likelihood of each row of responses as a
-function of the ability, and `irtlib.irt.log_response_probabilities` returns
-$\log P_i(\theta)$ and $\log Q_i(\theta)$. A Bayesian estimator can build on irtlib's quadrature
-grid, priors and posterior, in `irtlib.quadrature`.
+{py:func}`irtlib.irt.log_likelihood_function` returns the log-likelihood of each row of
+responses as a function of the ability, and
+{py:func}`irtlib.irt.log_response_probabilities` returns $\log P_i(\theta)$ and $\log Q_i(\theta)$. A Bayesian estimator can build on irtlib's quadrature
+grid, priors and posterior, in {py:mod}`irtlib.quadrature`.
 
 ## A Selector
 

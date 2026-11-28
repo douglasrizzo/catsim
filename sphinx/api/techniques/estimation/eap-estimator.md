@@ -32,8 +32,8 @@ $$
      {\int p(\theta)\,L(\mathbf{u}\mid\theta)\,d\theta}.
 $$
 
-On a grid of nodes $\theta_q$, $q = 1, \dots, Q$, with weights $w_q$, an `irtlib.quadrature.QuadratureGrid`,
-the posterior mass at a node is proportional to $w_q\,p(\theta_q)\,L(\mathbf{u}\mid\theta_q)$ and
+On a grid of nodes $\theta_q$, $q = 1, \dots, Q$, with weights $w_q$, an
+{py:class}`irtlib.quadrature.QuadratureGrid`, the posterior mass at a node is proportional to $w_q\,p(\theta_q)\,L(\mathbf{u}\mid\theta_q)$ and
 the masses $\tilde{p}(\theta_q \mid \mathbf{u})$ sum to 1. The implementation approximates the
 integral as
 
@@ -67,8 +67,8 @@ standard error are the prior's mean and standard deviation on the grid.
 
 ### Computation
 
-The estimate is irtlib's, `irtlib.ability.expected_a_posteriori`. By default the grid has 121
-equally spaced nodes on $[-6, 6]$ (spacing 0.1) and the prior is
+The estimate is irtlib's, {py:func}`irtlib.ability.expected_a_posteriori`. By default the grid
+has 121 equally spaced nodes on $[-6, 6]$ (spacing 0.1) and the prior is
 $\mathcal{N}(0, 1)$. The grid is accurate while it resolves the posterior. Compared with a
 2,401-node reference, the default grid reproduces the posterior mean and standard deviation to
 within about 0.25% while the posterior standard deviation is at least 0.065, which takes a test

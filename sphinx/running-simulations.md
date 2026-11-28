@@ -37,8 +37,8 @@ logistic model, and its seed gives the same bank every time. A calibrated bank c
 file, `ItemBank.from_csv("items.csv")`, with the columns `a`, `b`, `c` and `d` and an optional
 `name` column, or from an array of parameters, `ItemBank(items, names=...)`. Every item has a name,
 generated as `item_000` to `item_299` when none is given, and `item_bank.to_csv("items.csv")` saves
-a bank, names included, to repeat or share a study. The bank is irtlib's `ItemBank`, whose docstring
-gives the file format.
+a bank, names included, to repeat or share a study. The bank is irtlib's
+{py:class}`~irtlib.ItemBank`, whose reference gives the file format.
 
 Each strategy is a choice of method. The technique pages define each method and say when to choose
 it: {doc}`initializers </api/techniques/initialization/index>`,
@@ -67,7 +67,7 @@ otherwise give them every item in the bank.
 never draws the abilities itself: draw them with a generator of your own, as above, so that the
 same population can be passed to every engine you compare. Each examinee answers an item correctly
 with the probability that the item's characteristic curve gives at their true ability,
-$P_i(\theta)$ (`irtlib.irt.icc`), and on the same seed answers it the same way whichever
+$P_i(\theta)$ ({py:func}`irtlib.irt.icc`), and on the same seed answers it the same way whichever
 engine gives it, and whenever.
 
 `rng` seeds every random draw of the run, so the same seed and the same true abilities give the

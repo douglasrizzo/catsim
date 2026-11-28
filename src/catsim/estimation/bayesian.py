@@ -28,11 +28,11 @@ class EAPEstimator(BaseEstimator):
   Parameters
   ----------
   grid : QuadratureGrid or None, optional
-      irtlib's quadrature grid over which the posterior is evaluated. Default is
+      irtlib's :class:`~irtlib.quadrature.QuadratureGrid` over which the posterior is evaluated. Default is
       ``QuadratureGrid.uniform()``, 121 nodes on [-6, 6].
   log_prior : LogPrior or None, optional
-      Vectorized log-density of the prior, such as irtlib's ``normal_log_prior`` or
-      ``uniform_log_prior``. Default is ``normal_log_prior()``, the standard normal.
+      Vectorized log-density of the prior, such as irtlib's :func:`~irtlib.quadrature.normal_log_prior` or
+      :func:`~irtlib.quadrature.uniform_log_prior`. Default is ``normal_log_prior()``, the standard normal.
 
   Raises
   ------

@@ -76,6 +76,8 @@ suppress_warnings = ["bibtex.duplicate_citation"]
 # CONTRIBUTING.md ("Building the documentation") gives the command that refreshes the copies.
 # A site that stalls rather than refusing the connection falls back to the copy after this many seconds.
 intersphinx_timeout = 10
+# irtlib's documentation built from its dev branch, the branch whose commit catsim pins (ADR-0024).
+_IRTLIB = "https://douglasrizzo.com.br/irtlib/dev/"
 intersphinx_mapping = {
   name: (url, (None, f"_inventories/{name}.inv"))
   for name, url in {
@@ -83,6 +85,7 @@ intersphinx_mapping = {
     "numpy": "https://numpy.org/doc/stable/",
     "matplotlib": "https://matplotlib.org/stable/",
     "scipy": "https://docs.scipy.org/doc/scipy/",
+    "irtlib": _IRTLIB,
   }.items()
 }
 
@@ -150,16 +153,16 @@ redirects = {
   "cat": "api/metrics.html",
   "estimation": "api/techniques/estimation/index.html",
   "initialization": "api/techniques/initialization/index.html",
-  "irt": "https://github.com/douglasrizzo/irtlib/blob/dev/src/irtlib/irt.py",
+  "irt": f"{_IRTLIB}methods/models/item-response-functions.html",
   "plot": "api/plot.html",
   "selection": "api/techniques/selection/index.html",
   "simulation": "api/simulation.html",
   "stopping": "api/techniques/stopping/index.html",
   "api/cat": "metrics.html",
-  # The item response theory is irtlib's, which has no documentation site yet.
-  "api/irt": "https://github.com/douglasrizzo/irtlib/blob/dev/src/irtlib/irt.py",
-  "api/item_bank": "https://github.com/douglasrizzo/irtlib/blob/dev/src/irtlib/bank.py",
-  "api/typing": "https://github.com/douglasrizzo/irtlib/blob/dev/src/irtlib/typing.py",
+  # The item response theory is irtlib's, documented on its own site.
+  "api/irt": f"{_IRTLIB}methods/models/item-response-functions.html",
+  "api/item_bank": f"{_IRTLIB}api/bank.html",
+  "api/typing": f"{_IRTLIB}api/typing.html",
   # Guides and reference pages renamed.
   "live-sessions": "embedding-catsim.html",
   "api/state": "session.html",
@@ -260,10 +263,9 @@ nitpick_ignore = [
   # catsim.metrics.Metric's fields share its type parameter: float, or an array for per-item metrics.
   ("py:class", "T"),
 ]
-# irtlib has no documentation site to link to yet: its objects, in signatures and in the text, are
-# literals (ADR-0024). Annotations that a module imports for the type checker only render as their
-# bare names.
-nitpick_ignore_regex = [("py:.*", r"irtlib(\..*)?"), ("py:class", r"ItemBank|IrtModel|FloatArray|IntArray|BoolArray")]
+# Annotations that a module imports for the type checker only render as their bare names, which no
+# inventory lists.
+nitpick_ignore_regex = [("py:class", r"ItemBank|IrtModel|FloatArray|IntArray|BoolArray")]
 
 # The build fails for a public callable whose docstring leaves out a parameter (numpydoc's PR01).
 # Ruff's DOC rules check the sections a docstring has against the code, not that they exist.

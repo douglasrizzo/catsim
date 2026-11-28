@@ -90,7 +90,7 @@ class CatEngine:
   Raises
   ------
   TypeError
-      If ``item_bank`` is not an ``irtlib.ItemBank``.
+      If ``item_bank`` is not an :class:`irtlib.ItemBank`.
 
   Examples
   --------
