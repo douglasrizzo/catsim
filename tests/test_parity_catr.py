@@ -3,9 +3,10 @@
 The expected values are catR's outputs on fixed cases, which ``tests/parity/catr/generate.R`` wrote, with the R and catR
 versions, into the JSON files beside it; CONTRIBUTING.md says how to regenerate them. The tests need no R. Each case
 records catR's settings, and the tests build the catsim strategy that matches them. Item indices in the files are
-0-based, as in catsim. The cases come in ADR-0020's three levels: single computations (probabilities, estimators,
-selectors, schedules and stopping rules), whole tests on recorded responses (``TestWholeTests``) and simulations of
-the randomized selectors, compared within a conservative bound on their Monte Carlo error (``TestSimulations``).
+0-based, as in catsim. The cases come in ADR-0020's three levels: single computations (Dodd's step, selectors,
+schedules and stopping rules), whole tests on recorded responses (``TestWholeTests``) and simulations of the randomized
+selectors, compared within a conservative bound on their Monte Carlo error (``TestSimulations``). The response
+functions and the estimators' other cases are irtlib's, and irtlib's parity tests compare them with catR (ADR-0024).
 
 A case where catsim departs from catR on purpose, with no setting that reproduces catR, is a strict expected failure
 with the reason (``_DEPARTURES``): it must fail its assertion, so a departure that closes, or a case that stops
@@ -92,20 +93,11 @@ _CONSTANT_DEFAULT = (
   "catR's default for all-correct and all-incorrect patterns (constantPatt = NULL) returns the bound of its range; "
   "catsim's MLEstimator always takes Dodd's step (ADR-0018), which catR's constantPatt = 'var' matches"
 )
-_ML_MINIMUM = (
-  "the likelihood has a local minimum inside the range; catR's thetaEst solves the likelihood equation with uniroot, "
-  "which converges to that minimum, while catsim maximizes the likelihood"
-)
-_WL_ROOTS = (
-  "Warm's modified score has three roots in the range, two maxima of the weighted likelihood and a minimum; catR's "
-  "uniroot converges to the lower maximum (-0.59), and catsim returns the higher one (0.66), as its technique page "
-  "states"
-)
 _WL_ROOTS_WHOLE_TEST = (
   "after items 21 and 38, answered correctly and incorrectly, Warm's modified score has three roots in the range, "
   "-0.44, 0.63 and 0.84; catR's uniroot converges to 0.84, and catsim returns -0.44, the root of larger weighted "
-  "likelihood, as in wl/three_wl_roots. MLWI gives these two items first whatever the estimate, and the later "
-  "estimates agree again"
+  "likelihood, as irtlib's parity case wl/three_wl_roots finds. MLWI gives these two items first whatever the "
+  "estimate, and the later estimates agree again"
 )
 _MLWI_VALUES = (
   "catsim's MLWISelector weights its grid nodes equally, where catR's MWI integrates by the trapezoid rule, which "
@@ -137,9 +129,6 @@ _DEPARTURES: dict[str, dict[str, str]] = {
     "ml_dodd_past_hardest/three_correct": _ADR_18_DODD,
     "ml_constant_default/three_correct": _CONSTANT_DEFAULT,
     "ml_constant_default/three_incorrect": _CONSTANT_DEFAULT,
-    "ml/two_stationary_points": _ML_MINIMUM,
-    "ml/rising_at_bound": _ML_MINIMUM,
-    "wl/three_wl_roots": _WL_ROOTS,
   },
   "standard_error": {
     "ml_dodd/one_correct": _DODD_SE,
@@ -148,9 +137,6 @@ _DEPARTURES: dict[str, dict[str, str]] = {
     "ml_dodd_past_hardest/three_correct": _DODD_SE,
     "ml_constant_default/three_correct": _CONSTANT_DEFAULT,
     "ml_constant_default/three_incorrect": _CONSTANT_DEFAULT,
-    "ml/two_stationary_points": _ML_MINIMUM,
-    "ml/rising_at_bound": _ML_MINIMUM,
-    "wl/three_wl_roots": _WL_ROOTS,
   },
   "selection": {"kl/two_items": _KL_LIKELIHOOD},
   "values": {"mei/two_items": _MEI_WHOLE_TEST},
@@ -245,7 +231,10 @@ def _trapezoid_grid(low: float, high: float, nodes: int) -> QuadratureGrid:
 
 
 def _estimator(case: Case) -> BaseEstimator:
-  """Return the catsim estimator that matches catR's method and settings in the case."""
+  """Return the catsim estimator that matches catR's method and settings in the case.
+
+  TestEstimators builds only MLEstimator; the whole tests and the simulations build all four.
+  """
   method = case["method"]
   if method == "EAP":
     return EAPEstimator(grid=_trapezoid_grid(**case["grid"]), log_prior=_log_prior(case["prior"]))
@@ -269,37 +258,37 @@ def _estimation_context(case: Case) -> StepContext:
 
 
 class TestEstimators:
-  """catR's thetaEst and semTheta, with ML, BM, EAP and WL, against the matching catsim estimator.
+  """catR's thetaEst and semTheta after all-correct and all-incorrect responses, against MLEstimator's Dodd step.
 
-  ML is MLEstimator, BM is MAPEstimator, EAP is EAPEstimator on catR's grid with its trapezoid weights,
-  and WL is WarmLikelihoodEstimator, each on catR's range. EAP is a quadrature on the same nodes, so it is compared as a
-  closed form; the others search, and are compared within the estimates' tolerance.
+  catR's constantPatt = "var" takes Dodd's step from current.th, as MLEstimator does from the context's estimate, on
+  catR's range; catR's default, constantPatt = NULL, stops at the bound of its range, a departure. The estimates of the
+  other responses, and the MAP, EAP and WLE estimators, are irtlib's, and irtlib's parity tests compare them with catR
+  (ADR-0024).
   """
 
   @pytest.mark.parametrize("case", _cases(_ESTIMATION, "estimate"))
   def test_estimate(self, case: Case) -> None:
-    """A wrong estimating equation, prior, range, grid or Dodd step would move the estimate off catR's thetaEst."""
-    estimate = _estimator(case).estimate(_estimation_context(case))
+    """A Dodd step toward the wrong difficulty, of the wrong size or from the wrong estimate would miss catR's.
 
-    if case["method"] == "EAP":
-      assert estimate.theta == pytest.approx(case["theta"], rel=_CLOSED_FORM_RTOL, abs=0)
-    else:
-      assert estimate.theta == pytest.approx(case["theta"], rel=0, abs=_ESTIMATE_ATOL)
-
-  @pytest.mark.parametrize("case", _cases(_ESTIMATION, "standard_error"))
-  def test_standard_error(self, case: Case) -> None:
-    """A standard error that left out the prior's curvature, or added Warm's correction, would differ from semTheta's.
-
-    Away from EAP the two standard errors are taken at estimates that differ by up to the estimates' tolerance, so
-    they may differ by that much times the standard error's slope, which generate.R records; the 1 added to the slope
-    leaves room for MAPEstimator's central-difference curvature of the prior.
+    The ml_constant_default cases keep catR's default, the bound of its range, as a departure: an MLEstimator that
+    stopped at the bound instead of taking Dodd's step would match it and fail the run.
     """
     estimate = _estimator(case).estimate(_estimation_context(case))
 
-    if case["method"] == "EAP":
-      assert estimate.se == pytest.approx(float(case["se"]), rel=_CLOSED_FORM_RTOL, abs=0)
-    else:
-      assert estimate.se == pytest.approx(float(case["se"]), rel=0, abs=_ESTIMATE_ATOL * (abs(case["se_slope"]) + 1))
+    assert estimate.theta == pytest.approx(case["theta"], rel=0, abs=_ESTIMATE_ATOL)
+
+  @pytest.mark.parametrize("case", _cases(_ESTIMATION, "standard_error"))
+  def test_standard_error(self, case: Case) -> None:
+    """catsim's standard error after Dodd's step is the Fisher one at its stepped estimate, which catR's never is.
+
+    catR's semTheta is infinite after its own Dodd step, and its default for constant patterns stops at the bound of
+    its range, another estimate than catsim's. Every case departs, so a standard error that came to match catR's, such
+    as an infinite one, fails the run. Where the two estimates agree, they may differ by the estimates' tolerance, so
+    the standard errors may differ by that much times the standard error's slope, which generate.R records.
+    """
+    estimate = _estimator(case).estimate(_estimation_context(case))
+
+    assert estimate.se == pytest.approx(float(case["se"]), rel=0, abs=_ESTIMATE_ATOL * (abs(case["se_slope"]) + 1))
 
 
 _SELECTION_BANK = ItemBank(np.array(_SELECTION["bank"], dtype=float))
@@ -342,7 +331,7 @@ def _selector(case: Case) -> BaseSelector:
 
 
 class TestSelectors:
-  """catR's nextItem with MFI, bOpt, MLWI, MEI and KL, and the criterion values behind it, against catsim's selectors.
+  """catR's nextItem with MFI, bOpt, MLWI, MEI and KL, and MLWI's, MEI's and KL's values, against catsim's selectors.
 
   A case's ranking is the order in which catR picks every candidate when each pick is made unavailable for the next,
   its choice first; catsim's is the same with each pick excluded. The bank's parameters are continuous, and generate.R
@@ -377,15 +366,6 @@ class TestSelectors:
 
     assert probabilities is None
     assert pool.tolist() == case["pool"]
-
-  @pytest.mark.parametrize("case", _cases(_SELECTION, "values", ("mfi/",)))
-  def test_information_values(self, case: Case) -> None:
-    """Information that MaxInfoSelector reads from the bank off catR's Ii would rank items by another criterion."""
-    context = _selection_context(case)
-
-    np.testing.assert_allclose(
-      context.item_bank.information(context.theta)[case["candidates"]], _floats(case["values"]), rtol=_CLOSED_FORM_RTOL
-    )
 
   @pytest.mark.parametrize("case", _cases(_SELECTION, "values", ("mlwi/",)))
   def test_mlwi_values(self, case: Case) -> None:
@@ -555,8 +535,8 @@ def _whole_test_session(case: Case) -> Session:
 class TestWholeTests:
   """catR's randomCAT on recorded responses (level 2), against catsim's simulate on the same response patterns.
 
-  Each case is one recorded examinee's test with MFI, bOpt or MLWI selection, the ML, BM, EAP or WL estimator of
-  TestEstimators and catR's precision and length rules. catR starts with no early item at ability 0, as catsim's
+  Each case is one recorded examinee's test with MFI, bOpt or MLWI selection, the ML, BM, EAP or WL estimator that
+  _estimator builds, and catR's precision and length rules. catR starts with no early item at ability 0, as catsim's
   FixedPointInitializer(0) does; generate.R checks that catR's default start, one early item that startItems chooses at
   ability 0 by the test's own criterion, gives the same MFI and bOpt tests. It also checks that every choice and
   stopping decision survives a change of the estimate by the estimates' tolerance, so the cases do not hinge on the
@@ -572,7 +552,8 @@ class TestWholeTests:
   def test_estimates(self, case: Case) -> None:
     """An estimate that read the responses of another step, or took Dodd's step from another estimate, would drift.
 
-    The estimates are those after every response, the starting ability first, compared as in TestEstimators.
+    The estimates are those after every response, the starting ability first: EAP's to a relative 1e-10, a quadrature
+    on the same nodes, and the others within the sum of the two packages' tolerances.
     """
     thetas = np.array([estimate.theta for estimate in _whole_test_session(case).estimates])
     expected = np.array(case["thetas"], dtype=float)
@@ -587,8 +568,9 @@ class TestWholeTests:
   def test_standard_errors(self, case: Case) -> None:
     """A standard error that stopped a precision rule at another item would come from the wrong items or estimate.
 
-    They are compared as in TestEstimators, except where ML's pattern is still constant: there catR reports an infinite
-    standard error and catsim the Fisher one at Dodd's estimate, the departure TestEstimators records for
+    EAP's are compared to a relative 1e-10, and the others within the estimates' tolerance times one plus the standard
+    error's slope, which generate.R records, except where ML's pattern is still constant: there catR reports an
+    infinite standard error and catsim the Fisher one at Dodd's estimate, the departure TestEstimators records for
     ml_dodd/one_correct. The test checks that catR's is infinite exactly there, which is all it checks for the
     all_correct examinee under ML, whose pattern stays constant.
     """

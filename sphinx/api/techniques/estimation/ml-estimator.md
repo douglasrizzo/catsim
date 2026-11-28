@@ -83,14 +83,18 @@ a bound, and the estimate is then within `tol` of that bound.
 :::{dropdown} Comparison with catR
 
 The estimator is catR's `thetaEst` with `method = "ML"`, and its standard error
-is that of catR's `semTheta`. With `bounds=(-4, 4)`, catR's default range, the
-parity tests ({doc}`ADR-0020 </adr/0020-catr-as-the-reference>`) find the same
-estimates and standard errors on fixed mixed responses and in whole
-tests on recorded responses under MFI, bOpt and MLWI selection, except for the
-standard errors of constant patterns below. For all-correct and all-incorrect
-patterns, catR's `constantPatt = "var"`, with `bRange` set to the bank's range of
-difficulties, takes the same step as catsim. catsim departs from catR in four
-places, which the parity tests keep as expected failures:
+is that of catR's `semTheta`. irtlib's parity tests compare the estimate with
+catR's on fixed mixed responses, as irtlib's
+{external+irtlib:doc}`Maximum Likelihood <methods/ability/ml>` page says. With
+`bounds=(-4, 4)`, catR's default range, catsim's parity tests
+({doc}`ADR-0020 </adr/0020-catr-as-the-reference>`) find the same estimates and
+standard errors in whole tests on recorded responses under MFI, bOpt and MLWI
+selection, except for the standard errors of constant patterns below. For
+all-correct and all-incorrect patterns, catR's `constantPatt = "var"`, with
+`bRange` set to the bank's range of difficulties, takes the same step as catsim,
+which catsim's parity tests check. catsim departs from catR in four places,
+which catsim's parity tests keep as expected failures, and irtlib's for the
+last:
 
 - **catR's default for constant patterns.** Without `constantPatt`, catR returns
   the bound of its range, where the likelihood of an all-correct or all-incorrect
@@ -114,9 +118,9 @@ places, which the parity tests keep as expected failures:
 - **A likelihood with a minimum inside the range.** With guessing, a mixed
   pattern's likelihood can fall to a local minimum between the bounds. catR
   solves the likelihood equation with `uniroot`, which can converge to that
-  minimum, while catsim maximizes the likelihood. In the two parity cases catR
-  returns minima at −0.53 and −0.01, and catsim a maximum at 1.79 and the upper
-  bound, 4, where the likelihood still rises.
+  minimum, while catsim maximizes the likelihood. In irtlib's two parity cases
+  catR returns minima at −0.53 and −0.01, and catsim a maximum at 1.79 and the
+  upper bound, 4, where the likelihood still rises.
 :::
 
 ## Guarantees

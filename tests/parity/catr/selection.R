@@ -81,7 +81,6 @@ kl_window <- function(context, item, n = length(context$administered)) {
 criterion_values <- function(criterion, context) {
   candidates <- candidates_of(context) + 1L
   switch(criterion,
-    MFI = Ii(context$theta, SELECTION_BANK)$Ii[candidates],
     MLWI = sapply(candidates, function(i) {
       MWI(SELECTION_BANK, i, x_of(context), given_of(context), lower = GRID[1], upper = GRID[2], nqp = GRID[3])
     }),
@@ -223,7 +222,8 @@ selection_cases <- function() {
   cases <- list()
   add <- function(case) cases[[length(cases) + 1L]] <<- case
   for (context_name in names(CONTEXTS)) {
-    add(ranked_case("mfi", context_name, criterion = "MFI", values_of = "MFI"))
+    # MFI's values are item information, catR's Ii, which irtlib's parity tests compare (ADR-0024)
+    add(ranked_case("mfi", context_name, criterion = "MFI"))
     add(ranked_case("bopt", context_name, criterion = "bOpt"))
     add(ranked_case("mlwi", context_name, criterion = "MLWI", values_of = "MLWI"))
     add(ranked_case("kl_window", context_name, values_of = "KL"))

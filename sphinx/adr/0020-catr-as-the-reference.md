@@ -23,16 +23,18 @@ acceleration of the progressive schedule (ADR-0019).
   - one documented command regenerates the files, when the cases change or the pinned catR version
     moves. It needs R and catR.
 - Agreement is checked at three levels:
-  1. single computations (each estimator on fixed response patterns, each selector's scores and
-     choice in a fixed context, stopping decisions, initial values; the probabilities and the
-     information are irtlib's, and its parity tests check them against catR, ADR-0024):
-     closed forms to a relative $10^{-10}$, iterative estimators within the sum of the two
-     packages' tolerances, since their errors can point in opposite directions;
+  1. single computations (Dodd's step on fixed all-correct and all-incorrect patterns, each
+     selector's scores and choice in a fixed context, stopping decisions, initial values; the
+     probabilities, the information and the estimators' other cases are irtlib's, and its parity
+     tests check them against catR, ADR-0024);
   2. whole tests on recorded responses, with no randomization: the same items in the same order,
-     and the estimates as in level 1;
+     and the same estimates;
   3. simulations with generated responses, for the randomized selectors: bias, RMSE, mean test
      length, exposure and overlap within Monte Carlo error, since R and NumPy draw different
      numbers.
+- Closed forms, and quadratures on the same nodes, agree to a relative $10^{-10}$; iterative
+  estimates agree within the sum of the two packages' tolerances, since their errors can point in
+  opposite directions.
 - catsim keeps its own defaults. Every departure from catR either has a setting that reproduces
   catR, which the parity tests use, or is stated on the technique page with its reason and kept in
   the parity tests as a strict expected failure with that reason, so a departure that closes fails
