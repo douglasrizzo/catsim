@@ -68,8 +68,8 @@ define each estimator's standard error.
 Before the first response the standard error is infinite and the interval is
 the whole ability scale (p. 11, Equation 16). The report keeps this unbounded
 interval while the total score is zero or perfect; catsim keeps it only while
-the standard error is infinite. A standard error so small that the interval's
-half-width is below about $10^{-8}$ collapses the interval onto $\hat{\theta}$;
+the standard error is infinite. A standard error or a confidence level so small
+that the interval's half-width is below about $10^{-8}$ collapses the interval onto $\hat{\theta}$;
 catsim then selects by the items' information at $\hat{\theta}$, the limit of the
 information averaged over the interval. With a
 fixed `interval` $\delta$, the interval is $[\hat{\theta} - \delta, \hat{\theta} + \delta]$

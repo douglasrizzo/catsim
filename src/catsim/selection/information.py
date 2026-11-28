@@ -180,8 +180,13 @@ class IntervalInfoSelector(BaseSelector):
     candidates = remaining(context)
     item_bank, theta = context.item_bank, context.theta
 
-    # context.se is infinite before the first response, so the interval starts as the whole scale
-    half_width = float(ndtri((1 + self._confidence) / 2)) * context.se if self._interval is None else self._interval
+    if self._interval is not None:
+      half_width = self._interval
+    elif math.isinf(context.se):
+      # the whole scale before the first response, at any confidence: z is 0 below about 1e-16, and 0 * inf is NaN
+      half_width = math.inf
+    else:
+      half_width = float(ndtri((1 + self._confidence) / 2)) * context.se
 
     items = item_bank.items[candidates]
     if half_width < _MIN_HALF_WIDTH:
