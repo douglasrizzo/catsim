@@ -718,8 +718,9 @@ class TestWarmLikelihoodEstimator:
     """The evaluation count includes every modified-score evaluation, including the ranking integrals.
 
     The reference counts SciPy's own evaluations on the score written out in this module: the 121-point scan, Brent's
-    search in each scan interval where the score turns from + to -, and, with several maxima candidates, the integral
-    from the lower bound to each. A count that left out the Brent steps or the integrals fails.
+    search in each scan interval where the score turns from + to -, less the two at the interval's ends that the scan
+    already made, and, with several maxima candidates, the integral from the lower bound to each. A count that left out
+    the Brent steps or the integrals, or counted the interval's ends twice, fails.
     """
     single_bank = ItemBank(np.array([[1.0, 0.0, 0.0, 1.0], [1.2, 0.5, 0.0, 1.0]]))
     cases = [(single_bank, [True, False], 1), (self._two_candidate_bank(), [True, True], 2)]
@@ -730,7 +731,7 @@ class TestWarmLikelihoodEstimator:
       values = np.array([score(theta) for theta in scan])
       brackets = np.flatnonzero((values[:-1] > 0) & (values[1:] <= 0))
       searches = [brentq(score, scan[k], scan[k + 1], xtol=1e-6, full_output=True) for k in brackets.tolist()]
-      expected = 121 + sum(result.function_calls for _, result in searches)
+      expected = 121 + sum(result.function_calls - 2 for _, result in searches)
       if len(searches) > 1:
         expected += sum(
           quad(score, irt.THETA_MIN_EXTENDED, root, limit=200, full_output=1)[2]["neval"] for root, _ in searches
