@@ -78,11 +78,11 @@ Each implemented technique has a page under `sphinx/api/techniques/` with its de
 
 `tests/test_parity_catr.py` checks catsim against the R package [catR](https://cran.r-project.org/package=catR) on fixed cases ([ADR-0020](sphinx/adr/0020-catr-as-the-reference.md)). It runs with the rest of the suite and needs no R: catR's outputs are JSON files in `tests/parity/catr/`, written with the R and catR versions by the R scripts beside them. The cases are at three levels:
 
-1. single computations (`estimation.R`, `selection.R`, `stopping.R`);
+1. single computations (`estimation.R`, `selection.R`, `stopping.R`); the response functions and the estimators, apart from Dodd's step, are irtlib's, and irtlib's own parity tests check them;
 1. whole tests on recorded responses (`whole_tests.R`), which must give the same items in the same order and the same estimates;
 1. simulations of the randomized selectors (`simulations.R`), whose metrics must agree within their Monte Carlo error, since R and NumPy draw different numbers.
 
-Each case records catR's settings, and the test builds the catsim strategy that matches them. A deliberate departure that no setting reproduces is a strict expected failure, listed with its reason in the test's `_DEPARTURES`, and the technique page's catR dropdown states it: if catsim comes to agree with catR there, the run fails until the departure is removed from both. A new technique with a catR counterpart comes with its parity cases.
+Each case records catR's settings, and the test builds the catsim strategy that matches them. A deliberate departure that no setting reproduces is a strict expected failure, listed with its reason in the test's `_DEPARTURES`, and the technique page's catR dropdown states it: if catsim comes to agree with catR there, the run fails until the departure is removed from both. A departure in irtlib's computation, such as an estimator's on fixed responses, is listed in irtlib's parity tests instead, and the catsim dropdown says so. A new technique with a catR counterpart comes with its parity cases.
 
 Regenerate the files when the cases change or the pinned catR version (`CATR_VERSION` in `generate.R`) moves, and review the diff of the JSON files:
 
