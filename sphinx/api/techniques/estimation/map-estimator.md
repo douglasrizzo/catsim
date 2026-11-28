@@ -53,7 +53,7 @@ with a uniform prior and no responses, the standard error is infinite.
 
 ### Computation
 
-The estimate is irtlib's, `irtlib.ability.maximum_a_posteriori`, which maximizes the
+The estimate is irtlib's, {py:func}`irtlib.ability.maximum_a_posteriori`, which maximizes the
 log-posterior over the configured theta bounds, to within `tol` on $\theta$.
 
 Under a prior from `normal_log_prior`, the search is the

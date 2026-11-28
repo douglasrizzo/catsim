@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 
 def _session_estimate(estimates: AbilityEstimates) -> Estimate:
-  """Return the estimate of the one examinee, a session, that an estimator of ``irtlib.ability`` was given.
+  """Return the estimate of the one examinee, a session, that an estimator of :mod:`irtlib.ability` was given.
 
   Parameters
   ----------

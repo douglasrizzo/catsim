@@ -17,7 +17,7 @@ responses, so every estimate is finite and inside the search bounds.
 
 The estimator maximizes the log-likelihood $\log L(\theta)$ of the responses
 $u_i \in \{0,1\}$ to the administered items, which
-`irtlib.irt.log_likelihood` computes. The returned estimate is
+{py:func}`irtlib.irt.log_likelihood` computes. The returned estimate is
 
 $$
 \hat{\theta}_{\mathrm{MLE}}
@@ -71,7 +71,7 @@ stepped estimate.
 ### Computation
 
 For mixed responses, the estimate is irtlib's maximum likelihood estimate within the bounds,
-`irtlib.ability.maximum_likelihood`, found to within `tol` on $\theta$.
+{py:func}`irtlib.ability.maximum_likelihood`, found to within `tol` on $\theta$.
 
 When every administered item has $c_i = 0$ and $d_i = 1$, as under the 1PL and 2PL models, the
 log-likelihood is concave and has at most one maximum. The estimate is then the bound that the
@@ -112,8 +112,8 @@ of the log-likelihood or of its derivatives.
 
 With guessing, the likelihood can have several local maxima {cite:p}`Chang1996{p. 223}`;
 {cite:p}`Veerkamp1994{p. 4}`; the search returns the highest of the maxima that its points
-tell apart. The notes of `irtlib.ability` report that on about 38,000 random mixed responses
-to 1 to 60 3PL and 4PL items with discriminations from 0.5 to 2.5, the points locate the global
+tell apart. irtlib's {external+irtlib:doc}`Maximum Likelihood <methods/ability/ml>` page
+reports that on about 38,000 random mixed responses to 1 to 60 3PL and 4PL items with discriminations from 0.5 to 2.5, the points locate the global
 maximum on $[-6, 6]$ every time, while a local search over the whole range misses it on about
 0.5% of them, by a median of 3.7 in ability. With
 guessing or slipping parameters, the likelihood of a mixed pattern can also

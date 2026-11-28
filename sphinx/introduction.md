@@ -115,16 +115,17 @@ SE(\hat{\theta}) = \frac{1}{\sqrt{I(\hat{\theta})}}.
 $$
 
 Every item adds information, so the more items an examinee answers, the smaller the standard
-error. These quantities come from [irtlib](https://github.com/douglasrizzo/irtlib), the item
-response theory package catsim builds on, in its `irtlib.irt` module.
+error. These quantities come from {external+irtlib:doc}`irtlib <index>`, the item response
+theory package catsim builds on, in its {py:mod}`irtlib.irt` module.
 
 ### The Item Matrix
 
 In {py:mod}`catsim` and irtlib, the items are a {py:class}`numpy.ndarray` with one row per item and
 one column per parameter, the *item matrix*. Its four columns hold $a$, $b$, $c$ and $d$, in this
 order. A matrix with one, two or three columns is read as $[b]$, $[a, b]$ or $[a, b, c]$, and the missing
-parameters take the values $a = 1$, $c = 0$ and $d = 1$. An item bank, irtlib's `ItemBank`, holds
-an item matrix, and `ItemBank.generate` draws one at random:
+parameters take the values $a = 1$, $c = 0$ and $d = 1$. An item bank, irtlib's
+{py:class}`~irtlib.ItemBank`, holds an item matrix, and
+{py:meth}`ItemBank.generate <irtlib.ItemBank.generate>` draws one at random:
 
 ```pycon
 >>> from irtlib import ItemBank
@@ -250,7 +251,7 @@ given: `True` or 1 for a correct response, `False` or 0 for an incorrect one.
 ```
 
 Estimators fall into two groups. Maximum likelihood estimators return the ability at which the
-responses are most likely, the maximum of the *log-likelihood* (`irtlib.irt.log_likelihood`).
+responses are most likely, the maximum of the *log-likelihood* ({py:func}`irtlib.irt.log_likelihood`).
 Bayesian estimators combine the likelihood with a prior distribution of the abilities in the
 population. Each estimator also gives the standard error of its estimate, by its own formula
 ({doc}`estimation techniques </api/techniques/estimation/index>`).
@@ -280,8 +281,8 @@ flowchart LR
     simulate -- returns --> result[SimulationResult]
 ```
 
-- **The item bank.** An `ItemBank`, from irtlib, holds the calibrated items, their parameters and
-  their names, and never changes.
+- **The item bank.** An {py:class}`~irtlib.ItemBank`, from irtlib, holds the calibrated items,
+  their parameters and their names, and never changes.
 - **The engine and the session.** A {py:class}`~catsim.CatEngine` holds an item bank and the
   strategies of a test. Its three steps follow the lifecycle above: `start` sets the initial
   estimate, `select` chooses the next item and `answer` records a response, updates the estimate

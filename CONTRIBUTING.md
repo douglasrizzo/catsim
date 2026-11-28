@@ -58,10 +58,10 @@ External links are checked once a week by the "Link check" workflow (`.github/wo
 uv run --group docs sphinx-build -b linkcheck sphinx sphinx/_build/linkcheck
 ```
 
-Links to the Python, NumPy, Matplotlib and SciPy documentation come from those projects' intersphinx inventories. The build downloads each inventory and, when a site cannot be reached, reads the copy stored in `sphinx/_inventories/`. Refresh the stored copies with:
+Links to the Python, NumPy, Matplotlib, SciPy and irtlib documentation come from those projects' intersphinx inventories; irtlib's is that of its documentation built from its `dev` branch. The build downloads each inventory and, when a site cannot be reached, reads the copy stored in `sphinx/_inventories/`. Refresh the stored copies with:
 
 ```bash
-cd sphinx && for p in python=https://docs.python.org/3/ numpy=https://numpy.org/doc/stable/ matplotlib=https://matplotlib.org/stable/ scipy=https://docs.scipy.org/doc/scipy/; do curl -fsSL -o "_inventories/${p%%=*}.inv" "${p#*=}objects.inv"; done
+cd sphinx && for p in python=https://docs.python.org/3/ numpy=https://numpy.org/doc/stable/ matplotlib=https://matplotlib.org/stable/ scipy=https://docs.scipy.org/doc/scipy/ irtlib=https://douglasrizzo.com.br/irtlib/dev/; do curl -fsSL -o "_inventories/${p%%=*}.inv" "${p#*=}objects.inv"; done
 ```
 
 ## Releasing
