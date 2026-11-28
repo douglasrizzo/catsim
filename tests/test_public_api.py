@@ -7,6 +7,8 @@ import importlib.util
 import inspect
 import pkgutil
 import re
+import subprocess
+import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import ModuleType
@@ -293,3 +295,17 @@ def test_names_that_irtlib_holds_are_not_exported_by_catsim() -> None:
   modules = {name for name in IRTLIB_MODULES if importlib.util.find_spec(name) is not None}
 
   assert (exported, modules) == (set(), set())
+
+
+def test_importing_catsim_does_not_load_scipy_stats() -> None:
+  """Importing catsim and its public packages and modules, catsim.plot aside, leaves scipy.stats unloaded.
+
+  scipy.stats takes longer to import than the rest of catsim, and catsim needs only normal quantiles from it, which
+  scipy.special computes. Fails if any of them imports scipy.stats, even through irtlib, in a fresh interpreter.
+  """
+  modules = ", ".join(module for module in [*PACKAGES, *PUBLIC_MODULES] if module != "catsim.plot")
+  code = f"import sys\nimport {modules}\nprint('scipy.stats' in sys.modules)\n"
+
+  result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
+
+  assert (result.returncode, result.stdout) == (0, "False\n"), result.stderr

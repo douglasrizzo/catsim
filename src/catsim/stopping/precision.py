@@ -7,7 +7,7 @@ import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, override
 
-from scipy import stats
+from scipy.special import ndtri
 
 from .base import BaseStopper
 
@@ -130,6 +130,6 @@ class ConfidenceIntervalStopper(BaseStopper):
     # Checked first: with a confidence near 0, z is 0 and 0 * inf would be NaN.
     if math.isinf(context.se):
       return False
-    margin = float(stats.norm.ppf((1 + self.confidence) / 2)) * context.se
+    margin = float(ndtri((1 + self.confidence) / 2)) * context.se
     lower, upper = context.theta - margin, context.theta + margin
     return not any(lower < bound < upper for bound in self.interval_bounds)
