@@ -13,16 +13,14 @@ identification.
 
 ## Decision
 
-- Every item has a name: a non-empty string, unique within its bank. `ItemBank(items, names=None)`
-  takes one name per row, or generates them. The bank is irtlib's (ADR-0024), and irtlib's ADR-0009
-  holds its rules for names.
-- A generated name is `item_` followed by the row index, zero-based like the indices, and
-  zero-padded to the width of the last index: `item_000` to `item_499` in a 500-item bank.
+- Every item has a name: a non-empty string, unique within its bank, given or generated as `item_`
+  and the zero-padded row index (`item_000` to `item_499` in a 500-item bank). The bank is irtlib's
+  (ADR-0024), and irtlib's ADR-0009 holds the rules for names, `bank.names` and the translation
+  between names and indices.
 - Computations use row indices. The strategy contract, the step context, the session and the step
   methods take and return indices, `0` to `n_items - 1`.
 - Outputs read by people carry names: the tables of a simulation result have a name column
   (ADR-0016), plots label items by name, and an error about an item gives its name and its index.
-- `bank.names` holds the names in row order, and the bank translates between names and indices.
 - Every other per-item input, such as a recorded response matrix or a technique's cluster labels or
   content groups, matches items by position: column or element `i` belongs to item `i`.
 

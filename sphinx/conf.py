@@ -221,6 +221,8 @@ redirects = {
   "adr/0014-public-import-paths-and-names": "0023-public-import-paths-and-names.html",
   "adr/0015-plotting-as-an-optional-extra": "0022-plotting-as-an-optional-extra.html",
   "adr/0016-session-exclusions-and-exposure-control": "0011-exclusions-and-exposure-control.html",
+  # An ADR whose decision is irtlib's, recorded in the ADR on building on irtlib.
+  "adr/0005-item-bank-csv-format": "0024-catsim-builds-on-irtlib.html",
 }
 
 # -- Options for the linkcheck builder ------------------------------------

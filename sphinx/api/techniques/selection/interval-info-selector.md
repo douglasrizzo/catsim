@@ -77,10 +77,9 @@ throughout the test.
 
 The integral has a closed form, which {py:func}`irtlib.irt.info_integral`
 computes, so the scores of all items are computed exactly, without numerical
-quadrature. It extends the 3PL closed form of
-{cite:t}`Veerkamp1994{pp. 21–22, Appendix, Equation 25}`, to which it reduces
-when $d_i = 1$. Under the 2PL model,
-the integral over the whole scale is $a_i$ (Equation 28).
+quadrature; irtlib's {external+irtlib:doc}`Item Response Functions <methods/models/item-response-functions>`
+page derives it. Under the 2PL model, the integral over the whole scale is $a_i$
+{cite:p}`Veerkamp1994{p. 22, Appendix, Equation 28}`.
 
 ## Parameters
 

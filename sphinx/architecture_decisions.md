@@ -15,7 +15,6 @@ adr/0001-compute-and-evaluate-not-serve
 adr/0002-unidimensional-dichotomous-scope
 adr/0003-four-parameter-item-matrix
 adr/0004-item-names-and-indices
-adr/0005-item-bank-csv-format
 adr/0006-steps-from-explicit-inputs
 adr/0007-strategy-contracts
 adr/0008-what-may-be-cached
