@@ -138,7 +138,8 @@ html_theme_options = {
 html_favicon = "logo/favicon.svg"
 
 html_static_path = ["_static"]
-html_css_files = ["mermaid.css"]
+# catsim's colors on the theme's, for the light and the dark mode.
+html_css_files = ["catsim.css", "mermaid.css"]
 
 # A page that moved, merged into another or left the site keeps its old address: the build writes
 # a small page there that sends the reader to the topic's current home. Each target is relative to
