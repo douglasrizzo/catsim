@@ -780,7 +780,7 @@ window.runMermaid = runMermaid;</script>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ability</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.irt</span><span class="w"> </span><span class="kn">import</span> <span class="n">THETA_MAX_EXTENDED</span><span class="p">,</span> <span class="n">THETA_MIN_EXTENDED</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.quadrature</span><span class="w"> </span><span class="kn">import</span> <span class="n">LogPrior</span><span class="p">,</span> <span class="n">QuadratureGrid</span><span class="p">,</span> <span class="n">normal_log_prior</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.quadrature</span><span class="w"> </span><span class="kn">import</span> <span class="n">GridPrior</span><span class="p">,</span> <span class="n">LogPrior</span><span class="p">,</span> <span class="n">QuadratureGrid</span><span class="p">,</span> <span class="n">normal_log_prior</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseEstimator</span><span class="p">,</span> <span class="n">_session_estimate</span>
 
@@ -793,11 +793,13 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="EAPEstimator">
 <a class="viewcode-back" href="../../../api/techniques/estimation/eap-estimator.html#catsim.estimation.EAPEstimator">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">EAPEstimator</span><span class="p">(</span><span class="n">BaseEstimator</span><span class="p">):</span>
-<span class="w">  </span><span class="sd">"""Expected a Posteriori ability estimator.</span>
+<span class="w">  </span><span class="sa">r</span><span class="sd">"""Expected a Posteriori ability estimator.</span>
 
 <span class="sd">  The mean of the ability's posterior over a quadrature grid, with the posterior standard deviation</span>
-<span class="sd">  as its standard error; see :doc:`/api/techniques/estimation/eap-estimator`. The estimator keeps no</span>
-<span class="sd">  posterior between calls: it computes a session's posterior when it is needed.</span>
+<span class="sd">  as its standard error; see :doc:`/api/techniques/estimation/eap-estimator`. The estimator copies</span>
+<span class="sd">  the grid's nodes and evaluates the prior on them once, when it is built, so changing the grid's</span>
+<span class="sd">  arrays afterwards does not change it. It keeps no posterior between calls: it computes a session's</span>
+<span class="sd">  posterior when it is needed.</span>
 
 <span class="sd">  Parameters</span>
 <span class="sd">  ----------</span>
@@ -807,6 +809,12 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">  log_prior : LogPrior or None, optional</span>
 <span class="sd">      Vectorized log-density of the prior, such as irtlib's ``normal_log_prior`` or</span>
 <span class="sd">      ``uniform_log_prior``. Default is ``normal_log_prior()``, the standard normal.</span>
+
+<span class="sd">  Raises</span>
+<span class="sd">  ------</span>
+<span class="sd">  ValueError</span>
+<span class="sd">      If the prior is NaN or :math:`+\infty` at a node of the grid, or has no mass at any node: a</span>
+<span class="sd">      prior whose support misses the grid.</span>
 <span class="sd">  """</span>
 
   <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -817,8 +825,10 @@ window.runMermaid = runMermaid;</script>
     <span class="c1"># Kept as given for the repr, where a default shows as None: the default grid's repr would list every node.</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">_grid_argument</span> <span class="o">=</span> <span class="n">grid</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">_log_prior_argument</span> <span class="o">=</span> <span class="n">log_prior</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_grid</span> <span class="o">=</span> <span class="n">grid</span> <span class="k">if</span> <span class="n">grid</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">QuadratureGrid</span><span class="o">.</span><span class="n">uniform</span><span class="p">()</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_log_prior</span> <span class="o">=</span> <span class="n">log_prior</span> <span class="k">if</span> <span class="n">log_prior</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">normal_log_prior</span><span class="p">()</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span> <span class="o">=</span> <span class="n">GridPrior</span><span class="p">(</span>
+      <span class="n">grid</span> <span class="k">if</span> <span class="n">grid</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">QuadratureGrid</span><span class="o">.</span><span class="n">uniform</span><span class="p">(),</span>
+      <span class="n">log_prior</span> <span class="k">if</span> <span class="n">log_prior</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">normal_log_prior</span><span class="p">(),</span>
+    <span class="p">)</span>
 
   <span class="nd">@override</span>
   <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -848,19 +858,17 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If the prior is NaN or :math:`+\infty` at a node of the grid, or the posterior has no mass at</span>
-<span class="sd">        any node: a prior whose support misses the grid, or responses whose likelihood is 0 at every</span>
-<span class="sd">        node.</span>
+<span class="sd">        If the posterior has no mass at any node: responses whose likelihood is 0 at every node.</span>
 <span class="sd">    """</span>
     <span class="n">items</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">item_bank</span><span class="o">.</span><span class="n">get_items</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">administered_items</span><span class="p">)</span>
-    <span class="n">estimates</span> <span class="o">=</span> <span class="n">ability</span><span class="o">.</span><span class="n">expected_a_posteriori</span><span class="p">([</span><span class="n">context</span><span class="o">.</span><span class="n">responses</span><span class="p">],</span> <span class="n">items</span><span class="p">,</span> <span class="n">grid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_grid</span><span class="p">,</span> <span class="n">log_prior</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_log_prior</span><span class="p">)</span>
+    <span class="n">estimates</span> <span class="o">=</span> <span class="n">ability</span><span class="o">.</span><span class="n">expected_a_posteriori</span><span class="p">([</span><span class="n">context</span><span class="o">.</span><span class="n">responses</span><span class="p">],</span> <span class="n">items</span><span class="p">,</span> <span class="n">grid_prior</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">_session_estimate</span><span class="p">(</span><span class="n">estimates</span><span class="p">)</span></div>
 
 
   <span class="nd">@property</span>
   <span class="k">def</span><span class="w"> </span><span class="nf">grid</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">QuadratureGrid</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the quadrature grid used by the estimator."""</span>
-    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_grid</span></div>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span><span class="o">.</span><span class="n">grid</span></div>
 
 
 
@@ -913,8 +921,8 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">    The standard error is the inverse square root of the test information plus the prior's negative</span>
 <span class="sd">    curvature at the mode, which a central difference gives for any prior; inside a uniform prior's</span>
-<span class="sd">    support it is the Fisher standard error. The evaluation count is the number of search points</span>
-<span class="sd">    plus the refinement's posterior evaluations.</span>
+<span class="sd">    support it is the Fisher standard error. The evaluation count is the number of evaluations of</span>
+<span class="sd">    the log-posterior or of its derivatives.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -926,7 +934,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    -------</span>
 <span class="sd">    Estimate</span>
 <span class="sd">        The posterior mode of :math:`\theta` within the search bounds, its standard error and the</span>
-<span class="sd">        number of posterior evaluations.</span>
+<span class="sd">        number of evaluations of the log-posterior or of its derivatives.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>

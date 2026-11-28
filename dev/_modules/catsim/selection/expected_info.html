@@ -782,7 +782,7 @@ window.runMermaid = runMermaid;</script>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">..context</span><span class="w"> </span><span class="kn">import</span> <span class="n">StepContext</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">..estimation.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseEstimator</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">..estimation.numerical</span><span class="w"> </span><span class="kn">import</span> <span class="n">NumericalSearchEstimator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..estimation.ml</span><span class="w"> </span><span class="kn">import</span> <span class="n">MLEstimator</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseSelector</span><span class="p">,</span> <span class="n">below_cap</span><span class="p">,</span> <span class="n">check_r_max</span><span class="p">,</span> <span class="n">pick_best</span><span class="p">,</span> <span class="n">remaining</span>
 
 
@@ -800,7 +800,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">  ----------</span>
 <span class="sd">  estimator : BaseEstimator or None, optional</span>
 <span class="sd">      Estimator used for the one-step-ahead ability updates. Default is a new</span>
-<span class="sd">      :py:class:`catsim.estimation.NumericalSearchEstimator`. It may be the engine's own</span>
+<span class="sd">      :py:class:`catsim.estimation.MLEstimator`. It may be the engine's own</span>
 <span class="sd">      estimator: the look-ahead estimates are never recorded in the session.</span>
 <span class="sd">  r_max : float, optional</span>
 <span class="sd">      Maximum exposure rate for items. Items with exposure rates &gt;= r_max are only selected when no</span>
@@ -818,7 +818,7 @@ window.runMermaid = runMermaid;</script>
 
   <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">estimator</span><span class="p">:</span> <span class="n">BaseEstimator</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">r_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
     <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_estimator</span> <span class="o">=</span> <span class="n">estimator</span> <span class="k">if</span> <span class="n">estimator</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">NumericalSearchEstimator</span><span class="p">()</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_estimator</span> <span class="o">=</span> <span class="n">estimator</span> <span class="k">if</span> <span class="n">estimator</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">MLEstimator</span><span class="p">()</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">_r_max</span> <span class="o">=</span> <span class="n">check_r_max</span><span class="p">(</span><span class="n">r_max</span><span class="p">)</span>
 
   <span class="nd">@override</span>

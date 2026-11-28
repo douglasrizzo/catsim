@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>catsim.estimation.numerical &#8212; catsim 0.21.0 documentation</title>
+    <title>catsim.estimation.ml &#8212; catsim 0.21.0 documentation</title>
   
   
   
@@ -401,7 +401,7 @@ mermaid.initialize(
 
 window.addEventListener("load", load);
 window.runMermaid = runMermaid;</script>
-    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/catsim/estimation/numerical';</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/catsim/estimation/ml';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <link rel="icon" href="../../../_static/favicon.svg"/>
     <link rel="index" title="Index" href="../../../genindex.html" />
@@ -754,7 +754,7 @@ window.runMermaid = runMermaid;</script>
     
     <li class="breadcrumb-item"><a href="../../index.html" class="nav-link">Module code</a></li>
     
-    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">catsim.estimation.numerical</span></li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">catsim.estimation.ml</span></li>
   </ul>
 </nav>
 </div>
@@ -771,7 +771,7 @@ window.runMermaid = runMermaid;</script>
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <h1>Source code for catsim.estimation.numerical</h1><div class="highlight"><pre>
+  <h1>Source code for catsim.estimation.ml</h1><div class="highlight"><pre>
 <span></span><span class="sd">"""The maximum likelihood estimator, with Dodd's step while the responses are all correct or all incorrect."""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">override</span>
@@ -826,9 +826,9 @@ window.runMermaid = runMermaid;</script>
   <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">estimate</span><span class="p">,</span> <span class="n">low</span><span class="p">),</span> <span class="n">high</span><span class="p">))</span>
 
 
-<div class="viewcode-block" id="NumericalSearchEstimator">
-<a class="viewcode-back" href="../../../api/techniques/estimation/numerical-search-estimator.html#catsim.estimation.NumericalSearchEstimator">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">NumericalSearchEstimator</span><span class="p">(</span><span class="n">BaseEstimator</span><span class="p">):</span>
+<div class="viewcode-block" id="MLEstimator">
+<a class="viewcode-back" href="../../../api/techniques/estimation/ml-estimator.html#catsim.estimation.MLEstimator">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">MLEstimator</span><span class="p">(</span><span class="n">BaseEstimator</span><span class="p">):</span>
 <span class="w">  </span><span class="sd">"""Estimate ability by numerically maximizing the IRT log-likelihood.</span>
 
 <span class="sd">  The maximum is irtlib's maximum likelihood estimate within ``bounds``, ``irtlib.ability.maximum_likelihood``,</span>
@@ -839,7 +839,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">  Parameters</span>
 <span class="sd">  ----------</span>
 <span class="sd">  tol : float, optional</span>
-<span class="sd">      Absolute tolerance of the search's refinement, in the ability scale. Default is 1e-6.</span>
+<span class="sd">      Absolute tolerance of the search, in the ability scale. Default is 1e-6.</span>
 <span class="sd">  bounds : tuple[float, float], optional</span>
 <span class="sd">      Range of the estimate. Default is ``(THETA_MIN_EXTENDED, THETA_MAX_EXTENDED)``.</span>
 
@@ -850,7 +850,7 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">  Notes</span>
 <span class="sd">  -----</span>
-<span class="sd">  For full algorithmic details, see :doc:`/api/techniques/estimation/numerical-search-estimator`.</span>
+<span class="sd">  For full algorithmic details, see :doc:`/api/techniques/estimation/ml-estimator`.</span>
 <span class="sd">  """</span>
 
   <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -866,17 +866,16 @@ window.runMermaid = runMermaid;</script>
 <span class="w">    </span><span class="sd">"""Return the estimator as a constructor call that names every argument."""</span>
     <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">(tol=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_tol</span><span class="si">!r}</span><span class="s2">, bounds=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_bounds</span><span class="si">!r}</span><span class="s2">)"</span>
 
-<div class="viewcode-block" id="NumericalSearchEstimator.estimate">
-<a class="viewcode-back" href="../../../api/techniques/estimation/numerical-search-estimator.html#catsim.estimation.NumericalSearchEstimator.estimate">[docs]</a>
+<div class="viewcode-block" id="MLEstimator.estimate">
+<a class="viewcode-back" href="../../../api/techniques/estimation/ml-estimator.html#catsim.estimation.MLEstimator.estimate">[docs]</a>
   <span class="nd">@override</span>
   <span class="k">def</span><span class="w"> </span><span class="nf">estimate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Estimate</span><span class="p">:</span>
 <span class="w">    </span><span class="sa">r</span><span class="sd">"""Return the maximum likelihood estimate, or Dodd's step from ``context.theta`` while every response is the same.</span>
 
 <span class="sd">    The standard error is the inverse square root of the test information at the estimate, or</span>
-<span class="sd">    ``math.inf`` where the information is 0. The evaluation count is the number of abilities the</span>
-<span class="sd">    log-likelihood was evaluated at, the search's points and its refinement's; Dodd's step makes</span>
-<span class="sd">    none. With no administered item, the estimate is ``context.theta`` and ``context.se``,</span>
-<span class="sd">    unchanged, after no evaluation.</span>
+<span class="sd">    ``math.inf`` where the information is 0. The evaluation count is the number of evaluations of</span>
+<span class="sd">    the log-likelihood or of its derivatives; Dodd's step makes none. With no administered item,</span>
+<span class="sd">    the estimate is ``context.theta`` and ``context.se``, unchanged, after no evaluation.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -887,7 +886,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    -------</span>
 <span class="sd">    Estimate</span>
 <span class="sd">        The updated ability estimate :math:`\hat\theta`, inside ``bounds``, its standard error and</span>
-<span class="sd">        the number of log-likelihood evaluations.</span>
+<span class="sd">        the number of evaluations of the log-likelihood or of its derivatives.</span>
 <span class="sd">    """</span>
     <span class="n">responses</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">responses</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">responses</span><span class="p">:</span>

@@ -535,7 +535,7 @@ selection.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">estimator</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">NumericalSearchEstimator()</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">MLEstimator()</span></code></p></td>
 <td><p>Estimator used to compute the hypothetical one-step-ahead ability updates. Any estimator can be
 passed; EAP, MAP or WLE avoid the limitation described below. It may be the engine’s own
 estimator: the selector reads only <code class="docutils literal notranslate"><span class="pre">.theta</span></code> from its look-ahead estimates, and the session
@@ -633,7 +633,7 @@ of each response at the current estimate, and selects the highest score.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">
 <dt><strong>estimator</strong><span class="classifier">BaseEstimator or None, optional</span></dt><dd><p>Estimator used for the one-step-ahead ability updates. Default is a new
-<a class="reference internal" href="../estimation/numerical-search-estimator.html#catsim.estimation.NumericalSearchEstimator" title="catsim.estimation.NumericalSearchEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">catsim.estimation.NumericalSearchEstimator</span></code></a>. It may be the engine’s own
+<a class="reference internal" href="../estimation/ml-estimator.html#catsim.estimation.MLEstimator" title="catsim.estimation.MLEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">catsim.estimation.MLEstimator</span></code></a>. It may be the engine’s own
 estimator: the look-ahead estimates are never recorded in the session.</p>
 </dd>
 <dt><strong>r_max</strong><span class="classifier">float, optional</span></dt><dd><p>Maximum exposure rate for items. Items with exposure rates &gt;= r_max are only selected when no

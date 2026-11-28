@@ -409,7 +409,7 @@ window.runMermaid = runMermaid;</script>
     <link rel="icon" href="../../../_static/favicon.svg"/>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
-    <link rel="next" title="Numerical Search Estimator (MLE)" href="numerical-search-estimator.html" />
+    <link rel="next" title="Maximum Likelihood Estimator" href="ml-estimator.html" />
     <link rel="prev" title="Cluster Selector" href="../selection/cluster-selector.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
@@ -739,7 +739,7 @@ window.runMermaid = runMermaid;</script>
   <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../selection/index.html">Selection Techniques</a></li>
 <li class="toctree-l1 current active has-children"><a aria-current="page" class="current reference internal" href="#">Estimation Techniques</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="numerical-search-estimator.html">Numerical Search Estimator (MLE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ml-estimator.html">Maximum Likelihood Estimator</a></li>
 <li class="toctree-l2"><a class="reference internal" href="eap-estimator.html">Expected A Posteriori Estimator</a></li>
 <li class="toctree-l2"><a class="reference internal" href="map-estimator.html">Maximum A Posteriori Estimator</a></li>
 <li class="toctree-l2"><a class="reference internal" href="warm-wle.html">Warm Weighted Likelihood Estimator</a></li>
@@ -814,7 +814,7 @@ window.runMermaid = runMermaid;</script>
 accuracy, bias, and the availability of uncertainty quantification.</p>
 <p>Every estimator returns a <a class="reference internal" href="../../context.html#catsim.Estimate" title="catsim.Estimate"><code class="xref py py-class docutils literal notranslate"><span class="pre">Estimate</span></code></a>: the estimate,
 its standard error by the estimator’s own formula, which the precision stoppers
-judge, and the number of objective evaluations it took. The session records one
+judge, and the number of evaluations of its objective, or of its derivatives, it took. The session records one
 per step.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
@@ -823,7 +823,7 @@ per step.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><a class="reference internal" href="numerical-search-estimator.html#catsim.estimation.NumericalSearchEstimator" title="catsim.estimation.NumericalSearchEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">NumericalSearchEstimator</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="ml-estimator.html#catsim.estimation.MLEstimator" title="catsim.estimation.MLEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">MLEstimator</span></code></a></p></td>
 <td><p><span class="math notranslate nohighlight">\(1/\sqrt{I(\hat\theta)}\)</span>, the Fisher standard error <span class="bibtex-citation" id="id1">[<a class="reference internal" href="#id16" title="D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. Journal of Statistical Software, 48(8):1–31, 2012. Open access. doi:10.18637/jss.v048.i08.">Magis and Raîche, 2012</a>, Eq. 3, p. 4]</span></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="eap-estimator.html#catsim.estimation.EAPEstimator" title="catsim.estimation.EAPEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAPEstimator</span></code></a></p></td>
@@ -857,7 +857,7 @@ bound, the estimate is that bound.</p>
 <p>After all-correct or all-incorrect responses the maximum likelihood estimate is
 infinite, and each estimator handles them its own way:</p>
 <ul class="simple">
-<li><p><a class="reference internal" href="numerical-search-estimator.html#catsim.estimation.NumericalSearchEstimator" title="catsim.estimation.NumericalSearchEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">NumericalSearchEstimator</span></code></a> takes Dodd’s step from
+<li><p><a class="reference internal" href="ml-estimator.html#catsim.estimation.MLEstimator" title="catsim.estimation.MLEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">MLEstimator</span></code></a> takes Dodd’s step from
 the current estimate toward the bank’s hardest or easiest item;</p></li>
 <li><p><a class="reference internal" href="eap-estimator.html#catsim.estimation.EAPEstimator" title="catsim.estimation.EAPEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAPEstimator</span></code></a> and
 <a class="reference internal" href="map-estimator.html#catsim.estimation.MAPEstimator" title="catsim.estimation.MAPEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">MAPEstimator</span></code></a> return the posterior mean and mode,
@@ -883,7 +883,7 @@ estimator puts that examinee at a finite ability.</p>
 <h2>Implemented<a class="headerlink" href="#implemented" title="Link to this heading">#</a></h2>
 <div class="toctree-wrapper compound">
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="numerical-search-estimator.html">Numerical Search Estimator (MLE)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ml-estimator.html">Maximum Likelihood Estimator</a></li>
 <li class="toctree-l1"><a class="reference internal" href="eap-estimator.html">Expected A Posteriori Estimator</a></li>
 <li class="toctree-l1"><a class="reference internal" href="map-estimator.html">Maximum A Posteriori Estimator</a></li>
 <li class="toctree-l1"><a class="reference internal" href="warm-wle.html">Warm Weighted Likelihood Estimator</a></li>
@@ -896,7 +896,7 @@ estimator puts that examinee at a finite ability.</p>
         classDiagram
   BaseEstimator &lt;|-- EAPEstimator
   BaseEstimator &lt;|-- MAPEstimator
-  BaseEstimator &lt;|-- NumericalSearchEstimator
+  BaseEstimator &lt;|-- MLEstimator
   BaseEstimator &lt;|-- WarmLikelihoodEstimator
     </pre></section>
 <section id="references">
@@ -943,7 +943,8 @@ estimator, the context’s generator is the one made from the <code class="docut
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><dl class="simple">
 <dt>Estimate</dt><dd><p>The updated ability estimate <span class="math notranslate nohighlight">\(\hat\theta\)</span>, its standard error (positive, possibly
-<code class="docutils literal notranslate"><span class="pre">math.inf</span></code>) and the number of objective evaluations it took.</p>
+<code class="docutils literal notranslate"><span class="pre">math.inf</span></code>) and the number of evaluations of its objective, or of its derivatives, it
+took.</p>
 </dd>
 </dl>
 </dd>
@@ -975,11 +976,11 @@ estimator, the context’s generator is the one made from the <code class="docut
       </div>
     </a>
     <a class="right-next"
-       href="numerical-search-estimator.html"
+       href="ml-estimator.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Numerical Search Estimator (MLE)</p>
+        <p class="prev-next-title">Maximum Likelihood Estimator</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

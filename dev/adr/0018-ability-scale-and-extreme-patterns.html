@@ -471,10 +471,10 @@
 <h2>Context<a class="headerlink" href="#context" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">catsim.irt</span></code> defines two ability ranges: <code class="docutils literal notranslate"><span class="pre">THETA_MIN_TYPICAL</span></code> and <code class="docutils literal notranslate"><span class="pre">THETA_MAX_TYPICAL</span></code> (±4) and
 <code class="docutils literal notranslate"><span class="pre">THETA_MIN_EXTENDED</span></code> and <code class="docutils literal notranslate"><span class="pre">THETA_MAX_EXTENDED</span></code> (±6). Every search and grid in the package defaults to
-the extended range, but only <code class="docutils literal notranslate"><span class="pre">MAPEstimator</span></code> let its range be changed: <code class="docutils literal notranslate"><span class="pre">NumericalSearchEstimator</span></code> and
+the extended range, but only <code class="docutils literal notranslate"><span class="pre">MAPEstimator</span></code> let its range be changed: <code class="docutils literal notranslate"><span class="pre">MLEstimator</span></code> and
 <code class="docutils literal notranslate"><span class="pre">WarmLikelihoodEstimator</span></code> searched [-6, 6], and <code class="docutils literal notranslate"><span class="pre">EAPEstimator</span></code> averaged over its quadrature grid.</p>
 <p>After an all-correct or all-incorrect response pattern the likelihood keeps rising toward one end of
-the scale, and the maximum likelihood estimate is infinite. <code class="docutils literal notranslate"><span class="pre">NumericalSearchEstimator(dodd=False)</span></code>
+the scale, and the maximum likelihood estimate is infinite. <code class="docutils literal notranslate"><span class="pre">MLEstimator(dodd=False)</span></code>
 returned that infinity. The engine stored it as the session’s estimate, every item then had zero
 information at it, and the selectors picked uniformly from the whole bank (ADR-0017); a session that
 ended on such a pattern reported an infinite estimate, and <code class="docutils literal notranslate"><span class="pre">MEISelector</span></code> needed a special case for
@@ -491,13 +491,13 @@ every search ends. Its bounds are irtlib’s <code class="docutils literal notra
 (ADR-0024).</p>
 <p>Every estimator returns a finite estimate inside its bounds once an item has been administered,
 whatever the response pattern. <code class="docutils literal notranslate"><span class="pre">BaseEstimator.estimate</span></code> states this as the contract, and the engine
-and the selectors rely on it. The estimators that search the scale, <code class="docutils literal notranslate"><span class="pre">NumericalSearchEstimator</span></code>,
+and the selectors rely on it. The estimators that search the scale, <code class="docutils literal notranslate"><span class="pre">MLEstimator</span></code>,
 <code class="docutils literal notranslate"><span class="pre">MAPEstimator</span></code> and <code class="docutils literal notranslate"><span class="pre">WarmLikelihoodEstimator</span></code>, take the same <code class="docutils literal notranslate"><span class="pre">bounds</span></code> parameter, by default
 <code class="docutils literal notranslate"><span class="pre">(THETA_MIN_EXTENDED,</span> <span class="pre">THETA_MAX_EXTENDED)</span></code>, and reject bounds that are not finite with the lower one
 below the upper. <code class="docutils literal notranslate"><span class="pre">EAPEstimator</span></code>’s range is its quadrature grid.</p>
 <p>What each estimator does with an all-correct or all-incorrect pattern:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">NumericalSearchEstimator</span></code> always takes Dodd’s step (Dodd, 1990): half the distance from the
+<li><p><code class="docutils literal notranslate"><span class="pre">MLEstimator</span></code> always takes Dodd’s step (Dodd, 1990): half the distance from the
 current estimate to the bank’s largest difficulty after correct answers, or to its smallest after
 incorrect ones. The step never moves against the responses, so an estimate already beyond that
 difficulty stays where it is, and the result is clipped to the bounds. There is no switch to turn
