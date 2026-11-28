@@ -129,7 +129,7 @@ docs = [
 
 [package.metadata]
 requires-dist = [
-    { name = "irtlib", git = "https://github.com/douglasrizzo/irtlib?rev=2c55252fa911151cab358bcc85a5417ab84c0013" },
+    { name = "irtlib", git = "https://github.com/douglasrizzo/irtlib?rev=485183ca7e844cb849bc7f3941f0a25a931ba68d" },
     { name = "matplotlib", marker = "extra == 'plot'", specifier = ">=3.10.7" },
     { name = "numpy", specifier = ">=2.3.1" },
     { name = "scipy", specifier = ">=1.16" },
@@ -1054,7 +1054,7 @@ wheels = [
 [[package]]
 name = "irtlib"
 version = "0.1.0"
-source = { git = "https://github.com/douglasrizzo/irtlib?rev=2c55252fa911151cab358bcc85a5417ab84c0013#2c55252fa911151cab358bcc85a5417ab84c0013" }
+source = { git = "https://github.com/douglasrizzo/irtlib?rev=485183ca7e844cb849bc7f3941f0a25a931ba68d#485183ca7e844cb849bc7f3941f0a25a931ba68d" }
 dependencies = [
     { name = "numpy" },
     { name = "scipy" },

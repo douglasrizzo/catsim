@@ -38,7 +38,7 @@ gives the better design (`AGENTS.md`).
 
 <!-- backlog-index:start -->
 
-46 cards: 26 ready, 5 needs-research, 8 needs-decision, 3 blocked, 4 parked.
+45 cards: 25 ready, 5 needs-research, 8 needs-decision, 3 blocked, 4 parked.
 
 ## Waiting for the maintainer
 
@@ -88,7 +88,6 @@ gives the better design (`AGENTS.md`).
 | [Content-constrained selection (content balancing, WDM, Sympson-Hetter with content, shadow tests)](content/content-constrained-selection.md) | content | technique | needs-research | L |  | catR comparison; strategies literature review (April 2026) |
 | [Owen Sequential Bayesian Estimator](estimation/owen-estimator.md) | estimation | technique | ready | M |  |  |
 | [Starting rules (catR `randomCAT`'s `start` list)](initialization/starting-rules.md) | initialization | technique | needs-research | M |  | catR comparison |
-| [Compute normal quantiles with scipy.special instead of importing scipy.stats](maintenance/normal-quantile-import.md) | maintenance | maintenance | ready | XS |  | import-time measurement of 2026-11-26 |
 | [Editorial review of every document against the charter, and drift checks](maintenance/editorial-review.md) | maintenance | maintenance | ready | M |  | documentation charter |
 | [Give the worker tests a timeout, so a hang fails fast?](maintenance/worker-test-timeout.md) | maintenance | decision | needs-decision | XS |  | parallel parts (#222) |
 | [Link irtlib's names in the documentation once irtlib publishes its own](maintenance/irtlib-docs-links.md) | maintenance | docs | blocked | S |  | maintainer on 2026-11-27 |

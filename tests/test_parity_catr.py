@@ -496,7 +496,7 @@ class TestStoppers:
   def test_decision(self, case: Case) -> None:
     """A stopper with the wrong comparison, strict at a length or precision threshold, or with the wrong z would differ.
 
-    No classification case sits exactly on its boundary: R's qnorm and SciPy's norm.ppf differ by a few units in the
+    No classification case sits exactly on its boundary: R's qnorm and SciPy's ndtri differ by a few units in the
     last place, so an interval that ends exactly on the threshold in one package does not in the other. The cases 1e-9
     either side of it check where the boundary is.
     """

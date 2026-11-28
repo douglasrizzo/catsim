@@ -184,7 +184,7 @@ extends.
 ```python
 # src/catsim/stopping/classification.py (added to the module; the imports are those it does not have yet)
 
-from scipy import stats
+from scipy.special import ndtr
 
 from .bank import _remaining
 
@@ -280,7 +280,7 @@ class StochasticCurtailmentStopper(SPRTStopper):
     if sd == 0:
       return 1.0 if (mean >= self.midpoint) == above else 0.0
     z = (self.midpoint - mean) / sd
-    return float(stats.norm.sf(z) if above else stats.norm.cdf(z))
+    return float(ndtr(-z) if above else ndtr(z))
 
   def _increase(self, items: FloatArray, theta: float) -> tuple[float, float]:
     """Return the mean and the variance of the statistic's increase over ``items``, answered at ``theta``."""
