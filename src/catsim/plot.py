@@ -1,9 +1,11 @@
-"""Plots of items, item banks, CAT sessions and simulation results, drawn with matplotlib.
+"""Plots of CAT sessions, item exposure and simulation results, drawn with matplotlib.
 
 The module needs matplotlib, which the plot extra installs: ``pip install 'catsim[plot]'``. Each
 function takes its data first, as plain catsim objects, and its options as keyword-only arguments,
 draws on the ``ax`` it is given or on the axes of a new figure, and returns the axes it drew on
-(ADR-0022).
+(ADR-0022). The plots of items and item sets, such as their characteristic and information curves,
+and of one examinee's likelihood are irtlib's, in :py:mod:`irtlib.plot`, which the extra also
+installs.
 
 Plots label items by their names in the item bank (ADR-0004), drawn as given: a dollar sign in a
 name does not start mathtext. An x axis with one tick per item names each item while it has at most
@@ -12,154 +14,37 @@ numbers, as each function's description says.
 
 Plots follow the matplotlib style, set with ``plt.style.use`` or ``plt.style.context``: its fonts,
 colours, title size and grid. matplotlib fixes most of an axes' look when the axes are made, so
-make ``ax`` under the style the plot should take. A second y axis, on the right, draws its spine
-and no grid.
+make ``ax`` under the style the plot should take.
 
-A plot that takes a ``label`` draws one run, item set or session in the next colour of the axes:
-drawing several on the same axes, each with its ``label``, and calling ``ax.legend()`` compares
-them. A plot that compares estimates with true abilities raises ValueError for a result without
-them, before any figure is created.
+A plot that takes a ``label`` draws one run in the next colour of the axes: drawing several on the
+same axes, each with its ``label``, and calling ``ax.legend()`` compares them. A plot that compares
+estimates with true abilities raises ValueError for a result without them, before any figure is
+created.
 """
 
 from collections.abc import Sequence
-from enum import StrEnum
-from typing import assert_never
 
 import numpy
-import numpy.typing as npt
 
 try:
   import matplotlib.pyplot as plt
   from matplotlib.axes import Axes
   from matplotlib.colors import to_rgba
-  from matplotlib.ticker import FuncFormatter, MaxNLocator
-  from matplotlib.typing import ColorType
+  from matplotlib.ticker import MaxNLocator
 except ImportError as error:
   _missing = "catsim.plot needs matplotlib; install it with: pip install 'catsim[plot]'"
   raise ImportError(_missing) from error
 
-from irtlib import ItemBank, irt
+from irtlib import ItemBank
 from irtlib.typing import FloatArray, IntArray
 
 from . import metrics
-from .checks import _check_in_bank, _item, _item_indices
+from .checks import _check_in_bank
 from .session import Session
 from .simulation import SimulationResult
 
 # The most items an x axis names, one tick each: at matplotlib's default figure width, more names overlap.
 _MAX_NAMED_TICKS = 30
-# The abilities the curves of an item bank span.
-_BANK_THETAS = numpy.linspace(-4, 4, 161)
-# The abilities a session's likelihood spans: the range catsim's estimators keep their estimates in (ADR-0018).
-_LIKELIHOOD_THETAS = numpy.linspace(-6, 6, 481)
-
-
-class PlotType(StrEnum):
-  """The curves :func:`item_curve` draws.
-
-  Attributes
-  ----------
-  ICC
-      The item characteristic curve, the probability of a correct response against ability.
-  IIC
-      The item information curve, the item's information against ability.
-  BOTH
-      Both curves on one plot, each with its own y axis.
-  """
-
-  ICC = "icc"
-  IIC = "iic"
-  BOTH = "both"
-
-
-def item_curve(
-  item: int,
-  item_bank: ItemBank,
-  *,
-  kind: PlotType | str = PlotType.ICC,
-  max_info: bool = True,
-  ax: Axes | None = None,
-  title: str | None = None,
-) -> Axes:
-  r"""Plot an item's characteristic curve, its information curve, or both.
-
-  The curves span four units of ability on each side of the item's difficulty, and a box in the
-  upper left corner gives the item's name and parameters. With ``PlotType.BOTH`` the information
-  curve has its own y axis, on the right, and the two curves take the first two colours of the
-  style.
-
-  .. plot::
-      :caption: One item's characteristic and information curves, apart and together. The dot marks its peak.
-
-      import matplotlib.pyplot as plt
-      from irtlib import ItemBank
-      from catsim.plot import PlotType, item_curve
-      item_bank = ItemBank.generate(1, rng=7)
-      fig, axes = plt.subplots(3, 1, figsize=(7, 15))
-      item_curve(0, item_bank, kind=PlotType.ICC, ax=axes[0])
-      item_curve(0, item_bank, kind=PlotType.IIC, ax=axes[1])
-      item_curve(0, item_bank, kind=PlotType.BOTH, ax=axes[2])
-      plt.tight_layout()
-      plt.show()
-
-  Parameters
-  ----------
-  item : int
-      The item's index in ``item_bank``; ``item_bank.index(name)`` gives the index of a named item.
-  item_bank : ItemBank
-      The item bank that holds the item's name and parameters.
-  kind : PlotType or str, optional
-      Which curves to draw, as a :class:`PlotType` or its value (``"icc"``, ``"iic"`` or
-      ``"both"``). Default is ``PlotType.ICC``.
-  max_info : bool, optional
-      Whether to mark the ability at which the item gives the most information with a dot on the
-      information curve. Default is True.
-  ax : matplotlib.axes.Axes or None, optional
-      The axes to draw on. Default is None, which draws on the axes of a new figure.
-  title : str or None, optional
-      The plot title. Default is None, which sets none.
-
-  Returns
-  -------
-  matplotlib.axes.Axes
-      The axes the characteristic curve is on, or those of the information curve for
-      ``PlotType.IIC``.
-
-  Raises
-  ------
-  TypeError
-      If ``item`` is not an integer, before any figure is created.
-  ValueError
-      If ``item`` is not an index of ``item_bank`` or ``kind`` is neither a :class:`PlotType` nor
-      one of its values, before any figure is created.
-  """
-  item = _item("item", item, item_bank.n_items)
-  kind = PlotType(kind)
-  parameters = item_bank.items[item]
-  ax = _prepare_axes(ax, title)
-  thetas = numpy.linspace(parameters[1] - 4, parameters[1] + 4, 161)
-
-  match kind:
-    case PlotType.ICC:
-      _draw_icc(ax, thetas, parameters)
-      box_axes = ax
-    case PlotType.IIC:
-      _draw_information(ax, thetas, parameters, max_info=max_info)
-      box_axes = ax
-    case PlotType.BOTH:
-      box_axes = _right_hand_axes(ax)
-      icc_color, information_color = _cycle_color(0), _cycle_color(1)
-      for axes, color in ((ax, icc_color), (box_axes, information_color)):
-        axes.yaxis.label.set_color(color)
-        axes.tick_params(axis="y", colors=color)
-      _draw_icc(ax, thetas, parameters, color=icc_color)
-      _draw_information(box_axes, thetas, parameters, max_info=max_info, color=information_color)
-    case _:
-      assert_never(kind)
-
-  ax.set_xlabel(r"$\theta$")
-  _annotate_item(box_axes, item_bank.names[item], parameters)
-  return ax
 
 
 def _prepare_axes(ax: Axes | None, title: str | None) -> Axes:
@@ -169,16 +54,6 @@ def _prepare_axes(ax: Axes | None, title: str | None) -> Axes:
   if title is not None:
     ax.set_title(title)
   return ax
-
-
-def _right_hand_axes(ax: Axes) -> Axes:
-  """Return twin axes that share ``ax``'s x axis and draw a second y scale on the right, with its spine and no grid."""
-  twin = ax.twinx()
-  # The twin's grid lines would follow the right-hand scale and cross ax's, and a style that hides the right spine would
-  # leave the scale's ticks floating.
-  twin.grid(visible=False)
-  twin.spines.right.set_visible(True)
-  return twin
 
 
 def _cycle_color(index: int) -> tuple[float, float, float, float]:
@@ -198,272 +73,6 @@ def _label_items(ax: Axes, positions: IntArray, names: Sequence[str]) -> None:
     ax.set_xticks(positions, names, rotation=90, parse_math=False)
   else:
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-
-
-def _draw_icc(ax: Axes, thetas: FloatArray, parameters: FloatArray, *, color: ColorType | None = None) -> None:
-  """Draw the item's characteristic curve, in ``color`` or the next colour of the axes' cycle."""
-  ax.plot(thetas, irt.icc(thetas, parameters), color=color, label=r"$P(\theta)$")
-  ax.set_ylabel(r"$P(\theta)$")
-
-
-def _draw_information(
-  ax: Axes, thetas: FloatArray, parameters: FloatArray, *, max_info: bool, color: ColorType | None = None
-) -> None:
-  """Draw the item's information curve and, with ``max_info``, a dot of the curve's colour at its peak."""
-  (line,) = ax.plot(thetas, irt.information(thetas, parameters), color=color, label=r"$I(\theta)$")
-  ax.set_ylabel(r"$I(\theta)$")
-  if max_info:
-    peak = irt.max_info_theta(parameters)
-    ax.plot(peak, irt.information(peak, parameters), "o", color=line.get_color(), label="Maximum information")
-
-
-def _annotate_item(ax: Axes, name: str, parameters: FloatArray) -> None:
-  """Write the item's name and parameters, to three significant digits, in a box in the upper left corner of the axes.
-
-  The curves of typical items keep clear of that corner: at the low end of the ability range the ICC is near its
-  lower asymptote and the IIC near zero. A very flat item (a of 0.2 or less) with c = 0 and d < 1 is the exception:
-  its information curve falls from the left edge of the plot, under the box.
-  """
-  a, b, c, d = parameters
-  # The parameters are mathtext, so a dollar sign in the name would pair up with theirs.
-  shown_name = name.replace("$", r"\$")
-  ax.annotate(
-    f"{shown_name}\n$a = {a:.3g}$\n$b = {b:.3g}$\n$c = {c:.3g}$\n$d = {d:.3g}$",
-    bbox={"facecolor": "white", "alpha": 1},
-    xy=(0.02, 0.97),
-    xycoords="axes fraction",
-    ha="left",
-    va="top",
-  )
-
-
-def bank_information(
-  item_bank: ItemBank,
-  *,
-  items: npt.ArrayLike | None = None,
-  se: bool = True,
-  ax: Axes | None = None,
-  title: str | None = None,
-  label: str | None = None,
-) -> Axes:
-  r"""Plot the information of an item bank, or of some of its items, against ability, with its standard error.
-
-  The information :math:`I(\theta)` is the sum of the items' information, from -4 to 4. For a whole
-  bank it bounds what a test drawn from it can measure; with ``items`` it is the information of that
-  fixed set of items. With ``se``, the standard error :math:`1/\sqrt{I(\theta)}` goes on a second y
-  axis, on the right, and each axis takes its curve's colour. To compare sets of items on one axes,
-  pass ``se=False`` and a ``label`` with each.
-
-  .. plot::
-      :caption: The information of a 100-item bank, with its standard error.
-
-      import matplotlib.pyplot as plt
-      from irtlib import ItemBank
-      from catsim import plot
-
-      plot.bank_information(ItemBank.generate(100, "3PL", rng=0))
-      plt.show()
-
-  Parameters
-  ----------
-  item_bank : ItemBank
-      The item bank.
-  items : array-like or None, optional
-      The positions of the items to sum, distinct integers of ``item_bank``. Default is None, which
-      sums every item of the bank.
-  se : bool, optional
-      Whether to draw the standard error on a second y axis. Default is True.
-  ax : matplotlib.axes.Axes or None, optional
-      The axes to draw on. Default is None, which draws on the axes of a new figure.
-  title : str or None, optional
-      The plot title. Default is None, which sets none.
-  label : str or None, optional
-      The information curve's label, for a legend. Default is None, which sets none.
-
-  Returns
-  -------
-  matplotlib.axes.Axes
-      The axes of the information. The standard error is drawn on their twin, which shares the x axis.
-
-  Raises
-  ------
-  TypeError
-      If an entry of ``items`` is not an integer, before any figure is created.
-  ValueError
-      If ``items`` is empty, repeats an item or names one outside the bank, before any figure is created.
-  """
-  information = irt.total_information(_BANK_THETAS, _bank_items(item_bank, items))
-  ax = _prepare_axes(ax, title)
-  ax.set_xlabel(r"$\theta$")
-  ax.set_ylabel(r"Information $I(\theta)$")
-  if not se:
-    ax.plot(_BANK_THETAS, information, label=label)
-    return ax
-  information_color, se_color = _cycle_color(0), _cycle_color(1)
-  ax.plot(_BANK_THETAS, information, color=information_color, label=label)
-  se_axes = _right_hand_axes(ax)
-  # Where the information underflows to 0 the standard error is infinite, and the curve leaves those abilities out.
-  standard_errors = numpy.full_like(information, numpy.nan)
-  numpy.divide(1, numpy.sqrt(information), out=standard_errors, where=information > 0)
-  se_axes.plot(_BANK_THETAS, standard_errors, color=se_color, label="Standard error")
-  se_axes.set_ylabel(r"Standard error $1/\sqrt{I(\theta)}$")
-  for axes, color in ((ax, information_color), (se_axes, se_color)):
-    axes.yaxis.label.set_color(color)
-    axes.tick_params(axis="y", colors=color)
-  return ax
-
-
-def expected_score(
-  item_bank: ItemBank,
-  *,
-  items: npt.ArrayLike | None = None,
-  ax: Axes | None = None,
-  title: str | None = None,
-  label: str | None = None,
-) -> Axes:
-  r"""Plot the expected proportion of correct responses to an item bank, or to some of its items, against ability.
-
-  The proportion is the mean of the items' characteristic curves, from -4 to 4: the test
-  characteristic curve divided by the number of items, so that sets of any size share one scale,
-  from 0 to 1.
-
-  .. plot::
-      :caption: The expected proportion correct of a 100-item bank and of its first 20 items.
-
-      import matplotlib.pyplot as plt
-      from irtlib import ItemBank
-      from catsim import plot
-
-      item_bank = ItemBank.generate(100, "3PL", rng=0)
-      ax = plot.expected_score(item_bank, label="All 100 items")
-      plot.expected_score(item_bank, items=range(20), ax=ax, label="The first 20 items")
-      ax.legend()
-      plt.show()
-
-  Parameters
-  ----------
-  item_bank : ItemBank
-      The item bank.
-  items : array-like or None, optional
-      The positions of the items to average, distinct integers of ``item_bank``. Default is None,
-      which averages every item of the bank.
-  ax : matplotlib.axes.Axes or None, optional
-      The axes to draw on. Default is None, which draws on the axes of a new figure.
-  title : str or None, optional
-      The plot title. Default is None, which sets none.
-  label : str or None, optional
-      The curve's label, for a legend. Default is None, which sets none.
-
-  Returns
-  -------
-  matplotlib.axes.Axes
-      The axes the plot is on.
-
-  Raises
-  ------
-  TypeError
-      If an entry of ``items`` is not an integer, before any figure is created.
-  ValueError
-      If ``items`` is empty, repeats an item or names one outside the bank, before any figure is created.
-  """
-  expected = irt.icc(_BANK_THETAS, _bank_items(item_bank, items)).mean(axis=1)
-  ax = _prepare_axes(ax, title)
-  ax.plot(_BANK_THETAS, expected, label=label)
-  ax.set_ylim(0, 1)
-  ax.set_xlabel(r"$\theta$")
-  ax.set_ylabel("Expected proportion correct")
-  return ax
-
-
-def item_person_map(
-  item_bank: ItemBank, thetas: npt.ArrayLike, *, ax: Axes | None = None, title: str | None = None
-) -> Axes:
-  r"""Plot examinees' abilities above the axis and, below it, the abilities where the bank's items inform most.
-
-  Both histograms share one :math:`\theta` scale and its bins, and each shows shares, so a bank and a
-  population of any sizes compare: the examinees' bars sum to 1 above the axis and the items' bars
-  to 1 below it. An item sits at ``ItemBank.max_info_thetas``, which is its difficulty
-  for one- and two-parameter items.
-
-  .. plot::
-      :caption: A 100-item bank against a population of 500 examinees.
-
-      import matplotlib.pyplot as plt
-      import numpy
-      from irtlib import ItemBank
-      from catsim import plot
-
-      thetas = numpy.random.default_rng(1).normal(0, 1, 500)
-      plot.item_person_map(ItemBank.generate(100, "3PL", rng=0), thetas)
-      plt.show()
-
-  Parameters
-  ----------
-  item_bank : ItemBank
-      The item bank.
-  thetas : array-like
-      The examinees' abilities, true or estimated, as finite numbers.
-  ax : matplotlib.axes.Axes or None, optional
-      The axes to draw on. Default is None, which draws on the axes of a new figure.
-  title : str or None, optional
-      The plot title. Default is None, which sets none.
-
-  Returns
-  -------
-  matplotlib.axes.Axes
-      The axes the plot is on.
-
-  Raises
-  ------
-  ValueError
-      If ``thetas`` is not a non-empty one-dimensional array of finite numbers, before any figure is
-      created.
-  """
-  abilities = _abilities(thetas)
-  locations = item_bank.max_info_thetas
-  edges = numpy.histogram_bin_edges(numpy.concatenate([abilities, locations]), bins="auto")
-  examinees, _ = numpy.histogram(abilities, edges)
-  items, _ = numpy.histogram(locations, edges)
-  widths = numpy.diff(edges)
-  ax = _prepare_axes(ax, title)
-  ax.bar(edges[:-1], examinees / abilities.size, widths, align="edge", label=f"Examinees ({abilities.size})")
-  ax.bar(edges[:-1], -items / locations.size, widths, align="edge", label=f"Items ({locations.size})")
-  ax.axhline(0, color="black", linewidth=0.8)
-  # The items' shares are drawn downwards, as negative heights, and labelled as the positive shares they are.
-  ax.yaxis.set_major_formatter(FuncFormatter(lambda share, _: f"{abs(share):g}"))
-  ax.set_xlabel(r"$\theta$")
-  ax.set_ylabel("Share of examinees (up) and items (down)")
-  ax.legend(loc="upper right")
-  return ax
-
-
-def _bank_items(item_bank: ItemBank, items: npt.ArrayLike | None) -> FloatArray:
-  """Return the parameters of the items at positions ``items`` of ``item_bank``, or of every item when it is None."""
-  if items is None:
-    return item_bank.items
-  # An object array keeps each entry as given, so a check blames the bad entry, not a good one coerced to its type.
-  values = numpy.asarray(items, dtype=object)
-  if values.ndim != 1:
-    msg = f"items has shape {values.shape}; it must be a sequence of item positions"
-    raise ValueError(msg)
-  indices = _item_indices("items", values.tolist(), item_bank.names)
-  if not indices:
-    msg = "items is empty; pass the positions of at least one item, or None for the whole bank"
-    raise ValueError(msg)
-  return item_bank.items[list(indices)]
-
-
-def _abilities(thetas: npt.ArrayLike) -> FloatArray:
-  """Return the abilities as a float array, checking that they are a non-empty 1-D array of finite numbers."""
-  abilities = numpy.asarray(thetas, dtype=float)
-  if abilities.ndim != 1 or abilities.size == 0:
-    msg = f"thetas has shape {abilities.shape}; it must hold one ability per examinee, at least one"
-    raise ValueError(msg)
-  if not numpy.isfinite(abilities).all():
-    position = int(numpy.flatnonzero(~numpy.isfinite(abilities))[0])
-    msg = f"thetas[{position}] is {abilities[position]}; abilities must be finite numbers"
-    raise ValueError(msg)
-  return abilities
 
 
 # The item parameter each value of item_exposure's ``par`` reads: its column in the item matrix and the axis label.
@@ -690,86 +299,6 @@ def session_progress(
   _label_items(ax, xs[1:], [item_bank.names[item] for item in session.administered_items])
   ax.set_ylabel(r"$\theta$")
   ax.legend(loc="best")
-  return ax
-
-
-def likelihood(
-  session: Session,
-  item_bank: ItemBank,
-  *,
-  true_theta: float | None = None,
-  ax: Axes | None = None,
-  title: str | None = None,
-  label: str | None = None,
-) -> Axes:
-  r"""Plot the likelihood of a session's responses across abilities, relative to its maximum, with its final estimate.
-
-  The curve is the likelihood of the responses to the administered items, divided by its maximum,
-  from -6 to 6, the range catsim's estimators keep their estimates in. A dashed line in the curve's
-  colour marks the session's final estimate and, when it is given, a dotted black line the true
-  ability. Responses that are all correct, or all incorrect, have no maximum inside the range, so
-  their curve rises to its edge.
-
-  .. plot::
-      :caption: The likelihood of one simulated session's responses.
-
-      import matplotlib.pyplot as plt
-      import numpy
-      from catsim import CatEngine, simulate
-      from irtlib import ItemBank
-      from catsim import plot
-      from catsim.estimation import EAPEstimator
-      from catsim.initialization import FixedPointInitializer
-      from catsim.selection import MaxInfoSelector
-      from catsim.stopping import MaxLengthStopper
-
-      engine = CatEngine(
-          ItemBank.generate(100, rng=0),
-          FixedPointInitializer(0.0),
-          MaxInfoSelector(),
-          EAPEstimator(),
-          MaxLengthStopper(10),
-      )
-      result = simulate(engine, true_thetas=[0.7], rng=0)
-      plot.likelihood(result.sessions[0], result.item_bank, true_theta=0.7)
-      plt.show()
-
-  Parameters
-  ----------
-  session : Session
-      The session whose responses to plot, such as an entry of ``SimulationResult.sessions``.
-  item_bank : ItemBank
-      The item bank the session's items come from.
-  true_theta : float or None, optional
-      The examinee's true ability, marked by a dotted line. Default is None, which marks none.
-  ax : matplotlib.axes.Axes or None, optional
-      The axes to draw on. Default is None, which draws on the axes of a new figure.
-  title : str or None, optional
-      The plot title. Default is None, which sets none.
-  label : str or None, optional
-      The curve's label, for a legend. Default is None, which sets none.
-
-  Returns
-  -------
-  matplotlib.axes.Axes
-      The axes the plot is on.
-
-  Raises
-  ------
-  ValueError
-      If an administered item is not an item of ``item_bank``, before any figure is created.
-  """
-  # The session checked its indices when it was built, but it does not know the bank.
-  _check_in_bank("administered_items", session.administered_items, item_bank.n_items)
-  items = item_bank.items[list(session.administered_items)]
-  log_likelihood = irt.log_likelihood(_LIKELIHOOD_THETAS, [session.responses], items)[0]
-  ax = _prepare_axes(ax, title)
-  (line,) = ax.plot(_LIKELIHOOD_THETAS, numpy.exp(log_likelihood - numpy.max(log_likelihood)), label=label)
-  ax.axvline(session.current_theta, color=line.get_color(), linestyle="--", linewidth=1)
-  if true_theta is not None:
-    ax.axvline(true_theta, color="black", linestyle=":", linewidth=1)
-  ax.set_xlabel(r"$\theta$")
-  ax.set_ylabel("Likelihood relative to its maximum")
   return ax
 
 

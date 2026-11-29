@@ -1,4 +1,4 @@
-"""Tests for catsim.plot module under the new architecture."""
+"""Tests for catsim.plot."""
 
 from __future__ import annotations
 
@@ -20,10 +20,8 @@ from matplotlib.lines import AxLine
 from matplotlib.patches import Polygon, Rectangle
 
 from catsim import Estimate, Session, SimulationResult, StopReason, plot
-from catsim.plot import PlotType
 
 if TYPE_CHECKING:
-  import numpy.typing as npt
   from matplotlib.axes import Axes
   from matplotlib.lines import Line2D
 
@@ -82,11 +80,6 @@ def _run(
   )
 
 
-def _logistic(x: float) -> float:
-  """The logistic function, 1 / (1 + exp(-x)): a two-parameter item's characteristic curve at a(theta - b) = x."""
-  return 1 / (1 + math.exp(-x))
-
-
 def _run_python(code: str) -> subprocess.CompletedProcess[str]:
   """Run ``code`` in a fresh interpreter, whose module cache holds nothing the test session imported."""
   return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
@@ -123,161 +116,6 @@ class TestOptionalMatplotlib:
     assert result.stderr.splitlines()[-1] == (
       "ImportError: catsim.plot needs matplotlib; install it with: pip install 'catsim[plot]'"
     )
-
-
-class TestItemCurve:
-  """Tests for item_curve()."""
-
-  # A three-parameter item whose discrimination has more digits than the parameter box should show, as item 1 of a
-  # bank whose item 0 differs in every parameter. Its name has a lone dollar sign, which mathtext would pair up.
-  ITEM = np.array([1.1669737841771746, -0.4321, 0.2, 1.0])
-  ITEM_BANK = ItemBank(np.array([[2.0, 1.5, 0.0, 0.9], ITEM]), names=["other", "fee $5"])
-  A, B, C = ITEM[:3]
-
-  @classmethod
-  def _icc(cls, theta: FloatArray | float) -> FloatArray | float:
-    """The item's characteristic curve in closed form, c + (1 - c) / (1 + exp(-a (theta - b)))."""
-    return cls.C + (1 - cls.C) / (1 + np.exp(-cls.A * (theta - cls.B)))
-
-  @classmethod
-  def _information(cls, theta: FloatArray | float) -> FloatArray | float:
-    """The three-parameter item's information in closed form, a^2 (P - c)^2 (1 - P) / ((1 - c)^2 P)."""
-    p = cls._icc(theta)
-    return cls.A**2 * (p - cls.C) ** 2 * (1 - p) / ((1 - cls.C) ** 2 * p)
-
-  def test_item_curve_draws_the_items_characteristic_curve(self) -> None:
-    """The curve spans four units around the item's difficulty and passes through (c + d) / 2 = 0.6 at it.
-
-    Fails if the parameters are read in another order than [a, b, c, d] or from another item of the bank, if the curve
-    is centred elsewhere, or if the information is drawn instead.
-    """
-    ax = plot.item_curve(1, self.ITEM_BANK, kind=PlotType.ICC)
-    (line,) = ax.get_lines()
-    x, y = np.asarray(line.get_xdata()), np.asarray(line.get_ydata())
-
-    np.testing.assert_allclose([x[0], x[-1]], [self.B - 4, self.B + 4])
-    np.testing.assert_allclose(np.interp(self.B, x, y), 0.6)
-    np.testing.assert_allclose(y, self._icc(x))
-    assert ax.get_ylabel() == r"$P(\theta)$"
-
-  def test_item_curve_marks_the_peak_of_the_information_in_the_curves_colour(self) -> None:
-    """The information is a^2 / 6 at the difficulty, and the dot sits at Birnbaum's peak, in the curve's colour.
-
-    For d = 1 the peak is at b + log((1 + sqrt(1 + 8c)) / 2) / a. Fails if the dot is off the peak or off the curve, or
-    if it takes the next colour of the axes' cycle instead of the curve's.
-    """
-    ax = plot.item_curve(1, self.ITEM_BANK, kind=PlotType.IIC)
-    curve, dot = ax.get_lines()
-    x, y = np.asarray(curve.get_xdata()), np.asarray(curve.get_ydata())
-    peak = self.B + np.log((1 + np.sqrt(1 + 8 * self.C)) / 2) / self.A
-
-    np.testing.assert_allclose(np.interp(self.B, x, y), self.A**2 / 6)
-    np.testing.assert_allclose(y, self._information(x))
-    np.testing.assert_allclose(np.asarray(dot.get_xydata()), [[peak, self._information(peak)]])
-    assert dot.get_color() == curve.get_color()
-
-  @pytest.mark.parametrize(
-    ("kind", "max_info", "expected"),
-    [
-      ("icc", True, [[r"$P(\theta)$"]]),
-      ("iic", True, [[r"$I(\theta)$", "Maximum information"]]),
-      ("iic", False, [[r"$I(\theta)$"]]),
-      ("both", True, [[r"$P(\theta)$"], [r"$I(\theta)$", "Maximum information"]]),
-      ("both", False, [[r"$P(\theta)$"], [r"$I(\theta)$"]]),
-    ],
-  )
-  def test_item_curve_draws_the_curves_of_its_kind(self, kind: str, max_info: bool, expected: list[list[str]]) -> None:
-    """Each kind draws its own curves, the dot only with max_info, and BOTH puts the information on a second y axis.
-
-    Fails if a kind draws another curve, if max_info=False still marks the peak, or if BOTH draws both curves against
-    one y axis, whose scale cannot suit a probability and an information at once.
-    """
-    ax = plot.item_curve(1, self.ITEM_BANK, kind=kind, max_info=max_info)
-    assert [[line.get_label() for line in axes.get_lines()] for axes in ax.figure.axes] == expected
-
-  def test_item_curve_draws_both_curves_in_the_first_two_colours_of_the_style(self) -> None:
-    """With both curves, the characteristic curve and its axis take the style's first colour, information the second.
-
-    Fails if the information takes another colour of the cycle, such as the fourth, which is grey in matplotlib's ggplot
-    and Petroff cycles, if an axis's label or tick labels differ from its curve's colour, or if a colour is kept as a
-    reference such as "C1", which matplotlib looks up when the figure is drawn: a figure drawn after its
-    ``plt.style.context`` block, as a notebook draws it at the end of the cell, would then take the default style's
-    colours.
-    """
-    with plt.style.context({"axes.prop_cycle": plt.cycler(color=["#112233", "#445566", "#778899", "#aabbcc"])}):
-      ax = plot.item_curve(1, self.ITEM_BANK, kind=PlotType.BOTH)
-    (second,) = [axes for axes in ax.figure.axes if axes is not ax]
-    (characteristic,) = ax.get_lines()
-    information, dot = second.get_lines()
-
-    for artist, colour in [
-      (characteristic, "#112233"),
-      (ax.yaxis.label, "#112233"),
-      (information, "#445566"),
-      (dot, "#445566"),
-      (second.yaxis.label, "#445566"),
-      *[(label, "#112233") for label in ax.get_yticklabels()],
-      *[(label, "#445566") for label in second.get_yticklabels()],
-    ]:
-      assert same_color(artist.get_color(), colour), artist
-
-  @pytest.mark.parametrize("kind", list(PlotType))
-  def test_item_curve_box_names_the_item_and_rounds_its_parameters(self, kind: PlotType) -> None:
-    """The box gives the item's name, its dollar sign escaped, then each parameter to three significant digits.
-
-    Fails if the box leaves the item unnamed or names another item, if a parameter is printed at full float precision
-    (a = 1.1669737841771746), which made the box wider than the axes, or if the name's lone dollar sign is left to
-    mathtext, which then finds an odd number of them and prints the parameters' as literal dollar signs.
-    """
-    ax = plot.item_curve(1, self.ITEM_BANK, kind=kind)
-    texts = [text.get_text() for axis in ax.figure.axes for text in axis.texts]
-    assert texts == ["fee \\$5\n$a = 1.17$\n$b = -0.432$\n$c = 0.2$\n$d = 1$"]
-
-  @pytest.mark.parametrize("kind", list(PlotType))
-  def test_item_curve_parameter_box_stays_inside_the_axes_and_off_the_curves(self, kind: PlotType) -> None:
-    """The parameter box lies within the axes and no plotted point falls under it.
-
-    Fails if the box sticks out past the edge of the axes, or sits where a curve passes, as the
-    information curve's tail does in the lower right corner.
-    """
-    ax = plot.item_curve(1, self.ITEM_BANK, kind=kind)
-    figure = ax.figure
-    figure.canvas.draw()
-    (annotation,) = [text for axis in figure.axes for text in axis.texts]
-    box_patch = annotation.get_bbox_patch()
-    assert box_patch is not None
-    box = box_patch.get_window_extent()
-    axes_box = ax.get_window_extent()
-
-    assert axes_box.x0 <= box.x0 < box.x1 <= axes_box.x1
-    assert axes_box.y0 <= box.y0 < box.y1 <= axes_box.y1
-    for axis in figure.axes:
-      for line in axis.get_lines():
-        assert box.count_contains(line.get_transform().transform(line.get_xydata())) == 0
-
-  @pytest.mark.parametrize(
-    ("item", "kind", "error", "message"),
-    [
-      (-1, PlotType.ICC, ValueError, r"item is -1; item indices must be between 0 and 1"),
-      (2, PlotType.ICC, ValueError, r"item is 2; item indices must be between 0 and 1"),
-      (1.0, PlotType.ICC, TypeError, r"item is 1.0; item indices must be integers"),
-      (ITEM, PlotType.ICC, TypeError, r"item is array\(.*\); item indices must be integers"),
-      (1, "pdf", ValueError, "'pdf' is not a valid PlotType"),
-    ],
-    ids=["negative-item", "item-past-the-bank", "float-item", "parameter-row", "unknown-kind"],
-  )
-  def test_item_curve_rejects_bad_input_before_drawing(
-    self, item: object, kind: str, error: type[Exception], message: str
-  ) -> None:
-    """An index that is not an item of the bank, a non-integer, or an unknown kind raises before any figure exists.
-
-    Fails if a negative index draws an item counted from the end of the bank, if a float such as 1.0 or a row of
-    parameters, the argument item_curve once took, is read as an index, or if a bad call leaves an empty figure open
-    behind the error.
-    """
-    with pytest.raises(error, match=message):
-      plot.item_curve(item, self.ITEM_BANK, kind=kind)  # ty: ignore[invalid-argument-type]
-    assert plt.get_fignums() == []
 
 
 class TestItemExposure:
@@ -523,197 +361,6 @@ class TestSessionProgress:
     assert plt.get_fignums() == []
 
 
-class TestBankInformation:
-  """Tests for bank_information()."""
-
-  # Two-parameter items: a = 1 at b = 0 and b = 1, and a = 2 at b = 0. A 2PL item's information is a^2 P (1 - P).
-  ITEM_BANK = ItemBank(np.array([[1.0, 0.0, 0.0, 1.0], [1.0, 1.0, 0.0, 1.0], [2.0, 0.0, 0.0, 1.0]]))
-
-  @pytest.mark.parametrize(
-    ("items", "expected"),
-    [
-      pytest.param(None, 0.25 + _logistic(-1) * _logistic(1) + 1.0, id="whole-bank"),
-      pytest.param([0, 1], 0.25 + _logistic(-1) * _logistic(1), id="two-items"),
-    ],
-  )
-  def test_bank_information_sums_the_information_of_its_items(self, items: list[int] | None, expected: float) -> None:
-    """At theta = 0 the information is the sum of a^2 P (1 - P) over the items, and the standard error 1 / sqrt of it.
-
-    Fails if the information is averaged rather than summed, if ``items`` is ignored or reads other items, or if the
-    standard error is not the inverse square root of the information.
-    """
-    ax = plot.bank_information(self.ITEM_BANK, items=items)
-    (information,) = ax.get_lines()
-    (second,) = [axes for axes in ax.figure.axes if axes is not ax]
-    (standard_error,) = second.get_lines()
-
-    information_at_0 = np.interp(0.0, np.asarray(information.get_xdata()), np.asarray(information.get_ydata()))
-    assert information_at_0 == pytest.approx(expected)
-    se_at_0 = np.interp(0.0, np.asarray(standard_error.get_xdata()), np.asarray(standard_error.get_ydata()))
-    assert se_at_0 == pytest.approx(1 / math.sqrt(expected))
-
-  def test_bank_information_without_standard_error_draws_one_scale(self) -> None:
-    """With ``se=False`` the plot has one axes, so several item sets can share it.
-
-    Fails if a second y axis is made anyway: each call would stack another scale on the first.
-    """
-    ax = plot.bank_information(self.ITEM_BANK, se=False)
-
-    assert ax.figure.axes == [ax]
-
-  def test_bank_information_leaves_out_an_infinite_standard_error(self) -> None:
-    """An item of discrimination 200 has information that underflows to 0 far from its difficulty, where the standard
-    error is infinite: the curve leaves those abilities out.
-
-    Fails if 1 / sqrt(0) is computed, whose divide-by-zero warning the test settings turn into an error, or if an
-    infinite standard error is drawn as a number.
-    """
-    ax = plot.bank_information(ItemBank(np.array([[200.0, 4.0, 0.0, 1.0]])))
-    (second,) = [axes for axes in ax.figure.axes if axes is not ax]
-    (standard_error,) = second.get_lines()
-    values = np.asarray(standard_error.get_ydata())
-
-    assert np.isnan(values[0])
-    assert np.isfinite(values[-1])
-
-  @pytest.mark.parametrize(
-    ("items", "error", "message"),
-    [
-      pytest.param([], ValueError, "items is empty; pass the positions of at least one item", id="empty"),
-      pytest.param([0, 3], ValueError, r"items\[1\] is 3; item indices must be between 0 and 2", id="outside"),
-      pytest.param([0, 0], ValueError, r"items\[1\] is 0 \('item_0'\); item indices must not repeat", id="repeated"),
-      pytest.param([0.5], TypeError, r"items\[0\] is 0.5; item indices must be integers", id="float"),
-      pytest.param([0, "x"], TypeError, r"items\[1\] is 'x'; item indices must be integers", id="mixed"),
-      pytest.param(2, ValueError, r"items has shape \(\); it must be a sequence of item positions", id="scalar"),
-      pytest.param([[0, 1], [2, 0]], ValueError, r"items has shape \(2, 2\)", id="matrix"),
-    ],
-  )
-  def test_bank_information_rejects_items_that_are_not_a_set_of_the_banks_before_drawing(
-    self, items: npt.ArrayLike, error: type[Exception], message: str
-  ) -> None:
-    """Fails if an empty set draws a flat zero, an item outside the bank is read past its end, an item counts twice, a
-    single number reads as one item (``items=2`` would plot item 2 alone, not two items), a matrix is flattened, a bad
-    entry is blamed on a good one, or a figure is left open behind the error."""
-    with pytest.raises(error, match=message):
-      plot.bank_information(self.ITEM_BANK, items=items)
-    assert plt.get_fignums() == []
-
-
-class TestExpectedScore:
-  """Tests for expected_score()."""
-
-  def test_expected_score_is_the_mean_of_the_items_characteristic_curves(self) -> None:
-    """At theta = 0, items at b = 0 and b = 1 answer correctly with 0.5 and logistic(-1): the curve is their mean.
-
-    Fails if the curves are summed, which would put a two-item set on another scale than a one-item set, or if
-    ``items`` is ignored.
-    """
-    item_bank = ItemBank(np.array([[1.0, 0.0, 0.0, 1.0], [1.0, 1.0, 0.0, 1.0], [3.0, -2.0, 0.0, 1.0]]))
-
-    (line,) = plot.expected_score(item_bank, items=[0, 1]).get_lines()
-
-    at_0 = np.interp(0.0, np.asarray(line.get_xdata()), np.asarray(line.get_ydata()))
-    assert at_0 == pytest.approx((0.5 + _logistic(-1)) / 2)
-
-
-class TestItemPersonMap:
-  """Tests for item_person_map()."""
-
-  # A 3PL item with a = 0.3, b = -1 and c = 0.5 is most informative at b + log((1 + sqrt(1 + 8c)) / 2) / a.
-  ITEM_BANK = ItemBank(np.array([[0.3, -1.0, 0.5, 1.0]]))
-  LOCATION = -1.0 + math.log((1 + math.sqrt(5)) / 2) / 0.3
-  THETAS = np.linspace(-3, 3, 601)
-
-  @staticmethod
-  def _bars(ax) -> list[Rectangle]:
-    """Return the bars of the plot."""
-    return [patch for patch in ax.patches if isinstance(patch, Rectangle)]
-
-  def test_item_person_map_places_items_where_they_are_most_informative(self) -> None:
-    """The item's bar, below the axis, covers the ability where it is most informative, about 0.60, not its b of -1.
-
-    Fails if items are placed at their difficulty, which for three-parameter items lies left of where they measure.
-    """
-    (item_bar,) = [bar for bar in self._bars(plot.item_person_map(self.ITEM_BANK, self.THETAS)) if bar.get_height() < 0]
-
-    assert item_bar.get_x() <= self.LOCATION < item_bar.get_x() + item_bar.get_width()
-    assert not item_bar.get_x() <= -1.0 < item_bar.get_x() + item_bar.get_width()
-
-  def test_item_person_map_draws_shares_so_that_sizes_compare(self) -> None:
-    """The examinees' bars sum to 1 above the axis and the items' bars to 1 below it.
-
-    Fails if the bars count examinees and items, which puts a population of 601 and a bank of 1 on scales 600 times
-    apart.
-    """
-    heights = np.array([bar.get_height() for bar in self._bars(plot.item_person_map(self.ITEM_BANK, self.THETAS))])
-
-    assert heights[heights > 0].sum() == pytest.approx(1.0)
-    assert heights[heights < 0].sum() == pytest.approx(-1.0)
-
-  @pytest.mark.parametrize(
-    ("thetas", "message"),
-    [
-      pytest.param([], r"thetas has shape \(0,\); it must hold one ability per examinee, at least one", id="empty"),
-      pytest.param([0.0, math.nan], r"thetas\[1\] is nan; abilities must be finite numbers", id="nan"),
-      pytest.param([[0.0, 1.0]], r"thetas has shape \(1, 2\)", id="matrix"),
-    ],
-  )
-  def test_item_person_map_rejects_abilities_that_are_not_finite_numbers_before_drawing(
-    self, thetas: npt.ArrayLike, message: str
-  ) -> None:
-    """Fails if NaN abilities are dropped silently from the shares, or a figure is left open behind the error."""
-    with pytest.raises(ValueError, match=message):
-      plot.item_person_map(self.ITEM_BANK, thetas)
-    assert plt.get_fignums() == []
-
-
-class TestLikelihood:
-  """Tests for likelihood()."""
-
-  # Two 2PL items at b = 0: answering one right and one wrong has likelihood P (1 - P), whose maximum, 1/4, is at 0.
-  ITEM_BANK = ItemBank(np.array([[1.0, 0.0, 0.0, 1.0], [1.0, 0.0, 0.0, 1.0]]))
-  SESSION = Session(
-    estimates=(Estimate(0.0, np.inf, 0), Estimate(0.5, 1.0, 1), Estimate(0.1, 0.9, 1)),
-    administered_items=(0, 1),
-    responses=(True, False),
-  )
-
-  def test_likelihood_is_relative_to_its_maximum_and_marks_the_estimate(self) -> None:
-    """The curve is 4 P (1 - P): 1 at theta = 0 and 4 logistic(1) logistic(-1) at 1, with lines at 0.1 and 0.4.
-
-    Fails if the curve is the log-likelihood or is not divided by its maximum, if the dashed line marks another estimate
-    than the session's final one, or if the true ability given is not marked.
-    """
-    ax = plot.likelihood(self.SESSION, self.ITEM_BANK, true_theta=0.4)
-    curve, estimate, true_ability = ax.get_lines()
-    x, y = np.asarray(curve.get_xdata()), np.asarray(curve.get_ydata())
-
-    assert np.interp(0.0, x, y) == pytest.approx(1.0)
-    assert np.interp(1.0, x, y) == pytest.approx(4 * _logistic(1) * _logistic(-1))
-    assert (x[0], x[-1]) == (-6.0, 6.0)
-    assert np.asarray(estimate.get_xdata()).tolist() == [0.1, 0.1]
-    assert np.asarray(true_ability.get_xdata()).tolist() == [0.4, 0.4]
-
-  def test_likelihood_of_correct_responses_rises_to_the_edge(self) -> None:
-    """Two correct responses have no maximum inside the range, so the curve rises to 1 at theta = 6.
-
-    Fails if the curve is divided by its value at the estimate, which puts it above 1 past the estimate.
-    """
-    session = Session(estimates=self.SESSION.estimates, administered_items=(0, 1), responses=(True, True))
-
-    (curve, _) = plot.likelihood(session, self.ITEM_BANK).get_lines()
-    y = np.asarray(curve.get_ydata())
-
-    assert (np.diff(y) > 0).all()
-    assert y[-1] == pytest.approx(1.0)
-
-  def test_likelihood_rejects_items_outside_the_bank_before_drawing(self) -> None:
-    """Fails if a bad call reads past the bank's parameters or leaves a figure open behind the error."""
-    with pytest.raises(ValueError, match=r"administered_items\[1\] is 1; item indices must be between 0 and 0"):
-      plot.likelihood(self.SESSION, ItemBank(self.ITEM_BANK.items[:1]))
-    assert plt.get_fignums() == []
-
-
 class TestMetricByAbility:
   """Tests for metric_by_ability()."""
 
@@ -891,28 +538,18 @@ class TestLengthDistribution:
 @pytest.mark.parametrize(
   "draw",
   [
-    lambda ax, title: plot.item_curve(1, TestItemCurve.ITEM_BANK, ax=ax, title=title),
     lambda ax, title: plot.item_exposure(TestItemExposure.RATES, TestItemExposure.ITEM_BANK, ax=ax, title=title),
     lambda ax, title: plot.session_progress(
       TestSessionProgress.SESSION, TestSessionProgress.ITEM_BANK, ax=ax, title=title
     ),
-    lambda ax, title: plot.bank_information(TestBankInformation.ITEM_BANK, ax=ax, title=title),
-    lambda ax, title: plot.expected_score(TestBankInformation.ITEM_BANK, ax=ax, title=title),
-    lambda ax, title: plot.item_person_map(TestItemPersonMap.ITEM_BANK, TestItemPersonMap.THETAS, ax=ax, title=title),
-    lambda ax, title: plot.likelihood(TestLikelihood.SESSION, TestLikelihood.ITEM_BANK, ax=ax, title=title),
     lambda ax, title: plot.metric_by_ability(TestMetricByAbility.RESULT, ax=ax, title=title),
     lambda ax, title: plot.metric_by_length(TestMetricByAbility.RESULT, ax=ax, title=title),
     lambda ax, title: plot.recovery(TestMetricByAbility.RESULT, ax=ax, title=title),
     lambda ax, title: plot.length_distribution(TestMetricByAbility.RESULT, ax=ax, title=title),
   ],
   ids=[
-    "item_curve",
     "item_exposure",
     "session_progress",
-    "bank_information",
-    "expected_score",
-    "item_person_map",
-    "likelihood",
     "metric_by_ability",
     "metric_by_length",
     "recovery",
@@ -937,19 +574,12 @@ def test_plot_draws_on_the_given_axes_and_returns_them(draw) -> None:
 
 # Every kind of plot catsim draws, each on the axes it is given.
 _PLOTS: dict[str, Callable[[Axes], Axes]] = {
-  "icc": lambda ax: plot.item_curve(1, TestItemCurve.ITEM_BANK, kind=PlotType.ICC, ax=ax),
-  "iic": lambda ax: plot.item_curve(1, TestItemCurve.ITEM_BANK, kind=PlotType.IIC, ax=ax),
-  "both": lambda ax: plot.item_curve(1, TestItemCurve.ITEM_BANK, kind=PlotType.BOTH, ax=ax),
   "exposure": lambda ax: plot.item_exposure(TestItemExposure.RATES, TestItemExposure.ITEM_BANK, ax=ax),
   "exposure-by-b": lambda ax: plot.item_exposure(TestItemExposure.RATES, TestItemExposure.ITEM_BANK, par="b", ax=ax),
   "exposure-histogram": lambda ax: plot.item_exposure(
     TestItemExposure.RATES, TestItemExposure.ITEM_BANK, hist=True, ax=ax
   ),
   "session": lambda ax: plot.session_progress(TestSessionProgress.SESSION, TestSessionProgress.ITEM_BANK, ax=ax),
-  "bank_information": lambda ax: plot.bank_information(TestBankInformation.ITEM_BANK, ax=ax),
-  "expected_score": lambda ax: plot.expected_score(TestBankInformation.ITEM_BANK, ax=ax),
-  "item_person_map": lambda ax: plot.item_person_map(TestItemPersonMap.ITEM_BANK, TestItemPersonMap.THETAS, ax=ax),
-  "likelihood": lambda ax: plot.likelihood(TestLikelihood.SESSION, TestLikelihood.ITEM_BANK, ax=ax),
   "metric_by_ability": lambda ax: plot.metric_by_ability(TestMetricByAbility.RESULT, ax=ax),
   "metric_by_length": lambda ax: plot.metric_by_length(TestMetricByAbility.RESULT, ax=ax),
   "recovery": lambda ax: plot.recovery(TestMetricByAbility.RESULT, ax=ax),
@@ -970,22 +600,6 @@ def test_plot_has_a_grid_exactly_when_the_style_has_one(name: str, grid: bool) -
     _PLOTS[name](ax)
 
     assert _shows_grid(ax) is grid
-
-
-@pytest.mark.parametrize("name", ["both", "bank_information"])
-def test_plot_right_hand_scale_has_a_spine_and_no_grid(name: str) -> None:
-  """The second y axis of a plot with two scales draws its spine and no grid, whatever the style.
-
-  Fails if the second axes take the style's grid, whose lines follow the right-hand scale and cross the first grid's,
-  or a style's hidden right spine, which leaves the right-hand ticks floating beside the plot.
-  """
-  with plt.style.context({"axes.grid": True, "axes.spines.right": False}):
-    _, ax = plt.subplots()
-    _PLOTS[name](ax)
-    (second,) = [axes for axes in ax.figure.axes if axes is not ax]
-
-    assert not _shows_grid(second)
-    assert second.spines.right.get_visible()
 
 
 def test_importing_every_plot_name_collects_no_test(pytester: pytest.Pytester) -> None:

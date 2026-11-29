@@ -26,7 +26,8 @@ adaptive tests.
 pip install catsim
 ```
 
-The plotting functions in `catsim.plot` need matplotlib, which the `plot` extra installs:
+The plots, catsim's in `catsim.plot` and those of items in irtlib's `irtlib.plot`, need matplotlib,
+which the `plot` extra installs:
 
 ```bash
 pip install 'catsim[plot]'

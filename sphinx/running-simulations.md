@@ -279,7 +279,8 @@ than half of the bank is never given.
 For a study, {py:func}`~catsim.plot.metric_by_ability` draws a column of `deciles()` with its Monte
 Carlo error bars, and {py:func}`~catsim.plot.recovery` the final estimates against the true
 abilities. Runs drawn on the same axes, each with its `label`, compare. {py:mod}`catsim.plot` lists
-the other plots.
+the other plots of a run, and irtlib's {py:mod}`irtlib.plot` those of the item bank, such as its
+information.
 
 The figures in this documentation use its own style, {download}`figures.mplstyle <_static/figures.mplstyle>`:
 STIX text and math, ticks inside a closed box and matplotlib's Petroff 10 colours. catsim's plots

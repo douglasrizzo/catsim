@@ -67,27 +67,28 @@ estimator puts that examinee at a finite ability.
     from catsim import CatEngine, simulate
     from catsim.estimation import EAPEstimator, MAPEstimator, MLEstimator, WarmLikelihoodEstimator
     from catsim.initialization import FixedPointInitializer
-    from catsim.plot import likelihood
     from catsim.selection import LinearSelector
     from catsim.stopping import MaxLengthStopper
     from irtlib import ItemBank
+    from irtlib.plot import likelihood
 
     item_bank = ItemBank.generate(5, "2PL", rng=4)
+    mixed, correct = [1, 0, 1, 1, 0], [1] * 5
 
-    def session(responses, estimator):
+    def estimate(responses, estimator):
         engine = CatEngine(item_bank, FixedPointInitializer(0.0), LinearSelector(range(5)), estimator, MaxLengthStopper(5))
-        return simulate(engine, responses=[responses], rng=0).sessions[0]
+        return simulate(engine, responses=[responses], rng=0).sessions[0].current_theta
 
     fig, ax = plt.subplots()
-    likelihood(session([1, 0, 1, 1, 0], EAPEstimator()), item_bank, ax=ax, label="Mixed responses")
-    likelihood(session([1] * 5, EAPEstimator()), item_bank, ax=ax, label="All correct")
+    likelihood(mixed, item_bank, estimate=estimate(mixed, EAPEstimator()), ax=ax, label="Mixed responses")
+    likelihood(correct, item_bank, estimate=estimate(correct, EAPEstimator()), ax=ax, label="All correct")
     others = [
         ("MAP", MAPEstimator(), "-."),
         ("WLE", WarmLikelihoodEstimator(), ":"),
         ("ML", MLEstimator(), (0, (5, 2, 1, 2, 1, 2))),
     ]
     for name, estimator, style in others:
-        ax.axvline(session([1] * 5, estimator).current_theta, color="black", linestyle=style, linewidth=1, label=name)
+        ax.axvline(estimate(correct, estimator), color="black", linestyle=style, linewidth=1, label=name)
     ax.legend(loc="upper left")
     plt.show()
 ```
