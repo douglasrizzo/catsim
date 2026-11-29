@@ -97,6 +97,7 @@ dependencies = [
 
 [package.optional-dependencies]
 plot = [
+    { name = "irtlib", extra = ["plot"] },
     { name = "matplotlib" },
 ]
 
@@ -129,7 +130,8 @@ docs = [
 
 [package.metadata]
 requires-dist = [
-    { name = "irtlib", git = "https://github.com/douglasrizzo/irtlib?rev=485183ca7e844cb849bc7f3941f0a25a931ba68d" },
+    { name = "irtlib", git = "https://github.com/douglasrizzo/irtlib?rev=b798042488fa917c7596b27466f8a46ac3b26457" },
+    { name = "irtlib", extras = ["plot"], marker = "extra == 'plot'" },
     { name = "matplotlib", marker = "extra == 'plot'", specifier = ">=3.10.7" },
     { name = "numpy", specifier = ">=2.3.1" },
     { name = "scipy", specifier = ">=1.16" },
@@ -1054,10 +1056,15 @@ wheels = [
 [[package]]
 name = "irtlib"
 version = "0.1.0"
-source = { git = "https://github.com/douglasrizzo/irtlib?rev=485183ca7e844cb849bc7f3941f0a25a931ba68d#485183ca7e844cb849bc7f3941f0a25a931ba68d" }
+source = { git = "https://github.com/douglasrizzo/irtlib?rev=b798042488fa917c7596b27466f8a46ac3b26457#b798042488fa917c7596b27466f8a46ac3b26457" }
 dependencies = [
     { name = "numpy" },
     { name = "scipy" },
+]
+
+[package.optional-dependencies]
+plot = [
+    { name = "matplotlib" },
 ]
 
 [[package]]

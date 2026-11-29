@@ -54,8 +54,8 @@ mermaid_init_config = {
 # The plot directive embeds the first format in the page, so plots are vector SVG, sharp on any
 # screen. Every figure takes the documentation's style, _static/figures.mplstyle, which the
 # "Running simulations" guide offers to readers. The tight bounding box keeps labels that sit
-# outside the axes, such as a twin y axis label, inside the image. The links to other formats and
-# to the plot's source are left out.
+# outside the axes, such as rotated item names, inside the image. The links to other formats and to
+# the plot's source are left out.
 plot_formats = [("svg", 100)]
 plot_rcparams = {
   **rc_params_from_file("_static/figures.mplstyle", use_default_template=False),
@@ -279,8 +279,7 @@ numpydoc_validation_exclude = {
   # parameters, and that of an array alias as the alias's.
   r"^catsim\.StopReason$",
   r"^catsim\.selection\.(CapFallback|ClusterMethod)$",
-  r"^catsim\.plot\.PlotType$",
   # Autodoc reads the docstrings of the names a module imports before it leaves them off the page.
   r"^catsim\.metrics\.NamedTuple$",
-  r"^catsim\.plot\.(Axes|FuncFormatter|MaxNLocator|StrEnum|assert_never)$",
+  r"^catsim\.plot\.(Axes|MaxNLocator)$",
 }

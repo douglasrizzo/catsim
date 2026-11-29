@@ -75,8 +75,13 @@ maintainer is satisfied with the package.
 - **Items have names.** `ItemBank(items, names=None)` generates `item_000`, ...; `ItemBank.from_csv`
   and `to_csv` read and write banks. Result tables carry a `name` column; plots label items by name;
   error messages give `index ('name')`.
-- **Plots** take their data first and a bank: `item_curve(item, item_bank, ...)`,
-  `item_exposure(rates, item_bank, ...)`, `session_progress(session, item_bank, *, true_theta=None)`.
+- **Plots** take their data first and a bank: `item_exposure(rates, item_bank, ...)`,
+  `session_progress(session, item_bank, *, true_theta=None)`.
+- **The plots of items come from irtlib.** `item_curve` and `PlotType` are gone from
+  `catsim.plot`, with no alias: `irtlib.plot.item_curve(item_bank, item, kind="icc")`, which
+  `catsim[plot]` installs, draws one curve, and `irtlib.plot.Curve` has no `BOTH`, so each curve
+  goes on its own axes. `irtlib.plot` also draws a bank's information, standard error and expected
+  score, the item-person map and one examinee's likelihood.
 - **Custom strategies** must be picklable classes defined in a module to run on workers.
   `override` comes from `typing`.
 - **`NumericalSearchEstimator` is `MLEstimator`**, in `catsim.estimation`, with no alias.
