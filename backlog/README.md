@@ -38,7 +38,7 @@ gives the better design (`AGENTS.md`).
 
 <!-- backlog-index:start -->
 
-44 cards: 25 ready, 5 needs-research, 8 needs-decision, 2 blocked, 4 parked.
+45 cards: 26 ready, 5 needs-research, 8 needs-decision, 2 blocked, 4 parked.
 
 ## Waiting for the maintainer
 
@@ -112,6 +112,7 @@ gives the better design (`AGENTS.md`).
 | Card | Area | Kind | Status | Effort | Blocked by | Raised by |
 |---|---|---|---|---|---|---|
 | [A stability and versioning policy?](maintenance/stability-policy.md) | maintenance | decision | needs-decision | S |  | rescoping requirements |
+| [Reserve the rights to catsim's logo, as irtlib reserves its own](maintenance/logo-license.md) | maintenance | maintenance | ready | XS |  | irtlib's license decision on 2026-11-29 |
 
 ## Parked: outside the scope an ADR sets
 
