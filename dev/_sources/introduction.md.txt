@@ -64,14 +64,17 @@ whose difficulties lie near the estimate.
 ```{eval-rst}
 .. plot::
     :filename-prefix: introduction-item-curves
-    :caption: Item characteristic and information curves for an item. The dot represents the point at which the item is most informative.
+    :caption: An item's characteristic curve, above, and its information curve, below. The dot represents the point at which the item is most informative.
 
     import matplotlib.pyplot as plt
-    from catsim.plot import PlotType, item_curve
     from irtlib import ItemBank
+    from irtlib.plot import item_curve
 
     item_bank = ItemBank.generate(1, rng=0)
-    item_curve(0, item_bank, kind=PlotType.BOTH)
+    fig, (top, bottom) = plt.subplots(2, 1, sharex=True)
+    item_curve(item_bank, 0, ax=top)
+    item_curve(item_bank, 0, kind="iic", parameters=False, ax=bottom)
+    top.label_outer()
     plt.show()
 ```
 

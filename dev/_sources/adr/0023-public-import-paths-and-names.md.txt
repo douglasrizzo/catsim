@@ -21,10 +21,10 @@ and `updated_theta`, the responses `response_vector` and `responses`, the random
     `catsim.exposure`, for the strategies, their base classes and the helpers documented for custom
     strategies;
   - `catsim.metrics` and `catsim.plot`, modules of functions, with the types their functions take
-    or return, such as `plot.PlotType` and `metrics.Metric`.
-- The item bank, the item response functions and the array types are irtlib's, imported from
-  irtlib's paths: `irtlib.ItemBank`, `irtlib.IrtModel`, `irtlib.irt` and `irtlib.typing`
-  (ADR-0024). catsim does not re-export them.
+    or return, such as `metrics.Metric`.
+- The item bank, the item response functions, the array types and the plots of items are irtlib's,
+  imported from irtlib's paths: `irtlib.ItemBank`, `irtlib.IrtModel`, `irtlib.irt`, `irtlib.typing`
+  and `irtlib.plot` (ADR-0024). catsim does not re-export them.
 - Every other module is internal. Code outside catsim imports each name from its public path. A
   package's `__all__` lists every public name its modules define, and nothing else.
 - A module is named after what it holds, never after its package or a standard-library module.

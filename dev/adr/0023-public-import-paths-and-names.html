@@ -486,12 +486,12 @@ and <code class="docutils literal notranslate"><span class="pre">updated_theta</
 <code class="docutils literal notranslate"><span class="pre">catsim.exposure</span></code>, for the strategies, their base classes and the helpers documented for custom
 strategies;</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">catsim.metrics</span></code> and <code class="docutils literal notranslate"><span class="pre">catsim.plot</span></code>, modules of functions, with the types their functions take
-or return, such as <code class="docutils literal notranslate"><span class="pre">plot.PlotType</span></code> and <code class="docutils literal notranslate"><span class="pre">metrics.Metric</span></code>.</p></li>
+or return, such as <code class="docutils literal notranslate"><span class="pre">metrics.Metric</span></code>.</p></li>
 </ul>
 </li>
-<li><p>The item bank, the item response functions and the array types are irtlib’s, imported from
-irtlib’s paths: <code class="docutils literal notranslate"><span class="pre">irtlib.ItemBank</span></code>, <code class="docutils literal notranslate"><span class="pre">irtlib.IrtModel</span></code>, <code class="docutils literal notranslate"><span class="pre">irtlib.irt</span></code> and <code class="docutils literal notranslate"><span class="pre">irtlib.typing</span></code>
-(ADR-0024). catsim does not re-export them.</p></li>
+<li><p>The item bank, the item response functions, the array types and the plots of items are irtlib’s,
+imported from irtlib’s paths: <code class="docutils literal notranslate"><span class="pre">irtlib.ItemBank</span></code>, <code class="docutils literal notranslate"><span class="pre">irtlib.IrtModel</span></code>, <code class="docutils literal notranslate"><span class="pre">irtlib.irt</span></code>, <code class="docutils literal notranslate"><span class="pre">irtlib.typing</span></code>
+and <code class="docutils literal notranslate"><span class="pre">irtlib.plot</span></code> (ADR-0024). catsim does not re-export them.</p></li>
 <li><p>Every other module is internal. Code outside catsim imports each name from its public path. A
 package’s <code class="docutils literal notranslate"><span class="pre">__all__</span></code> lists every public name its modules define, and nothing else.</p></li>
 <li><p>A module is named after what it holds, never after its package or a standard-library module.</p></li>

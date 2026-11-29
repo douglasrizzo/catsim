@@ -773,12 +773,14 @@ window.runMermaid = runMermaid;</script>
                 <article class="bd-article">
                   
   <h1>Source code for catsim.plot</h1><div class="highlight"><pre>
-<span></span><span class="sd">"""Plots of items, item banks, CAT sessions and simulation results, drawn with matplotlib.</span>
+<span></span><span class="sd">"""Plots of CAT sessions, item exposure and simulation results, drawn with matplotlib.</span>
 
 <span class="sd">The module needs matplotlib, which the plot extra installs: ``pip install 'catsim[plot]'``. Each</span>
 <span class="sd">function takes its data first, as plain catsim objects, and its options as keyword-only arguments,</span>
 <span class="sd">draws on the ``ax`` it is given or on the axes of a new figure, and returns the axes it drew on</span>
-<span class="sd">(ADR-0022).</span>
+<span class="sd">(ADR-0022). The plots of items and item sets, such as their characteristic and information curves,</span>
+<span class="sd">and of one examinee's likelihood are irtlib's, in :py:mod:`irtlib.plot`, which the extra also</span>
+<span class="sd">installs.</span>
 
 <span class="sd">Plots label items by their names in the item bank (ADR-0004), drawn as given: a dollar sign in a</span>
 <span class="sd">name does not start mathtext. An x axis with one tick per item names each item while it has at most</span>
@@ -787,160 +789,37 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">Plots follow the matplotlib style, set with ``plt.style.use`` or ``plt.style.context``: its fonts,</span>
 <span class="sd">colours, title size and grid. matplotlib fixes most of an axes' look when the axes are made, so</span>
-<span class="sd">make ``ax`` under the style the plot should take. A second y axis, on the right, draws its spine</span>
-<span class="sd">and no grid.</span>
+<span class="sd">make ``ax`` under the style the plot should take.</span>
 
-<span class="sd">A plot that takes a ``label`` draws one run, item set or session in the next colour of the axes:</span>
-<span class="sd">drawing several on the same axes, each with its ``label``, and calling ``ax.legend()`` compares</span>
-<span class="sd">them. A plot that compares estimates with true abilities raises ValueError for a result without</span>
-<span class="sd">them, before any figure is created.</span>
+<span class="sd">A plot that takes a ``label`` draws one run in the next colour of the axes: drawing several on the</span>
+<span class="sd">same axes, each with its ``label``, and calling ``ax.legend()`` compares them. A plot that compares</span>
+<span class="sd">estimates with true abilities raises ValueError for a result without them, before any figure is</span>
+<span class="sd">created.</span>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">StrEnum</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">assert_never</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">npt</span>
 
 <span class="k">try</span><span class="p">:</span>
   <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
   <span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.axes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Axes</span>
   <span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.colors</span><span class="w"> </span><span class="kn">import</span> <span class="n">to_rgba</span>
-  <span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.ticker</span><span class="w"> </span><span class="kn">import</span> <span class="n">FuncFormatter</span><span class="p">,</span> <span class="n">MaxNLocator</span>
-  <span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">ColorType</span>
+  <span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.ticker</span><span class="w"> </span><span class="kn">import</span> <span class="n">MaxNLocator</span>
 <span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
   <span class="n">_missing</span> <span class="o">=</span> <span class="s2">"catsim.plot needs matplotlib; install it with: pip install 'catsim[plot]'"</span>
   <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span><span class="n">_missing</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ItemBank</span><span class="p">,</span> <span class="n">irt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ItemBank</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">FloatArray</span><span class="p">,</span> <span class="n">IntArray</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">metrics</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.checks</span><span class="w"> </span><span class="kn">import</span> <span class="n">_check_in_bank</span><span class="p">,</span> <span class="n">_item</span><span class="p">,</span> <span class="n">_item_indices</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.checks</span><span class="w"> </span><span class="kn">import</span> <span class="n">_check_in_bank</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.session</span><span class="w"> </span><span class="kn">import</span> <span class="n">Session</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.simulation</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimulationResult</span>
 
 <span class="c1"># The most items an x axis names, one tick each: at matplotlib's default figure width, more names overlap.</span>
 <span class="n">_MAX_NAMED_TICKS</span> <span class="o">=</span> <span class="mi">30</span>
-<span class="c1"># The abilities the curves of an item bank span.</span>
-<span class="n">_BANK_THETAS</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">161</span><span class="p">)</span>
-<span class="c1"># The abilities a session's likelihood spans: the range catsim's estimators keep their estimates in (ADR-0018).</span>
-<span class="n">_LIKELIHOOD_THETAS</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mi">6</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">481</span><span class="p">)</span>
-
-
-<div class="viewcode-block" id="PlotType">
-<a class="viewcode-back" href="../../api/plot.html#catsim.plot.PlotType">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">PlotType</span><span class="p">(</span><span class="n">StrEnum</span><span class="p">):</span>
-<span class="w">  </span><span class="sd">"""The curves :func:`item_curve` draws.</span>
-
-<span class="sd">  Attributes</span>
-<span class="sd">  ----------</span>
-<span class="sd">  ICC</span>
-<span class="sd">      The item characteristic curve, the probability of a correct response against ability.</span>
-<span class="sd">  IIC</span>
-<span class="sd">      The item information curve, the item's information against ability.</span>
-<span class="sd">  BOTH</span>
-<span class="sd">      Both curves on one plot, each with its own y axis.</span>
-<span class="sd">  """</span>
-
-  <span class="n">ICC</span> <span class="o">=</span> <span class="s2">"icc"</span>
-  <span class="n">IIC</span> <span class="o">=</span> <span class="s2">"iic"</span>
-  <span class="n">BOTH</span> <span class="o">=</span> <span class="s2">"both"</span></div>
-
-
-
-<div class="viewcode-block" id="item_curve">
-<a class="viewcode-back" href="../../api/plot.html#catsim.plot.item_curve">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">item_curve</span><span class="p">(</span>
-  <span class="n">item</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-  <span class="n">item_bank</span><span class="p">:</span> <span class="n">ItemBank</span><span class="p">,</span>
-  <span class="o">*</span><span class="p">,</span>
-  <span class="n">kind</span><span class="p">:</span> <span class="n">PlotType</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">PlotType</span><span class="o">.</span><span class="n">ICC</span><span class="p">,</span>
-  <span class="n">max_info</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-  <span class="n">ax</span><span class="p">:</span> <span class="n">Axes</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-  <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Axes</span><span class="p">:</span>
-<span class="w">  </span><span class="sa">r</span><span class="sd">"""Plot an item's characteristic curve, its information curve, or both.</span>
-
-<span class="sd">  The curves span four units of ability on each side of the item's difficulty, and a box in the</span>
-<span class="sd">  upper left corner gives the item's name and parameters. With ``PlotType.BOTH`` the information</span>
-<span class="sd">  curve has its own y axis, on the right, and the two curves take the first two colours of the</span>
-<span class="sd">  style.</span>
-
-<span class="sd">  .. plot::</span>
-<span class="sd">      :caption: One item's characteristic and information curves, apart and together. The dot marks its peak.</span>
-
-<span class="sd">      import matplotlib.pyplot as plt</span>
-<span class="sd">      from irtlib import ItemBank</span>
-<span class="sd">      from catsim.plot import PlotType, item_curve</span>
-<span class="sd">      item_bank = ItemBank.generate(1, rng=7)</span>
-<span class="sd">      fig, axes = plt.subplots(3, 1, figsize=(7, 15))</span>
-<span class="sd">      item_curve(0, item_bank, kind=PlotType.ICC, ax=axes[0])</span>
-<span class="sd">      item_curve(0, item_bank, kind=PlotType.IIC, ax=axes[1])</span>
-<span class="sd">      item_curve(0, item_bank, kind=PlotType.BOTH, ax=axes[2])</span>
-<span class="sd">      plt.tight_layout()</span>
-<span class="sd">      plt.show()</span>
-
-<span class="sd">  Parameters</span>
-<span class="sd">  ----------</span>
-<span class="sd">  item : int</span>
-<span class="sd">      The item's index in ``item_bank``; ``item_bank.index(name)`` gives the index of a named item.</span>
-<span class="sd">  item_bank : ItemBank</span>
-<span class="sd">      The item bank that holds the item's name and parameters.</span>
-<span class="sd">  kind : PlotType or str, optional</span>
-<span class="sd">      Which curves to draw, as a :class:`PlotType` or its value (``"icc"``, ``"iic"`` or</span>
-<span class="sd">      ``"both"``). Default is ``PlotType.ICC``.</span>
-<span class="sd">  max_info : bool, optional</span>
-<span class="sd">      Whether to mark the ability at which the item gives the most information with a dot on the</span>
-<span class="sd">      information curve. Default is True.</span>
-<span class="sd">  ax : matplotlib.axes.Axes or None, optional</span>
-<span class="sd">      The axes to draw on. Default is None, which draws on the axes of a new figure.</span>
-<span class="sd">  title : str or None, optional</span>
-<span class="sd">      The plot title. Default is None, which sets none.</span>
-
-<span class="sd">  Returns</span>
-<span class="sd">  -------</span>
-<span class="sd">  matplotlib.axes.Axes</span>
-<span class="sd">      The axes the characteristic curve is on, or those of the information curve for</span>
-<span class="sd">      ``PlotType.IIC``.</span>
-
-<span class="sd">  Raises</span>
-<span class="sd">  ------</span>
-<span class="sd">  TypeError</span>
-<span class="sd">      If ``item`` is not an integer, before any figure is created.</span>
-<span class="sd">  ValueError</span>
-<span class="sd">      If ``item`` is not an index of ``item_bank`` or ``kind`` is neither a :class:`PlotType` nor</span>
-<span class="sd">      one of its values, before any figure is created.</span>
-<span class="sd">  """</span>
-  <span class="n">item</span> <span class="o">=</span> <span class="n">_item</span><span class="p">(</span><span class="s2">"item"</span><span class="p">,</span> <span class="n">item</span><span class="p">,</span> <span class="n">item_bank</span><span class="o">.</span><span class="n">n_items</span><span class="p">)</span>
-  <span class="n">kind</span> <span class="o">=</span> <span class="n">PlotType</span><span class="p">(</span><span class="n">kind</span><span class="p">)</span>
-  <span class="n">parameters</span> <span class="o">=</span> <span class="n">item_bank</span><span class="o">.</span><span class="n">items</span><span class="p">[</span><span class="n">item</span><span class="p">]</span>
-  <span class="n">ax</span> <span class="o">=</span> <span class="n">_prepare_axes</span><span class="p">(</span><span class="n">ax</span><span class="p">,</span> <span class="n">title</span><span class="p">)</span>
-  <span class="n">thetas</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="n">parameters</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="mi">4</span><span class="p">,</span> <span class="n">parameters</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">161</span><span class="p">)</span>
-
-  <span class="k">match</span> <span class="n">kind</span><span class="p">:</span>
-    <span class="k">case</span> <span class="n">PlotType</span><span class="o">.</span><span class="n">ICC</span><span class="p">:</span>
-      <span class="n">_draw_icc</span><span class="p">(</span><span class="n">ax</span><span class="p">,</span> <span class="n">thetas</span><span class="p">,</span> <span class="n">parameters</span><span class="p">)</span>
-      <span class="n">box_axes</span> <span class="o">=</span> <span class="n">ax</span>
-    <span class="k">case</span> <span class="n">PlotType</span><span class="o">.</span><span class="n">IIC</span><span class="p">:</span>
-      <span class="n">_draw_information</span><span class="p">(</span><span class="n">ax</span><span class="p">,</span> <span class="n">thetas</span><span class="p">,</span> <span class="n">parameters</span><span class="p">,</span> <span class="n">max_info</span><span class="o">=</span><span class="n">max_info</span><span class="p">)</span>
-      <span class="n">box_axes</span> <span class="o">=</span> <span class="n">ax</span>
-    <span class="k">case</span> <span class="n">PlotType</span><span class="o">.</span><span class="n">BOTH</span><span class="p">:</span>
-      <span class="n">box_axes</span> <span class="o">=</span> <span class="n">_right_hand_axes</span><span class="p">(</span><span class="n">ax</span><span class="p">)</span>
-      <span class="n">icc_color</span><span class="p">,</span> <span class="n">information_color</span> <span class="o">=</span> <span class="n">_cycle_color</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="n">_cycle_color</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
-      <span class="k">for</span> <span class="n">axes</span><span class="p">,</span> <span class="n">color</span> <span class="ow">in</span> <span class="p">((</span><span class="n">ax</span><span class="p">,</span> <span class="n">icc_color</span><span class="p">),</span> <span class="p">(</span><span class="n">box_axes</span><span class="p">,</span> <span class="n">information_color</span><span class="p">)):</span>
-        <span class="n">axes</span><span class="o">.</span><span class="n">yaxis</span><span class="o">.</span><span class="n">label</span><span class="o">.</span><span class="n">set_color</span><span class="p">(</span><span class="n">color</span><span class="p">)</span>
-        <span class="n">axes</span><span class="o">.</span><span class="n">tick_params</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="s2">"y"</span><span class="p">,</span> <span class="n">colors</span><span class="o">=</span><span class="n">color</span><span class="p">)</span>
-      <span class="n">_draw_icc</span><span class="p">(</span><span class="n">ax</span><span class="p">,</span> <span class="n">thetas</span><span class="p">,</span> <span class="n">parameters</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">icc_color</span><span class="p">)</span>
-      <span class="n">_draw_information</span><span class="p">(</span><span class="n">box_axes</span><span class="p">,</span> <span class="n">thetas</span><span class="p">,</span> <span class="n">parameters</span><span class="p">,</span> <span class="n">max_info</span><span class="o">=</span><span class="n">max_info</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">information_color</span><span class="p">)</span>
-    <span class="k">case</span><span class="w"> </span><span class="k">_</span><span class="p">:</span>
-      <span class="n">assert_never</span><span class="p">(</span><span class="n">kind</span><span class="p">)</span>
-
-  <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="sa">r</span><span class="s2">"$\theta$"</span><span class="p">)</span>
-  <span class="n">_annotate_item</span><span class="p">(</span><span class="n">box_axes</span><span class="p">,</span> <span class="n">item_bank</span><span class="o">.</span><span class="n">names</span><span class="p">[</span><span class="n">item</span><span class="p">],</span> <span class="n">parameters</span><span class="p">)</span>
-  <span class="k">return</span> <span class="n">ax</span></div>
-
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_prepare_axes</span><span class="p">(</span><span class="n">ax</span><span class="p">:</span> <span class="n">Axes</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Axes</span><span class="p">:</span>
@@ -950,16 +829,6 @@ window.runMermaid = runMermaid;</script>
   <span class="k">if</span> <span class="n">title</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
     <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="n">title</span><span class="p">)</span>
   <span class="k">return</span> <span class="n">ax</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_right_hand_axes</span><span class="p">(</span><span class="n">ax</span><span class="p">:</span> <span class="n">Axes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Axes</span><span class="p">:</span>
-<span class="w">  </span><span class="sd">"""Return twin axes that share ``ax``'s x axis and draw a second y scale on the right, with its spine and no grid."""</span>
-  <span class="n">twin</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">twinx</span><span class="p">()</span>
-  <span class="c1"># The twin's grid lines would follow the right-hand scale and cross ax's, and a style that hides the right spine would</span>
-  <span class="c1"># leave the scale's ticks floating.</span>
-  <span class="n">twin</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="n">visible</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-  <span class="n">twin</span><span class="o">.</span><span class="n">spines</span><span class="o">.</span><span class="n">right</span><span class="o">.</span><span class="n">set_visible</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
-  <span class="k">return</span> <span class="n">twin</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_cycle_color</span><span class="p">(</span><span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
@@ -979,281 +848,6 @@ window.runMermaid = runMermaid;</script>
     <span class="n">ax</span><span class="o">.</span><span class="n">set_xticks</span><span class="p">(</span><span class="n">positions</span><span class="p">,</span> <span class="n">names</span><span class="p">,</span> <span class="n">rotation</span><span class="o">=</span><span class="mi">90</span><span class="p">,</span> <span class="n">parse_math</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
   <span class="k">else</span><span class="p">:</span>
     <span class="n">ax</span><span class="o">.</span><span class="n">xaxis</span><span class="o">.</span><span class="n">set_major_locator</span><span class="p">(</span><span class="n">MaxNLocator</span><span class="p">(</span><span class="n">integer</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_draw_icc</span><span class="p">(</span><span class="n">ax</span><span class="p">:</span> <span class="n">Axes</span><span class="p">,</span> <span class="n">thetas</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span> <span class="n">parameters</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="n">ColorType</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">  </span><span class="sd">"""Draw the item's characteristic curve, in ``color`` or the next colour of the axes' cycle."""</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">thetas</span><span class="p">,</span> <span class="n">irt</span><span class="o">.</span><span class="n">icc</span><span class="p">(</span><span class="n">thetas</span><span class="p">,</span> <span class="n">parameters</span><span class="p">),</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">r</span><span class="s2">"$P(\theta)$"</span><span class="p">)</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="sa">r</span><span class="s2">"$P(\theta)$"</span><span class="p">)</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_draw_information</span><span class="p">(</span>
-  <span class="n">ax</span><span class="p">:</span> <span class="n">Axes</span><span class="p">,</span> <span class="n">thetas</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span> <span class="n">parameters</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_info</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="n">ColorType</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">  </span><span class="sd">"""Draw the item's information curve and, with ``max_info``, a dot of the curve's colour at its peak."""</span>
-  <span class="p">(</span><span class="n">line</span><span class="p">,)</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">thetas</span><span class="p">,</span> <span class="n">irt</span><span class="o">.</span><span class="n">information</span><span class="p">(</span><span class="n">thetas</span><span class="p">,</span> <span class="n">parameters</span><span class="p">),</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">r</span><span class="s2">"$I(\theta)$"</span><span class="p">)</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="sa">r</span><span class="s2">"$I(\theta)$"</span><span class="p">)</span>
-  <span class="k">if</span> <span class="n">max_info</span><span class="p">:</span>
-    <span class="n">peak</span> <span class="o">=</span> <span class="n">irt</span><span class="o">.</span><span class="n">max_info_theta</span><span class="p">(</span><span class="n">parameters</span><span class="p">)</span>
-    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">peak</span><span class="p">,</span> <span class="n">irt</span><span class="o">.</span><span class="n">information</span><span class="p">(</span><span class="n">peak</span><span class="p">,</span> <span class="n">parameters</span><span class="p">),</span> <span class="s2">"o"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">line</span><span class="o">.</span><span class="n">get_color</span><span class="p">(),</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Maximum information"</span><span class="p">)</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_annotate_item</span><span class="p">(</span><span class="n">ax</span><span class="p">:</span> <span class="n">Axes</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">parameters</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">  </span><span class="sd">"""Write the item's name and parameters, to three significant digits, in a box in the upper left corner of the axes.</span>
-
-<span class="sd">  The curves of typical items keep clear of that corner: at the low end of the ability range the ICC is near its</span>
-<span class="sd">  lower asymptote and the IIC near zero. A very flat item (a of 0.2 or less) with c = 0 and d &lt; 1 is the exception:</span>
-<span class="sd">  its information curve falls from the left edge of the plot, under the box.</span>
-<span class="sd">  """</span>
-  <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">d</span> <span class="o">=</span> <span class="n">parameters</span>
-  <span class="c1"># The parameters are mathtext, so a dollar sign in the name would pair up with theirs.</span>
-  <span class="n">shown_name</span> <span class="o">=</span> <span class="n">name</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"$"</span><span class="p">,</span> <span class="sa">r</span><span class="s2">"\$"</span><span class="p">)</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">annotate</span><span class="p">(</span>
-    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">shown_name</span><span class="si">}</span><span class="se">\n</span><span class="s2">$a = </span><span class="si">{</span><span class="n">a</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2">$</span><span class="se">\n</span><span class="s2">$b = </span><span class="si">{</span><span class="n">b</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2">$</span><span class="se">\n</span><span class="s2">$c = </span><span class="si">{</span><span class="n">c</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2">$</span><span class="se">\n</span><span class="s2">$d = </span><span class="si">{</span><span class="n">d</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2">$"</span><span class="p">,</span>
-    <span class="n">bbox</span><span class="o">=</span><span class="p">{</span><span class="s2">"facecolor"</span><span class="p">:</span> <span class="s2">"white"</span><span class="p">,</span> <span class="s2">"alpha"</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
-    <span class="n">xy</span><span class="o">=</span><span class="p">(</span><span class="mf">0.02</span><span class="p">,</span> <span class="mf">0.97</span><span class="p">),</span>
-    <span class="n">xycoords</span><span class="o">=</span><span class="s2">"axes fraction"</span><span class="p">,</span>
-    <span class="n">ha</span><span class="o">=</span><span class="s2">"left"</span><span class="p">,</span>
-    <span class="n">va</span><span class="o">=</span><span class="s2">"top"</span><span class="p">,</span>
-  <span class="p">)</span>
-
-
-<div class="viewcode-block" id="bank_information">
-<a class="viewcode-back" href="../../api/plot.html#catsim.plot.bank_information">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">bank_information</span><span class="p">(</span>
-  <span class="n">item_bank</span><span class="p">:</span> <span class="n">ItemBank</span><span class="p">,</span>
-  <span class="o">*</span><span class="p">,</span>
-  <span class="n">items</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-  <span class="n">se</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-  <span class="n">ax</span><span class="p">:</span> <span class="n">Axes</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-  <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-  <span class="n">label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Axes</span><span class="p">:</span>
-<span class="w">  </span><span class="sa">r</span><span class="sd">"""Plot the information of an item bank, or of some of its items, against ability, with its standard error.</span>
-
-<span class="sd">  The information :math:`I(\theta)` is the sum of the items' information, from -4 to 4. For a whole</span>
-<span class="sd">  bank it bounds what a test drawn from it can measure; with ``items`` it is the information of that</span>
-<span class="sd">  fixed set of items. With ``se``, the standard error :math:`1/\sqrt{I(\theta)}` goes on a second y</span>
-<span class="sd">  axis, on the right, and each axis takes its curve's colour. To compare sets of items on one axes,</span>
-<span class="sd">  pass ``se=False`` and a ``label`` with each.</span>
-
-<span class="sd">  .. plot::</span>
-<span class="sd">      :caption: The information of a 100-item bank, with its standard error.</span>
-
-<span class="sd">      import matplotlib.pyplot as plt</span>
-<span class="sd">      from irtlib import ItemBank</span>
-<span class="sd">      from catsim import plot</span>
-
-<span class="sd">      plot.bank_information(ItemBank.generate(100, "3PL", rng=0))</span>
-<span class="sd">      plt.show()</span>
-
-<span class="sd">  Parameters</span>
-<span class="sd">  ----------</span>
-<span class="sd">  item_bank : ItemBank</span>
-<span class="sd">      The item bank.</span>
-<span class="sd">  items : array-like or None, optional</span>
-<span class="sd">      The positions of the items to sum, distinct integers of ``item_bank``. Default is None, which</span>
-<span class="sd">      sums every item of the bank.</span>
-<span class="sd">  se : bool, optional</span>
-<span class="sd">      Whether to draw the standard error on a second y axis. Default is True.</span>
-<span class="sd">  ax : matplotlib.axes.Axes or None, optional</span>
-<span class="sd">      The axes to draw on. Default is None, which draws on the axes of a new figure.</span>
-<span class="sd">  title : str or None, optional</span>
-<span class="sd">      The plot title. Default is None, which sets none.</span>
-<span class="sd">  label : str or None, optional</span>
-<span class="sd">      The information curve's label, for a legend. Default is None, which sets none.</span>
-
-<span class="sd">  Returns</span>
-<span class="sd">  -------</span>
-<span class="sd">  matplotlib.axes.Axes</span>
-<span class="sd">      The axes of the information. The standard error is drawn on their twin, which shares the x axis.</span>
-
-<span class="sd">  Raises</span>
-<span class="sd">  ------</span>
-<span class="sd">  TypeError</span>
-<span class="sd">      If an entry of ``items`` is not an integer, before any figure is created.</span>
-<span class="sd">  ValueError</span>
-<span class="sd">      If ``items`` is empty, repeats an item or names one outside the bank, before any figure is created.</span>
-<span class="sd">  """</span>
-  <span class="n">information</span> <span class="o">=</span> <span class="n">irt</span><span class="o">.</span><span class="n">total_information</span><span class="p">(</span><span class="n">_BANK_THETAS</span><span class="p">,</span> <span class="n">_bank_items</span><span class="p">(</span><span class="n">item_bank</span><span class="p">,</span> <span class="n">items</span><span class="p">))</span>
-  <span class="n">ax</span> <span class="o">=</span> <span class="n">_prepare_axes</span><span class="p">(</span><span class="n">ax</span><span class="p">,</span> <span class="n">title</span><span class="p">)</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="sa">r</span><span class="s2">"$\theta$"</span><span class="p">)</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="sa">r</span><span class="s2">"Information $I(\theta)$"</span><span class="p">)</span>
-  <span class="k">if</span> <span class="ow">not</span> <span class="n">se</span><span class="p">:</span>
-    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">_BANK_THETAS</span><span class="p">,</span> <span class="n">information</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">ax</span>
-  <span class="n">information_color</span><span class="p">,</span> <span class="n">se_color</span> <span class="o">=</span> <span class="n">_cycle_color</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="n">_cycle_color</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">_BANK_THETAS</span><span class="p">,</span> <span class="n">information</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">information_color</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">)</span>
-  <span class="n">se_axes</span> <span class="o">=</span> <span class="n">_right_hand_axes</span><span class="p">(</span><span class="n">ax</span><span class="p">)</span>
-  <span class="c1"># Where the information underflows to 0 the standard error is infinite, and the curve leaves those abilities out.</span>
-  <span class="n">standard_errors</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">full_like</span><span class="p">(</span><span class="n">information</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
-  <span class="n">numpy</span><span class="o">.</span><span class="n">divide</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">information</span><span class="p">),</span> <span class="n">out</span><span class="o">=</span><span class="n">standard_errors</span><span class="p">,</span> <span class="n">where</span><span class="o">=</span><span class="n">information</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span>
-  <span class="n">se_axes</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">_BANK_THETAS</span><span class="p">,</span> <span class="n">standard_errors</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">se_color</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Standard error"</span><span class="p">)</span>
-  <span class="n">se_axes</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="sa">r</span><span class="s2">"Standard error $1/\sqrt{I(\theta)}$"</span><span class="p">)</span>
-  <span class="k">for</span> <span class="n">axes</span><span class="p">,</span> <span class="n">color</span> <span class="ow">in</span> <span class="p">((</span><span class="n">ax</span><span class="p">,</span> <span class="n">information_color</span><span class="p">),</span> <span class="p">(</span><span class="n">se_axes</span><span class="p">,</span> <span class="n">se_color</span><span class="p">)):</span>
-    <span class="n">axes</span><span class="o">.</span><span class="n">yaxis</span><span class="o">.</span><span class="n">label</span><span class="o">.</span><span class="n">set_color</span><span class="p">(</span><span class="n">color</span><span class="p">)</span>
-    <span class="n">axes</span><span class="o">.</span><span class="n">tick_params</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="s2">"y"</span><span class="p">,</span> <span class="n">colors</span><span class="o">=</span><span class="n">color</span><span class="p">)</span>
-  <span class="k">return</span> <span class="n">ax</span></div>
-
-
-
-<div class="viewcode-block" id="expected_score">
-<a class="viewcode-back" href="../../api/plot.html#catsim.plot.expected_score">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">expected_score</span><span class="p">(</span>
-  <span class="n">item_bank</span><span class="p">:</span> <span class="n">ItemBank</span><span class="p">,</span>
-  <span class="o">*</span><span class="p">,</span>
-  <span class="n">items</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-  <span class="n">ax</span><span class="p">:</span> <span class="n">Axes</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-  <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-  <span class="n">label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Axes</span><span class="p">:</span>
-<span class="w">  </span><span class="sa">r</span><span class="sd">"""Plot the expected proportion of correct responses to an item bank, or to some of its items, against ability.</span>
-
-<span class="sd">  The proportion is the mean of the items' characteristic curves, from -4 to 4: the test</span>
-<span class="sd">  characteristic curve divided by the number of items, so that sets of any size share one scale,</span>
-<span class="sd">  from 0 to 1.</span>
-
-<span class="sd">  .. plot::</span>
-<span class="sd">      :caption: The expected proportion correct of a 100-item bank and of its first 20 items.</span>
-
-<span class="sd">      import matplotlib.pyplot as plt</span>
-<span class="sd">      from irtlib import ItemBank</span>
-<span class="sd">      from catsim import plot</span>
-
-<span class="sd">      item_bank = ItemBank.generate(100, "3PL", rng=0)</span>
-<span class="sd">      ax = plot.expected_score(item_bank, label="All 100 items")</span>
-<span class="sd">      plot.expected_score(item_bank, items=range(20), ax=ax, label="The first 20 items")</span>
-<span class="sd">      ax.legend()</span>
-<span class="sd">      plt.show()</span>
-
-<span class="sd">  Parameters</span>
-<span class="sd">  ----------</span>
-<span class="sd">  item_bank : ItemBank</span>
-<span class="sd">      The item bank.</span>
-<span class="sd">  items : array-like or None, optional</span>
-<span class="sd">      The positions of the items to average, distinct integers of ``item_bank``. Default is None,</span>
-<span class="sd">      which averages every item of the bank.</span>
-<span class="sd">  ax : matplotlib.axes.Axes or None, optional</span>
-<span class="sd">      The axes to draw on. Default is None, which draws on the axes of a new figure.</span>
-<span class="sd">  title : str or None, optional</span>
-<span class="sd">      The plot title. Default is None, which sets none.</span>
-<span class="sd">  label : str or None, optional</span>
-<span class="sd">      The curve's label, for a legend. Default is None, which sets none.</span>
-
-<span class="sd">  Returns</span>
-<span class="sd">  -------</span>
-<span class="sd">  matplotlib.axes.Axes</span>
-<span class="sd">      The axes the plot is on.</span>
-
-<span class="sd">  Raises</span>
-<span class="sd">  ------</span>
-<span class="sd">  TypeError</span>
-<span class="sd">      If an entry of ``items`` is not an integer, before any figure is created.</span>
-<span class="sd">  ValueError</span>
-<span class="sd">      If ``items`` is empty, repeats an item or names one outside the bank, before any figure is created.</span>
-<span class="sd">  """</span>
-  <span class="n">expected</span> <span class="o">=</span> <span class="n">irt</span><span class="o">.</span><span class="n">icc</span><span class="p">(</span><span class="n">_BANK_THETAS</span><span class="p">,</span> <span class="n">_bank_items</span><span class="p">(</span><span class="n">item_bank</span><span class="p">,</span> <span class="n">items</span><span class="p">))</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-  <span class="n">ax</span> <span class="o">=</span> <span class="n">_prepare_axes</span><span class="p">(</span><span class="n">ax</span><span class="p">,</span> <span class="n">title</span><span class="p">)</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">_BANK_THETAS</span><span class="p">,</span> <span class="n">expected</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">)</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">set_ylim</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="sa">r</span><span class="s2">"$\theta$"</span><span class="p">)</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"Expected proportion correct"</span><span class="p">)</span>
-  <span class="k">return</span> <span class="n">ax</span></div>
-
-
-
-<div class="viewcode-block" id="item_person_map">
-<a class="viewcode-back" href="../../api/plot.html#catsim.plot.item_person_map">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">item_person_map</span><span class="p">(</span>
-  <span class="n">item_bank</span><span class="p">:</span> <span class="n">ItemBank</span><span class="p">,</span> <span class="n">thetas</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ax</span><span class="p">:</span> <span class="n">Axes</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Axes</span><span class="p">:</span>
-<span class="w">  </span><span class="sa">r</span><span class="sd">"""Plot examinees' abilities above the axis and, below it, the abilities where the bank's items inform most.</span>
-
-<span class="sd">  Both histograms share one :math:`\theta` scale and its bins, and each shows shares, so a bank and a</span>
-<span class="sd">  population of any sizes compare: the examinees' bars sum to 1 above the axis and the items' bars</span>
-<span class="sd">  to 1 below it. An item sits at ``ItemBank.max_info_thetas``, which is its difficulty</span>
-<span class="sd">  for one- and two-parameter items.</span>
-
-<span class="sd">  .. plot::</span>
-<span class="sd">      :caption: A 100-item bank against a population of 500 examinees.</span>
-
-<span class="sd">      import matplotlib.pyplot as plt</span>
-<span class="sd">      import numpy</span>
-<span class="sd">      from irtlib import ItemBank</span>
-<span class="sd">      from catsim import plot</span>
-
-<span class="sd">      thetas = numpy.random.default_rng(1).normal(0, 1, 500)</span>
-<span class="sd">      plot.item_person_map(ItemBank.generate(100, "3PL", rng=0), thetas)</span>
-<span class="sd">      plt.show()</span>
-
-<span class="sd">  Parameters</span>
-<span class="sd">  ----------</span>
-<span class="sd">  item_bank : ItemBank</span>
-<span class="sd">      The item bank.</span>
-<span class="sd">  thetas : array-like</span>
-<span class="sd">      The examinees' abilities, true or estimated, as finite numbers.</span>
-<span class="sd">  ax : matplotlib.axes.Axes or None, optional</span>
-<span class="sd">      The axes to draw on. Default is None, which draws on the axes of a new figure.</span>
-<span class="sd">  title : str or None, optional</span>
-<span class="sd">      The plot title. Default is None, which sets none.</span>
-
-<span class="sd">  Returns</span>
-<span class="sd">  -------</span>
-<span class="sd">  matplotlib.axes.Axes</span>
-<span class="sd">      The axes the plot is on.</span>
-
-<span class="sd">  Raises</span>
-<span class="sd">  ------</span>
-<span class="sd">  ValueError</span>
-<span class="sd">      If ``thetas`` is not a non-empty one-dimensional array of finite numbers, before any figure is</span>
-<span class="sd">      created.</span>
-<span class="sd">  """</span>
-  <span class="n">abilities</span> <span class="o">=</span> <span class="n">_abilities</span><span class="p">(</span><span class="n">thetas</span><span class="p">)</span>
-  <span class="n">locations</span> <span class="o">=</span> <span class="n">item_bank</span><span class="o">.</span><span class="n">max_info_thetas</span>
-  <span class="n">edges</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">histogram_bin_edges</span><span class="p">(</span><span class="n">numpy</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">abilities</span><span class="p">,</span> <span class="n">locations</span><span class="p">]),</span> <span class="n">bins</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
-  <span class="n">examinees</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span><span class="n">abilities</span><span class="p">,</span> <span class="n">edges</span><span class="p">)</span>
-  <span class="n">items</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span><span class="n">locations</span><span class="p">,</span> <span class="n">edges</span><span class="p">)</span>
-  <span class="n">widths</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">edges</span><span class="p">)</span>
-  <span class="n">ax</span> <span class="o">=</span> <span class="n">_prepare_axes</span><span class="p">(</span><span class="n">ax</span><span class="p">,</span> <span class="n">title</span><span class="p">)</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">edges</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">examinees</span> <span class="o">/</span> <span class="n">abilities</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">widths</span><span class="p">,</span> <span class="n">align</span><span class="o">=</span><span class="s2">"edge"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Examinees (</span><span class="si">{</span><span class="n">abilities</span><span class="o">.</span><span class="n">size</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">edges</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="o">-</span><span class="n">items</span> <span class="o">/</span> <span class="n">locations</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">widths</span><span class="p">,</span> <span class="n">align</span><span class="o">=</span><span class="s2">"edge"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Items (</span><span class="si">{</span><span class="n">locations</span><span class="o">.</span><span class="n">size</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"black"</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span>
-  <span class="c1"># The items' shares are drawn downwards, as negative heights, and labelled as the positive shares they are.</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">yaxis</span><span class="o">.</span><span class="n">set_major_formatter</span><span class="p">(</span><span class="n">FuncFormatter</span><span class="p">(</span><span class="k">lambda</span> <span class="n">share</span><span class="p">,</span> <span class="n">_</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">abs</span><span class="p">(</span><span class="n">share</span><span class="p">)</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">"</span><span class="p">))</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="sa">r</span><span class="s2">"$\theta$"</span><span class="p">)</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"Share of examinees (up) and items (down)"</span><span class="p">)</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s2">"upper right"</span><span class="p">)</span>
-  <span class="k">return</span> <span class="n">ax</span></div>
-
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_bank_items</span><span class="p">(</span><span class="n">item_bank</span><span class="p">:</span> <span class="n">ItemBank</span><span class="p">,</span> <span class="n">items</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span><span class="p">:</span>
-<span class="w">  </span><span class="sd">"""Return the parameters of the items at positions ``items`` of ``item_bank``, or of every item when it is None."""</span>
-  <span class="k">if</span> <span class="n">items</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-    <span class="k">return</span> <span class="n">item_bank</span><span class="o">.</span><span class="n">items</span>
-  <span class="c1"># An object array keeps each entry as given, so a check blames the bad entry, not a good one coerced to its type.</span>
-  <span class="n">values</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">items</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">object</span><span class="p">)</span>
-  <span class="k">if</span> <span class="n">values</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
-    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"items has shape </span><span class="si">{</span><span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">; it must be a sequence of item positions"</span>
-    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-  <span class="n">indices</span> <span class="o">=</span> <span class="n">_item_indices</span><span class="p">(</span><span class="s2">"items"</span><span class="p">,</span> <span class="n">values</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">item_bank</span><span class="o">.</span><span class="n">names</span><span class="p">)</span>
-  <span class="k">if</span> <span class="ow">not</span> <span class="n">indices</span><span class="p">:</span>
-    <span class="n">msg</span> <span class="o">=</span> <span class="s2">"items is empty; pass the positions of at least one item, or None for the whole bank"</span>
-    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-  <span class="k">return</span> <span class="n">item_bank</span><span class="o">.</span><span class="n">items</span><span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">indices</span><span class="p">)]</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_abilities</span><span class="p">(</span><span class="n">thetas</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span><span class="p">:</span>
-<span class="w">  </span><span class="sd">"""Return the abilities as a float array, checking that they are a non-empty 1-D array of finite numbers."""</span>
-  <span class="n">abilities</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">thetas</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-  <span class="k">if</span> <span class="n">abilities</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">abilities</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"thetas has shape </span><span class="si">{</span><span class="n">abilities</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">; it must hold one ability per examinee, at least one"</span>
-    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-  <span class="k">if</span> <span class="ow">not</span> <span class="n">numpy</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">abilities</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
-    <span class="n">position</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">numpy</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="o">~</span><span class="n">numpy</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">abilities</span><span class="p">))[</span><span class="mi">0</span><span class="p">])</span>
-    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"thetas[</span><span class="si">{</span><span class="n">position</span><span class="si">}</span><span class="s2">] is </span><span class="si">{</span><span class="n">abilities</span><span class="p">[</span><span class="n">position</span><span class="p">]</span><span class="si">}</span><span class="s2">; abilities must be finite numbers"</span>
-    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-  <span class="k">return</span> <span class="n">abilities</span>
 
 
 <span class="c1"># The item parameter each value of item_exposure's ``par`` reads: its column in the item matrix and the axis label.</span>
@@ -1485,89 +1079,6 @@ window.runMermaid = runMermaid;</script>
   <span class="n">_label_items</span><span class="p">(</span><span class="n">ax</span><span class="p">,</span> <span class="n">xs</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="p">[</span><span class="n">item_bank</span><span class="o">.</span><span class="n">names</span><span class="p">[</span><span class="n">item</span><span class="p">]</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">session</span><span class="o">.</span><span class="n">administered_items</span><span class="p">])</span>
   <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="sa">r</span><span class="s2">"$\theta$"</span><span class="p">)</span>
   <span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s2">"best"</span><span class="p">)</span>
-  <span class="k">return</span> <span class="n">ax</span></div>
-
-
-
-<div class="viewcode-block" id="likelihood">
-<a class="viewcode-back" href="../../api/plot.html#catsim.plot.likelihood">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">likelihood</span><span class="p">(</span>
-  <span class="n">session</span><span class="p">:</span> <span class="n">Session</span><span class="p">,</span>
-  <span class="n">item_bank</span><span class="p">:</span> <span class="n">ItemBank</span><span class="p">,</span>
-  <span class="o">*</span><span class="p">,</span>
-  <span class="n">true_theta</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-  <span class="n">ax</span><span class="p">:</span> <span class="n">Axes</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-  <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-  <span class="n">label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Axes</span><span class="p">:</span>
-<span class="w">  </span><span class="sa">r</span><span class="sd">"""Plot the likelihood of a session's responses across abilities, relative to its maximum, with its final estimate.</span>
-
-<span class="sd">  The curve is the likelihood of the responses to the administered items, divided by its maximum,</span>
-<span class="sd">  from -6 to 6, the range catsim's estimators keep their estimates in. A dashed line in the curve's</span>
-<span class="sd">  colour marks the session's final estimate and, when it is given, a dotted black line the true</span>
-<span class="sd">  ability. Responses that are all correct, or all incorrect, have no maximum inside the range, so</span>
-<span class="sd">  their curve rises to its edge.</span>
-
-<span class="sd">  .. plot::</span>
-<span class="sd">      :caption: The likelihood of one simulated session's responses.</span>
-
-<span class="sd">      import matplotlib.pyplot as plt</span>
-<span class="sd">      import numpy</span>
-<span class="sd">      from catsim import CatEngine, simulate</span>
-<span class="sd">      from irtlib import ItemBank</span>
-<span class="sd">      from catsim import plot</span>
-<span class="sd">      from catsim.estimation import EAPEstimator</span>
-<span class="sd">      from catsim.initialization import FixedPointInitializer</span>
-<span class="sd">      from catsim.selection import MaxInfoSelector</span>
-<span class="sd">      from catsim.stopping import MaxLengthStopper</span>
-
-<span class="sd">      engine = CatEngine(</span>
-<span class="sd">          ItemBank.generate(100, rng=0),</span>
-<span class="sd">          FixedPointInitializer(0.0),</span>
-<span class="sd">          MaxInfoSelector(),</span>
-<span class="sd">          EAPEstimator(),</span>
-<span class="sd">          MaxLengthStopper(10),</span>
-<span class="sd">      )</span>
-<span class="sd">      result = simulate(engine, true_thetas=[0.7], rng=0)</span>
-<span class="sd">      plot.likelihood(result.sessions[0], result.item_bank, true_theta=0.7)</span>
-<span class="sd">      plt.show()</span>
-
-<span class="sd">  Parameters</span>
-<span class="sd">  ----------</span>
-<span class="sd">  session : Session</span>
-<span class="sd">      The session whose responses to plot, such as an entry of ``SimulationResult.sessions``.</span>
-<span class="sd">  item_bank : ItemBank</span>
-<span class="sd">      The item bank the session's items come from.</span>
-<span class="sd">  true_theta : float or None, optional</span>
-<span class="sd">      The examinee's true ability, marked by a dotted line. Default is None, which marks none.</span>
-<span class="sd">  ax : matplotlib.axes.Axes or None, optional</span>
-<span class="sd">      The axes to draw on. Default is None, which draws on the axes of a new figure.</span>
-<span class="sd">  title : str or None, optional</span>
-<span class="sd">      The plot title. Default is None, which sets none.</span>
-<span class="sd">  label : str or None, optional</span>
-<span class="sd">      The curve's label, for a legend. Default is None, which sets none.</span>
-
-<span class="sd">  Returns</span>
-<span class="sd">  -------</span>
-<span class="sd">  matplotlib.axes.Axes</span>
-<span class="sd">      The axes the plot is on.</span>
-
-<span class="sd">  Raises</span>
-<span class="sd">  ------</span>
-<span class="sd">  ValueError</span>
-<span class="sd">      If an administered item is not an item of ``item_bank``, before any figure is created.</span>
-<span class="sd">  """</span>
-  <span class="c1"># The session checked its indices when it was built, but it does not know the bank.</span>
-  <span class="n">_check_in_bank</span><span class="p">(</span><span class="s2">"administered_items"</span><span class="p">,</span> <span class="n">session</span><span class="o">.</span><span class="n">administered_items</span><span class="p">,</span> <span class="n">item_bank</span><span class="o">.</span><span class="n">n_items</span><span class="p">)</span>
-  <span class="n">items</span> <span class="o">=</span> <span class="n">item_bank</span><span class="o">.</span><span class="n">items</span><span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">administered_items</span><span class="p">)]</span>
-  <span class="n">log_likelihood</span> <span class="o">=</span> <span class="n">irt</span><span class="o">.</span><span class="n">log_likelihood</span><span class="p">(</span><span class="n">_LIKELIHOOD_THETAS</span><span class="p">,</span> <span class="p">[</span><span class="n">session</span><span class="o">.</span><span class="n">responses</span><span class="p">],</span> <span class="n">items</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-  <span class="n">ax</span> <span class="o">=</span> <span class="n">_prepare_axes</span><span class="p">(</span><span class="n">ax</span><span class="p">,</span> <span class="n">title</span><span class="p">)</span>
-  <span class="p">(</span><span class="n">line</span><span class="p">,)</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">_LIKELIHOOD_THETAS</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">log_likelihood</span> <span class="o">-</span> <span class="n">numpy</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">log_likelihood</span><span class="p">)),</span> <span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">)</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">current_theta</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">line</span><span class="o">.</span><span class="n">get_color</span><span class="p">(),</span> <span class="n">linestyle</span><span class="o">=</span><span class="s2">"--"</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-  <span class="k">if</span> <span class="n">true_theta</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-    <span class="n">ax</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="n">true_theta</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"black"</span><span class="p">,</span> <span class="n">linestyle</span><span class="o">=</span><span class="s2">":"</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="sa">r</span><span class="s2">"$\theta$"</span><span class="p">)</span>
-  <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"Likelihood relative to its maximum"</span><span class="p">)</span>
   <span class="k">return</span> <span class="n">ax</span></div>
 
 

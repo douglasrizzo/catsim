@@ -469,32 +469,38 @@
 </section>
 <section id="context">
 <h2>Context<a class="headerlink" href="#context" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">catsim.plot</span></code> was catsim’s only use of matplotlib, yet matplotlib was once a required dependency, so
-every installation carried it and its import cost, including those that never draw a figure. The
-plot functions also had no common calling convention: some took an item’s parameters as separate
-scalars, others put <code class="docutils literal notranslate"><span class="pre">ax</span></code> and <code class="docutils literal notranslate"><span class="pre">title</span></code> first and took either a result or raw arrays through mutually
-exclusive keywords, and three took a <code class="docutils literal notranslate"><span class="pre">figsize</span></code> that applied only when they created the figure. They
-also set a grid and an 18-point title of their own, over whatever style the caller had chosen.</p>
+<p><code class="docutils literal notranslate"><span class="pre">catsim.plot</span></code> was catsim’s only use of matplotlib, yet matplotlib was a required dependency. Its
+functions had no common calling convention: some took an item’s parameters as scalars, others put
+<code class="docutils literal notranslate"><span class="pre">ax</span></code> first or took a <code class="docutils literal notranslate"><span class="pre">figsize</span></code> that applied only to a new figure, and they set a grid and a title
+size over the caller’s style.</p>
+<p>catsim also drew plots of items, item sets and one examinee’s likelihood, which need no adaptive
+test. irtlib (ADR-0024) draws them in <code class="docutils literal notranslate"><span class="pre">irtlib.plot</span></code>, under its
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/adr/0011-plotting.html" title="(in irtlib v0.1.0)"><span class="xref std std-doc">ADR-0011</span></a>.</p>
 </section>
 <section id="decision">
 <h2>Decision<a class="headerlink" href="#decision" title="Link to this heading">#</a></h2>
 <ul>
-<li><p>matplotlib is an optional dependency, installed with the <code class="docutils literal notranslate"><span class="pre">catsim[plot]</span></code> extra (ADR-0021).</p></li>
+<li><p>matplotlib is an optional dependency, installed with the <code class="docutils literal notranslate"><span class="pre">catsim[plot]</span></code> extra (ADR-0021), which
+also installs <code class="docutils literal notranslate"><span class="pre">irtlib[plot]</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">catsim.plot</span></code> draws what only an adaptive test has: sessions, exposure rates and simulation
+results. The plots of items and of one examinee’s responses are irtlib’s.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">catsim.plot</span></code> is the only module that imports matplotlib. Importing <code class="docutils literal notranslate"><span class="pre">catsim</span></code>, or any other public
 module, never loads it, and import-linter contracts in <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> check both rules.</p></li>
 <li><p>Importing <code class="docutils literal notranslate"><span class="pre">catsim.plot</span></code> without matplotlib raises an <code class="docutils literal notranslate"><span class="pre">ImportError</span></code> that gives the install command.</p></li>
-<li><p>A plot function takes its data first, as plain catsim objects (an item bank, a session, a
-simulation result or its exposure rates), and its options as keyword-only arguments:</p>
+<li><p>A plot function takes its data first, as plain catsim objects (a session, a simulation result or
+its exposure rates), then the item bank if it needs one, and its options as keyword-only
+arguments:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session_progress</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">item_bank</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Axes</span>
 </pre></div>
 </div>
 </li>
 <li><p>Every plot function draws on the axes the caller passes as <code class="docutils literal notranslate"><span class="pre">ax</span></code>, or on the axes of a new figure,
 and returns the axes it drew on. None takes a figure size.</p></li>
-<li><p>A plot of one run, item set or session takes a <code class="docutils literal notranslate"><span class="pre">label</span></code>, so that several drawn on one axes compare.</p></li>
+<li><p>A plot draws one y scale; two quantities are two calls on axes the caller lays out.</p></li>
+<li><p>A plot that runs can share takes a <code class="docutils literal notranslate"><span class="pre">label</span></code>, so that runs drawn on one axes compare.</p></li>
 <li><p>A plot follows the caller’s matplotlib style: the style sets the fonts, colours, title size and
 grid, and the functions set none of their own. A colour a function takes from the style’s cycle
-is fixed when it is called. A second y scale, on the right, draws its spine and no grid.</p></li>
+is fixed when it is called.</p></li>
 <li><p>catsim ships no style. The documentation’s figures use its own, <code class="docutils literal notranslate"><span class="pre">sphinx/_static/figures.mplstyle</span></code>,
 with fonts that ship with matplotlib.</p></li>
 <li><p>Plots label items by name (ADR-0004).</p></li>
@@ -503,14 +509,10 @@ with fonts that ship with matplotlib.</p></li>
 <section id="consequences">
 <h2>Consequences<a class="headerlink" href="#consequences" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p>An installation without the extra fails at <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">catsim.plot</span></code>, with the fix in the message.</p></li>
-<li><p>A figure belongs in <code class="docutils literal notranslate"><span class="pre">catsim.plot</span></code>: no other module can grow a plotting helper.</p></li>
+<li><p>A figure of a test or a run belongs in <code class="docutils literal notranslate"><span class="pre">catsim.plot</span></code>, and one of items in <code class="docutils literal notranslate"><span class="pre">irtlib.plot</span></code>: no other
+module can grow a plotting helper.</p></li>
 <li><p>A session plots the same way whether it comes from a simulation result or from an application.</p></li>
-<li><p>Figures with several panels are laid out by the caller with matplotlib’s tools, and each plot
-function fills one axes.</p></li>
 <li><p>A caller sets how plots look with matplotlib’s styles alone; without one, plots have no grid.</p></li>
-<li><p>The tests, the documentation and the notebooks need matplotlib, which the development and
-documentation groups install.</p></li>
 </ul>
 </section>
 <section id="alternatives-considered">
@@ -520,13 +522,13 @@ documentation groups install.</p></li>
 <li><p>Importing matplotlib inside each function: the error would surface at the first call, far from the
 missing installation.</p></li>
 <li><p>A separate plotting package: a second distribution to version and release for a few functions.</p></li>
+<li><p>Keeping the plots of items in catsim: two packages would draw the same curves, and drift apart.</p></li>
+<li><p>A second y scale on the right, for an item’s two curves: it needs spine and grid rules of its own.</p></li>
 <li><p>Functions that take a result and a session index: they could not plot a session from elsewhere.</p></li>
 <li><p>A <code class="docutils literal notranslate"><span class="pre">figsize</span></code> argument: it does nothing when the caller passes <code class="docutils literal notranslate"><span class="pre">ax</span></code>, and <code class="docutils literal notranslate"><span class="pre">plt.subplots</span></code> provides it.</p></li>
-<li><p>Functions that set their own grid and title size: they override the caller’s style, and
-<code class="docutils literal notranslate"><span class="pre">ax.grid()</span></code> without arguments toggles the grid, so it removes the grid of a style that has one.</p></li>
-<li><p>A style in the package, SciencePlots as a dependency, or book typefaces, for a look only the
-documentation needs. SciencePlots calls matplotlib functions that 3.13 removes, and catsim would
-ship the typefaces’ files and licenses.</p></li>
+<li><p>Functions that set their own grid and title size: they override the caller’s style.</p></li>
+<li><p>A style in the package or SciencePlots as a dependency, for a look only the documentation needs;
+SciencePlots calls matplotlib functions that 3.13 removes.</p></li>
 </ul>
 </section>
 </section>

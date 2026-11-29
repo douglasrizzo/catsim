@@ -12,8 +12,8 @@ from {mod}`catsim.metrics` and {mod}`catsim.plot`. The technique pages document 
 its method.
 
 The item bank ({py:class}`irtlib.ItemBank`, with {py:class}`irtlib.IrtModel`), the item
-response functions ({py:mod}`irtlib.irt`) and the array types ({py:mod}`irtlib.typing`) come
-from irtlib, the item response theory package catsim builds on, whose
+response functions ({py:mod}`irtlib.irt`), the array types ({py:mod}`irtlib.typing`) and the
+plots of items ({py:mod}`irtlib.plot`) come from irtlib, the item response theory package catsim builds on, whose
 {external+irtlib:doc}`API reference <api/index>` documents them.
 
 ```{toctree}
