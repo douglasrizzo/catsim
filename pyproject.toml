@@ -44,7 +44,9 @@ dependencies = [
 ]
 requires-python = ">=3.12"
 readme = "README.md"
+# The license is ADR-0025's; the logo in sphinx/logo/ is outside it and outside the package.
 license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 
 [project.optional-dependencies]
 # catsim.plot, the only module that imports matplotlib, and irtlib.plot, the plots of items and item

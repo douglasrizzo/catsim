@@ -116,3 +116,10 @@ models by marginal maximum likelihood, and these packages estimate item paramete
 have not used them myself:
 [girth](https://github.com/eribean/girth), [girth_mcmc](https://github.com/eribean/girth_mcmc) and
 [py-irt](https://github.com/nd-ball/py-irt).
+
+## License
+
+_catsim_ is licensed under the
+[BSD 3-Clause License](https://github.com/douglasrizzo/catsim/blob/dev/LICENSE). Its logo is not:
+the logo's files are all rights reserved, and may be shown unmodified to refer to _catsim_
+([its terms](https://github.com/douglasrizzo/catsim/blob/dev/sphinx/logo/LICENSE)).
