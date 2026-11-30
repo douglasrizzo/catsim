@@ -97,7 +97,9 @@ source_suffix = {
 master_doc = "index"
 
 project = "catsim"
-copyright = f"2015-{datetime.datetime.now(tz=datetime.UTC).year}, Douglas De Rizzo Meneghetti"  # noqa: A001
+copyright = (  # noqa: A001
+  f"2015-{datetime.datetime.now(tz=datetime.UTC).year}, Douglas De Rizzo Meneghetti and the catsim contributors"
+)
 author = "Douglas De Rizzo Meneghetti"
 
 # |version| and |release| come from the installed package's metadata.

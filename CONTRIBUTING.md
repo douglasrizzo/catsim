@@ -100,6 +100,10 @@ The script needs R and takes about two minutes. It installs the pinned catR into
 
 **Blaming me:** file an [issue on GitHub](https://github.com/douglasrizzo/catsim/issues) describing as thoroughly as possible the problem, with error messages, descriptions of your tests and possibly suggestions for fixing it.
 
+## Licensing
+
+A contribution is licensed under catsim's [BSD 3-Clause License](https://github.com/douglasrizzo/catsim/blob/dev/LICENSE), as GitHub's Terms of Service set for a repository with a license (section D.6, "Contributions Under Repository License"); there is no contributor agreement to sign. You keep the copyright of your contribution, and the license's notice covers it as one of "the catsim contributors" ([ADR-0025](sphinx/adr/0025-license.md)). The logo's files in `sphinx/logo/` are not under that license ([their terms](https://github.com/douglasrizzo/catsim/blob/dev/sphinx/logo/LICENSE)).
+
 ## References
 
 [^Barr2010]: Barrada, J. R., Olea, J., Ponsoda, V., & Abad, F. J. (2010). A Method for the Comparison of Item Selection Rules in Computerized Adaptive Testing. Applied Psychological Measurement, 34(6), 438–452. <https://doi.org/10.1177/0146621610370152>
