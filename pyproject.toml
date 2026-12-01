@@ -242,6 +242,8 @@ filterwarnings = [
 ]
 markers = [
     "integration: marks tests as integration tests",
+    # pytest-timeout registers it too; listed here so that the tests still collect without the plugin.
+    "timeout(seconds): fail the test once it runs longer than seconds (pytest-timeout)",
 ]
 
 [tool.coverage.run]
