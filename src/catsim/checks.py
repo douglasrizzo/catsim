@@ -2,7 +2,7 @@
 
 A failed check raises ``TypeError`` or ``ValueError`` with a message that names the input, the
 position, the value and the rule, such as "administered_items[1] is 3.7; item indices must be
-integers". Nothing is converted silently: an accepted value is only stored in catsim's own types,
+integers". The functions convert nothing silently: an accepted value is only stored in catsim's own types,
 such as a ``numpy.int64`` index as an ``int`` and a response of 1 as ``True``.
 
 The functions are internal: :class:`~catsim.Session`, :class:`~catsim.StepContext`,

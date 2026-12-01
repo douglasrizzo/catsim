@@ -675,7 +675,7 @@ def test_progress_is_told_after_each_session_how_many_have_finished(
     pytest.param(
       {"true_thetas": [0.0], "parts": np.True_},
       TypeError,
-      "parts is np.True_; it must be a positive integer",
+      r"parts is np\.True_; it must be a positive integer",
       id="parts-numpy-flag",
     ),
     pytest.param(
@@ -972,6 +972,12 @@ class TestResultValue:
         id="nan-duration",
       ),
       pytest.param({"duration": "1.5"}, TypeError, "duration is '1.5'; it must be a number of seconds", id="text"),
+      pytest.param(
+        {"duration": np.complex128(1)},
+        TypeError,
+        r"duration is np\.complex128\(1\+0j\); it must be a number of seconds",
+        id="complex-duration",
+      ),
       pytest.param({"parts": 0}, ValueError, "parts is 0; a run has at least one part", id="no-parts"),
       pytest.param({"parts": True}, TypeError, "parts is True; it must be an integer", id="boolean-parts"),
     ],
