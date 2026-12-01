@@ -129,7 +129,7 @@ exposure rate $r_i$
 
 exposure feedback
 : The dependence of a session on the sessions before it through the exposure rates it sees, under a
-  selector's `r_max` cap.
+  selector's `r_max` cap or an exposure control that reads the rates.
 
 proposal rate
 : The share of examinees for whom the selector proposed item $i$: the item was given or the

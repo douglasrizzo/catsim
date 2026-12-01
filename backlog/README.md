@@ -38,7 +38,7 @@ gives the better design (`AGENTS.md`).
 
 <!-- backlog-index:start -->
 
-44 cards: 25 ready, 5 needs-research, 8 needs-decision, 2 blocked, 4 parked.
+43 cards: 24 ready, 5 needs-research, 8 needs-decision, 2 blocked, 4 parked.
 
 ## Waiting for the maintainer
 
@@ -58,7 +58,6 @@ gives the better design (`AGENTS.md`).
 | Card | Area | Kind | Status | Effort | Blocked by | Raised by |
 |---|---|---|---|---|---|---|
 | [Empirical standard error, robust reported-SE summaries and interval coverage](analysis/precision-metrics.md) | analysis | feature | ready | M |  | Wang & Vispoel (1998) walkthrough; Babcock & Weiss (2012) walkthrough |
-| [Say that examinee order changes a run with an exposure cap](analysis/exposure-cap-examinee-order.md) | analysis | docs | ready | XS |  | Chang & Ying (1999) walkthrough |
 | [Subset, truncate and pool results, and a by-length table](analysis/derived-results.md) | analysis | feature | ready | M |  | Wang & Vispoel (1998) walkthrough; Chang & Ying (1999) walkthrough |
 | [Constant-pattern rules for ML, and a hybrid estimator](estimation/constant-patterns-and-hybrid.md) | estimation | technique | needs-research | M |  | Wang & Vispoel (1998) walkthrough; Babcock & Weiss (2012) walkthrough |
 | [Estimate-change stopper, the previous estimate in StepContext, and notebook 04's recipe](stopping/estimate-change-stopper.md) | stopping | fix | ready | M |  | Babcock & Weiss (2012) walkthrough |

@@ -72,13 +72,15 @@ def simulate(  # noqa: PLR0913 - the engine, two ways to give examinees, the see
   random numbers.
 
   The examinees are split, in order, into ``parts`` contiguous parts of near-equal size, and each
-  part runs its sessions one after another (ADR-0015). Each session's selections are capped
-  against the items' exposure rates: each item's administrations over the sessions before it in its
-  part (ADR-0012), so the first session of a part sees no rates. This exposure feedback is the only
-  way one session depends on another, and the parts are part of the run's configuration: with an
-  ``r_max`` cap, a session sees only the exposure of its own part, so ``parts`` changes the result,
-  and ``parts=1``, the default, is the sequential run. Without a cap, an examinee's session depends
-  on neither the other examinees nor ``parts``.
+  part runs its sessions one after another (ADR-0015). Each session is given the items' exposure
+  rates: each item's administrations over the sessions before it in its part (ADR-0012), so the
+  first session of a part sees no rates. Under a selector's ``r_max`` cap or an exposure control
+  that reads the rates, a session depends on the sessions before it; this exposure feedback is the
+  only way one session depends on another, and under it the order of the examinees is part of the
+  run's design. The parts are part of the run's configuration too: under exposure feedback, a
+  session sees only the exposure of its own part, so ``parts`` changes the result, and ``parts=1``,
+  the default, is the sequential run. Without it, an examinee's session depends on neither the other
+  examinees nor ``parts``.
 
   The parts run on up to ``workers`` processes, which never change the result: it depends only on
   the engine, the examinees, the seed and ``parts``. With more than one part and more than one
@@ -170,7 +172,7 @@ def simulate(  # noqa: PLR0913 - the engine, two ways to give examinees, the see
   >>> len(result.sessions), result.examinees()["test_length"].tolist() == [10] * 100
   (100, True)
 
-  Without an exposure cap, the run's four parts give the sequential run's sessions, and two
+  Without exposure feedback, the run's four parts give the sequential run's sessions, and two
   workers give the same sessions as one:
 
   >>> in_parts = simulate(engine, true_thetas=thetas, rng=0, parts=4, workers=2)
@@ -859,10 +861,10 @@ class SimulationResult:
   the value and its Monte Carlo standard error, computed by :mod:`catsim.metrics` over the run's
   sessions, or with ``decile=k`` over the sessions of decile ``k`` only; :meth:`proposal_rates`
   covers the whole run. The Monte Carlo errors treat the sessions as independent: with exposure
-  feedback (an ``r_max`` cap), each session depends on the sessions before it, so the errors are
-  approximations, and replications of the run give the exact spread. A decile with no session
-  gives NaN. Bias, MSE and RMSE, and every metric by decile, need the true abilities, and raise
-  without them.
+  feedback (an ``r_max`` cap or an exposure control that reads the rates), each session depends on
+  the sessions before it, so the errors are approximations, and replications of the run give the
+  exact spread. A decile with no session gives NaN. Bias, MSE and RMSE, and every metric by decile,
+  need the true abilities, and raise without them.
 
   **Deciles.** Decile :math:`k`, from 0 to 9, holds the sessions whose true ability :math:`\theta`
   has :math:`q_k \leq \theta < q_{k+1}`, where :math:`q_0, \ldots, q_{10}` are the quantiles of the
@@ -1117,7 +1119,9 @@ class SimulationResult:
 
     It suits designs that give many examinees each of a few true abilities, such as 100 at each of
     13 abilities from -3 to 3, which :meth:`deciles` would group unevenly: 13 abilities do not fit
-    in 10 deciles. Equal abilities are those that compare equal.
+    in 10 deciles. Equal abilities are those that compare equal. With exposure feedback, such as an
+    ``r_max`` cap, give such a design in a shuffled order (:ref:`examinee-order`); the table groups
+    the sessions by ability whatever their order.
 
     Returns
     -------
