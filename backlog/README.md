@@ -38,7 +38,7 @@ gives the better design (`AGENTS.md`).
 
 <!-- backlog-index:start -->
 
-40 cards: 23 ready, 5 needs-research, 6 needs-decision, 2 blocked, 4 parked.
+41 cards: 24 ready, 5 needs-research, 6 needs-decision, 2 blocked, 4 parked.
 
 ## Waiting for the maintainer
 
@@ -81,6 +81,7 @@ gives the better design (`AGENTS.md`).
 | [A public function that draws a generated examinee's answers](analysis/generated-answers.md) | analysis | feature | needs-research | S |  | notebook rewrite (#226) |
 | [Comparable exposure histograms and more metrics in the plots](analysis/plot-options.md) | analysis | feature | ready | S |  | Chang & Ying (1999) walkthrough; Babcock & Weiss (2012) walkthrough |
 | [Evaluate stopping rules post hoc on a maximum-length run](analysis/post-hoc-stopping.md) | analysis | feature | blocked | M | [derived-results](analysis/derived-results.md) | Babcock & Weiss (2012) walkthrough |
+| [Reject Boolean and string true abilities in SimulationResult, as simulate does](analysis/result-true-thetas-types.md) | analysis | fix | ready | XS |  | simulation checks refactor (result-constructor-checks card) |
 | [Save and load simulation results, and the cost of unpickling them](analysis/saving-results.md) | analysis | decision | needs-decision | M |  | Wang & Vispoel (1998) walkthrough; Babcock & Weiss (2012) walkthrough; Chang & Ying (1999) walkthrough |
 | [Content-constrained selection (content balancing, WDM, Sympson-Hetter with content, shadow tests)](content/content-constrained-selection.md) | content | technique | needs-research | L |  | catR comparison; strategies literature review (April 2026) |
 | [Owen Sequential Bayesian Estimator](estimation/owen-estimator.md) | estimation | technique | ready | M |  |  |
