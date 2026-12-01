@@ -75,10 +75,11 @@ def simulate(  # noqa: PLR0913 - the engine, two ways to give examinees, the see
   part runs its sessions one after another (ADR-0015). Each session's selections are capped
   against the items' exposure rates: each item's administrations over the sessions before it in its
   part (ADR-0012), so the first session of a part sees no rates. This exposure feedback is the only
-  way one session depends on another, and the parts are part of the run's configuration: with an
-  ``r_max`` cap, a session sees only the exposure of its own part, so ``parts`` changes the result,
-  and ``parts=1``, the default, is the sequential run. Without a cap, an examinee's session depends
-  on neither the other examinees nor ``parts``.
+  way one session depends on another, so under it the order of the examinees changes the result.
+  The parts are part of the run's configuration too: with an ``r_max`` cap, a session sees only the
+  exposure of its own part, so ``parts`` changes the result, and ``parts=1``, the default, is the
+  sequential run. Without a cap, an examinee's session depends on neither the other examinees nor
+  ``parts``.
 
   The parts run on up to ``workers`` processes, which never change the result: it depends only on
   the engine, the examinees, the seed and ``parts``. With more than one part and more than one
@@ -1117,7 +1118,9 @@ class SimulationResult:
 
     It suits designs that give many examinees each of a few true abilities, such as 100 at each of
     13 abilities from -3 to 3, which :meth:`deciles` would group unevenly: 13 abilities do not fit
-    in 10 deciles. Equal abilities are those that compare equal.
+    in 10 deciles. Equal abilities are those that compare equal. With exposure feedback, such as an
+    ``r_max`` cap, give such a design in a shuffled order (:ref:`examinee-order`); the table groups
+    the sessions by ability whatever their order.
 
     Returns
     -------
