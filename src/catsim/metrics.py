@@ -21,6 +21,8 @@ from typing import TYPE_CHECKING, NamedTuple
 import numpy
 from irtlib.typing import FloatArray
 
+from .checks import _integer
+
 if TYPE_CHECKING:
   import numpy.typing as npt
   from irtlib.typing import IntArray
@@ -350,9 +352,7 @@ def exposure_rates(counts: npt.ArrayLike, n_sessions: int) -> Metric[FloatArray]
   >>> rates.tolist(), errors.round(4).tolist()
   ([1.0, 0.25, 0.0], [0.0, 0.2165, 0.0])
   """
-  if isinstance(n_sessions, (bool, numpy.bool_)) or not isinstance(n_sessions, (int, numpy.integer)):
-    msg = f"n_sessions is {n_sessions!r}; it must be an integer"
-    raise TypeError(msg)
+  _integer("n_sessions", n_sessions)
   if n_sessions < 1:
     msg = f"n_sessions is {n_sessions}; a run has at least one session"
     raise ValueError(msg)
@@ -415,9 +415,7 @@ def _test_matrix(administered_items: npt.ArrayLike, n_items: int) -> IntArray:
       If there is no session or no item per session, an index is outside the bank, or a session
       repeats an item.
   """
-  if isinstance(n_items, (bool, numpy.bool_)) or not isinstance(n_items, (int, numpy.integer)):
-    msg = f"n_items is {n_items!r}; it must be an integer"
-    raise TypeError(msg)
+  _integer("n_items", n_items)
   tests = numpy.asarray(administered_items)
   # Before the shape check: an empty list has one dimension and NumPy's float dtype, and is still no sessions.
   if tests.size == 0:

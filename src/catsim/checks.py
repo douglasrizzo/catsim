@@ -2,11 +2,12 @@
 
 A failed check raises ``TypeError`` or ``ValueError`` with a message that names the input, the
 position, the value and the rule, such as "administered_items[1] is 3.7; item indices must be
-integers". Nothing is converted silently: an accepted value is only stored in catsim's own types,
+integers". The functions convert nothing silently: an accepted value is only stored in catsim's own types,
 such as a ``numpy.int64`` index as an ``int`` and a response of 1 as ``True``.
 
-The functions are internal: :class:`~catsim.Session`, :class:`~catsim.StepContext` and
-:class:`~catsim.CatEngine` call them on the inputs they receive.
+The functions are internal: :class:`~catsim.Session`, :class:`~catsim.StepContext`,
+:class:`~catsim.CatEngine`, :func:`~catsim.simulate`, :class:`~catsim.SimulationResult` and the
+functions of :mod:`catsim.metrics` call them on the inputs they receive.
 """
 
 from __future__ import annotations
@@ -191,10 +192,7 @@ def _response(name: str, value: object) -> bool:
   if isinstance(value, (bool, numpy.bool_)):
     return bool(value)
   # Rejected rather than converted: bool(0.5), bool("no") and bool(None) would silently misscore.
-  if not isinstance(value, (int, numpy.integer)):
-    msg = f"{name} is {value!r}; responses must be bools or the integers 0 and 1"
-    raise TypeError(msg)
-  if value not in {0, 1}:
+  if _integer(name, value, "responses must be bools or the integers 0 and 1") not in {0, 1}:
     msg = f"{name} is {value!r}; an integer response must be 0 or 1"
     raise ValueError(msg)
   return bool(value)
@@ -233,7 +231,36 @@ def _responses(values: Iterable[object], n_items: int) -> tuple[bool, ...]:
   return checked
 
 
-def _check_real(name: str, value: object, kind: str) -> None:
+def _integer(name: str, value: object, rule: str = "it must be an integer") -> int:
+  """Return a value as an int, checking that it is an integer, not a bool.
+
+  Parameters
+  ----------
+  name : str
+      The input the value is, for the message.
+  value : object
+      The value.
+  rule : str, optional
+      What the value must be, for the message. Default is "it must be an integer".
+
+  Returns
+  -------
+  int
+      The value.
+
+  Raises
+  ------
+  TypeError
+      If the value is not an integer, or is a bool.
+  """
+  # A bool is an int, but True passed as a count, a seed or a position is a flag passed by mistake.
+  if isinstance(value, (bool, numpy.bool_)) or not isinstance(value, (int, numpy.integer)):
+    msg = f"{name} is {value!r}; {rule}"
+    raise TypeError(msg)
+  return int(value)
+
+
+def _check_real(name: str, value: object, rule: str) -> None:
   """Check that a value is a real number, not a bool.
 
   Parameters
@@ -242,8 +269,8 @@ def _check_real(name: str, value: object, kind: str) -> None:
       The input the value is, for the message.
   value : object
       The value.
-  kind : str
-      What the value is, in the plural, for the message.
+  rule : str
+      What the value must be, for the message, such as "ability estimates must be real numbers".
 
   Raises
   ------
@@ -252,7 +279,7 @@ def _check_real(name: str, value: object, kind: str) -> None:
   """
   # math.isfinite("0.5") raises "must be real number, not str", which names no input.
   if isinstance(value, (bool, numpy.bool_)) or not isinstance(value, numbers.Real):
-    msg = f"{name} is {value!r}; {kind} must be real numbers"
+    msg = f"{name} is {value!r}; {rule}"
     raise TypeError(msg)
 
 
@@ -273,7 +300,7 @@ def _check_theta(name: str, value: float) -> None:
   ValueError
       If the estimate is NaN or infinite.
   """
-  _check_real(name, value, "ability estimates")
+  _check_real(name, value, "ability estimates must be real numbers")
   # A NaN estimate makes every item's information NaN, which changes the selected item.
   if not math.isfinite(value):
     msg = f"{name} is {value!r}; ability estimates must be finite"
@@ -297,7 +324,7 @@ def _check_se(name: str, value: float) -> None:
   ValueError
       If the standard error is zero, negative or NaN.
   """
-  _check_real(name, value, "standard errors")
+  _check_real(name, value, "standard errors must be real numbers")
   # A NaN error fails every comparison: a confidence-interval stopper would stop at once and a
   # standard-error stopper never.
   if not value > 0:
