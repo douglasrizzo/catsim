@@ -94,10 +94,11 @@ These are *common random numbers*: the difference between two strategies run on 
 not blurred by examinees who happened to answer differently, so it carries less Monte Carlo error
 than either strategy's own metrics ({doc}`running-simulations` compares selectors this way).
 
-The one way a test depends on the tests before it is the exposure feedback of a selector with an
-`r_max` cap: the items an examinee may be given depend on how often they were given to the
-examinees before. {doc}`/adr/0013-random-numbers-and-reproducibility` explains why catsim draws
-this way.
+The one way a test depends on the tests before it is exposure feedback, under a selector's `r_max`
+cap or an exposure control that reads the exposure rates: the items an examinee may be given depend
+on how often they were given to the examinees before, so the order of the examinees is part of the
+run ({ref}`examinee-order`). {doc}`/adr/0013-random-numbers-and-reproducibility` explains why
+catsim draws this way.
 
 ## Replications
 
