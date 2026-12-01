@@ -211,7 +211,7 @@ dev = [
     "pytest-cov>=7.0.0",
     "pytest-timeout>=2.4.0",  # the worker tests' timeout; 2.4.0 first skips it under sys.monitoring debuggers (3.12+)
     "ruff>=0.15.9",
-    "ty>=0.0.28",
+    "ty>=0.0.109",
 ]
 docs = [
     "matplotlib>=3.10.6",
