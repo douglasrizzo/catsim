@@ -25,6 +25,11 @@ from catsim.stopping import MaxLengthStopper
 if TYPE_CHECKING:
   from collections.abc import Iterator
 
+# A run whose relay waits for a message no worker will send hangs rather than fails: fail its test after a minute,
+# naming it. On POSIX the timeout raises in the test and the suite goes on; on Windows, which has no SIGALRM, it prints
+# the threads' stacks and ends the run.
+pytestmark = pytest.mark.timeout(60)
+
 
 class MainModuleSelector(MaxInfoSelector):
   """Maximum information, from a class that says, as one defined in a notebook does, that the main module defines it."""

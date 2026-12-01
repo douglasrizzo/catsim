@@ -532,7 +532,14 @@ class TestParts:
 
 
 @pytest.mark.parametrize(
-  ("parts", "workers"), [(1, 1), (2, 1), (2, 2)], ids=["sequential", "two-parts", "two-parts-on-two-workers"]
+  ("parts", "workers"),
+  [
+    (1, 1),
+    (2, 1),
+    # A relay that waits for an end-of-task message no worker sends hangs: fail after a minute, naming the test.
+    pytest.param(2, 2, marks=pytest.mark.timeout(60)),
+  ],
+  ids=["sequential", "two-parts", "two-parts-on-two-workers"],
 )
 def test_progress_is_told_after_each_session_how_many_have_finished(
   random_engine: CatEngine, parts: int, workers: int
