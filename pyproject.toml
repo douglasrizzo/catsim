@@ -263,8 +263,6 @@ paths = ["src/catsim", "tests"]
 min_confidence = 60
 ignore_decorators = ["@initialize", "@invariant", "@rule"]  # Hypothesis runs the state machines' rules
 ignore_names = [
-  "WEIGHTED_INFO",  # ClusterMethod member, chosen by its value "weighted_info"
-  "writeable",  # numpy's ndarray.flags.writeable, set to make arrays read-only
   "pytest_plugins",  # read by pytest
   "pytestmark",  # read by pytest
   "close_matplotlib_figures",  # autouse fixture

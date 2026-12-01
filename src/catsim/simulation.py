@@ -15,7 +15,7 @@ import numpy
 from irtlib import ItemBank
 
 from . import metrics
-from .checks import _named
+from .checks import _check_in_bank, _check_real, _integer, _named
 from .engine import CatEngine
 from .metrics import Metric
 from .session import Session
@@ -254,14 +254,11 @@ def _positive(name: str, value: object) -> int:
   ValueError
       If the value is less than 1.
   """
-  # A bool is an int, but parts=True is a flag passed by mistake.
-  if isinstance(value, (bool, numpy.bool_)) or not isinstance(value, (int, numpy.integer)):
-    msg = f"{name} is {value!r}; it must be a positive integer"
-    raise TypeError(msg)
-  if value < 1:
-    msg = f"{name} is {value}; it must be a positive integer"
+  checked = _integer(name, value, "it must be a positive integer")
+  if checked < 1:
+    msg = f"{name} is {checked}; it must be a positive integer"
     raise ValueError(msg)
-  return int(value)
+  return checked
 
 
 def _examinees(
@@ -308,7 +305,7 @@ def _examinees(
 
 
 def _true_thetas(true_thetas: npt.ArrayLike) -> FloatArray:
-  """Return the true abilities as a float array, checking there is one finite number per examinee.
+  """Return the true abilities as a read-only float array, checking there is one finite number per examinee.
 
   Parameters
   ----------
@@ -345,13 +342,8 @@ def _true_thetas(true_thetas: npt.ArrayLike) -> FloatArray:
   if thetas.size == 0:
     msg = "true_thetas cannot be empty"
     raise ValueError(msg)
-  thetas = thetas.astype(float)
   # The probability of a correct answer at NaN is NaN, so every generated answer would be wrong.
-  if not numpy.isfinite(thetas).all():
-    position = int(numpy.flatnonzero(~numpy.isfinite(thetas))[0])
-    msg = f"true_thetas[{position}] is {thetas[position].item()!r}; true abilities must be finite numbers"
-    raise ValueError(msg)
-  return thetas
+  return _finite_true_thetas(thetas, thetas.size, "true abilities must be finite numbers")
 
 
 def _response_matrix(responses: npt.ArrayLike, names: Sequence[str]) -> FloatArray:
@@ -440,14 +432,11 @@ def _entropy(rng: object) -> int:
     return secrets.randbits(128)
   if isinstance(rng, numpy.random.Generator):
     return int.from_bytes(rng.bytes(16), "little")
-  # A bool is an int, but True passed as a seed is a flag passed by mistake.
-  if isinstance(rng, (bool, numpy.bool_)) or not isinstance(rng, (int, numpy.integer)):
-    msg = f"rng is {rng!r}; it must be None, an integer seed or a numpy.random.Generator"
-    raise TypeError(msg)
-  if rng < 0:
-    msg = f"rng is {rng}; a seed must not be negative"
+  seed = _integer("rng", rng, "it must be None, an integer seed or a numpy.random.Generator")
+  if seed < 0:
+    msg = f"rng is {seed}; a seed must not be negative"
     raise ValueError(msg)
-  return int(rng)
+  return seed
 
 
 def _stream(entropy: int, examinee: int, stream: _Stream) -> numpy.random.Generator:
@@ -480,10 +469,9 @@ class _Part(NamedTuple):
 
 
 class _PartResult(NamedTuple):
-  """The sessions of a part, in examinee order, and the part's exposure and proposal counts."""
+  """The sessions of a part, in examinee order, and the part's proposal counts."""
 
   sessions: list[Session]
-  exposure_counts: IntArray
   proposal_counts: IntArray
 
 
@@ -562,7 +550,7 @@ def _run_part(engine: CatEngine, part: _Part, done: Callable[[], object] | None)
   Returns
   -------
   _PartResult
-      The part's sessions, in examinee order, and its exposure and proposal counts.
+      The part's sessions, in examinee order, and its proposal counts.
   """
   exposure_counts = numpy.zeros(engine.item_bank.n_items, dtype=int)
   proposal_counts = numpy.zeros(engine.item_bank.n_items, dtype=int)
@@ -583,7 +571,7 @@ def _run_part(engine: CatEngine, part: _Part, done: Callable[[], object] | None)
     sessions.append(session)
     if done is not None:
       done()
-  return _PartResult(sessions, exposure_counts, proposal_counts)
+  return _PartResult(sessions, proposal_counts)
 
 
 def _rows(item_bank: ItemBank, part: _Part) -> Iterator[FloatArray]:
@@ -731,31 +719,6 @@ def _counts(sessions: Sequence[Session], n_items: int) -> IntArray:
   return numpy.bincount(items, minlength=n_items)
 
 
-def _check_items(sessions: Sequence[Session], n_items: int) -> None:
-  """Check that every administered item is in the bank.
-
-  Parameters
-  ----------
-  sessions : Sequence[Session]
-      The sessions.
-  n_items : int
-      The number of items in the bank.
-
-  Raises
-  ------
-  ValueError
-      If a session administered an index the bank does not have.
-  """
-  for position, session in enumerate(sessions):
-    for step, item in enumerate(session.administered_items):
-      if item >= n_items:
-        msg = (
-          f"sessions[{position}].administered_items[{step}] is {item}; the item bank has {n_items} items, 0 to "
-          f"{n_items - 1}"
-        )
-        raise ValueError(msg)
-
-
 def _proposal_counts(
   proposal_counts: npt.ArrayLike, exposure_counts: IntArray, n_sessions: int, names: Sequence[str]
 ) -> IntArray:
@@ -806,15 +769,18 @@ def _proposal_counts(
   return _read_only(numpy.array(counts, dtype=int))
 
 
-def _result_true_thetas(true_thetas: npt.ArrayLike, n_sessions: int) -> FloatArray:
-  """Return a result's true abilities as a read-only float array, checking that there is one finite number per session.
+def _finite_true_thetas(true_thetas: npt.ArrayLike, n_sessions: int, rule: str) -> FloatArray:
+  """Return true abilities as a read-only float array, checking that there is one finite number per session.
 
   Parameters
   ----------
   true_thetas : array-like
-      The true abilities passed to :class:`SimulationResult`.
+      The true abilities passed to :class:`SimulationResult`, or those passed to :func:`simulate`
+      once :func:`_true_thetas` has checked their type and shape.
   n_sessions : int
       The number of sessions.
+  rule : str
+      What a true ability must be, for the message about one that is not finite.
 
   Returns
   -------
@@ -833,10 +799,7 @@ def _result_true_thetas(true_thetas: npt.ArrayLike, n_sessions: int) -> FloatArr
   # The true abilities are known for every session or for none (ADR-0016): NaN does not mark an unknown one.
   if not numpy.isfinite(thetas).all():
     position = int(numpy.flatnonzero(~numpy.isfinite(thetas))[0])
-    msg = (
-      f"true_thetas[{position}] is {thetas[position].item()!r}; true abilities must be finite, and true_thetas None "
-      "when they are unknown"
-    )
+    msg = f"true_thetas[{position}] is {thetas[position].item()!r}; {rule}"
     raise ValueError(msg)
   return _read_only(thetas)
 
@@ -905,9 +868,9 @@ class SimulationResult:
   Raises
   ------
   TypeError
-      If ``item_bank`` is not an :class:`irtlib.ItemBank`, ``duration`` is not a number, a session
-      is not a :class:`~catsim.Session`, the proposal counts are not integers, or ``parts`` is not
-      an integer.
+      If ``item_bank`` is not an :class:`irtlib.ItemBank`, ``duration`` is not a real number, a
+      session is not a :class:`~catsim.Session`, the proposal counts are not integers, or ``parts``
+      is not an integer.
   ValueError
       If ``duration`` is negative or not finite, there is no session, a session has not ended or
       administered an index the bank does not have, ``true_thetas`` does not hold one finite number
@@ -961,26 +924,25 @@ class SimulationResult:
     if not isinstance(self.item_bank, ItemBank):
       msg = f"item_bank is a {type(self.item_bank).__name__}; it must be an ItemBank"
       raise TypeError(msg)
-    # A bool is an int, and True passed as a duration is a flag passed by mistake.
-    if isinstance(self.duration, (bool, numpy.bool_)) or not isinstance(self.duration, (int, float, numpy.number)):
-      msg = f"duration is {self.duration!r}; it must be a number of seconds"
-      raise TypeError(msg)
+    _check_real("duration", self.duration, "it must be a number of seconds")
     if not (math.isfinite(self.duration) and self.duration >= 0):
       msg = f"duration is {self.duration!r}; a run's wall-clock time is a finite, non-negative number of seconds"
       raise ValueError(msg)
     sessions = _finished_sessions(self.sessions)
     n_items = self.item_bank.n_items
-    _check_items(sessions, n_items)
+    for position, session in enumerate(sessions):
+      _check_in_bank(f"sessions[{position}].administered_items", session.administered_items, n_items)
     exposure_counts = _read_only(_counts(sessions, n_items))
     object.__setattr__(self, "sessions", sessions)
     object.__setattr__(self, "exposure_counts", exposure_counts)
     proposal_counts = _proposal_counts(self.proposal_counts, exposure_counts, len(sessions), self.item_bank.names)
     object.__setattr__(self, "proposal_counts", proposal_counts)
     if self.true_thetas is not None:
-      object.__setattr__(self, "true_thetas", _result_true_thetas(self.true_thetas, len(sessions)))
-    if isinstance(self.parts, (bool, numpy.bool_)) or not isinstance(self.parts, (int, numpy.integer)):
-      msg = f"parts is {self.parts!r}; it must be an integer"
-      raise TypeError(msg)
+      true_thetas = _finite_true_thetas(
+        self.true_thetas, len(sessions), "true abilities must be finite, and true_thetas None when they are unknown"
+      )
+      object.__setattr__(self, "true_thetas", true_thetas)
+    _integer("parts", self.parts)
     if self.parts < 1:
       msg = f"parts is {self.parts}; a run has at least one part"
       raise ValueError(msg)
@@ -1434,9 +1396,7 @@ class SimulationResult:
     """
     if decile is None:
       return numpy.arange(len(self.sessions))
-    if isinstance(decile, (bool, numpy.bool_)) or not isinstance(decile, (int, numpy.integer)):
-      msg = f"decile is {decile!r}; it must be None or an integer from 0 to 9"
-      raise TypeError(msg)
+    _integer("decile", decile, "it must be None or an integer from 0 to 9")
     if not 0 <= decile < _N_DECILES:
       msg = f"decile is {decile}; the deciles are 0, of the lowest true abilities, to 9"
       raise ValueError(msg)

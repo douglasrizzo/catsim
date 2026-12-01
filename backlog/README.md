@@ -38,7 +38,7 @@ gives the better design (`AGENTS.md`).
 
 <!-- backlog-index:start -->
 
-41 cards: 23 ready, 5 needs-research, 7 needs-decision, 2 blocked, 4 parked.
+40 cards: 23 ready, 5 needs-research, 6 needs-decision, 2 blocked, 4 parked.
 
 ## Waiting for the maintainer
 
@@ -48,7 +48,6 @@ gives the better design (`AGENTS.md`).
 | [Build a live-testing package on catsim's public API](discovery/live-package.md) | discovery | 2 |
 | [Save and load simulation results, and the cost of unpickling them](analysis/saving-results.md) | analysis | 3 |
 | [One annotation for responses across the package?](maintenance/responses-annotation.md) | maintenance | 3 |
-| [Simplify SimulationResult's constructor checks and other small duplication?](maintenance/result-constructor-checks.md) | maintenance | 3 |
 | [When to delete the rescoping's reference baseline?](maintenance/reference-baseline-removal.md) | maintenance | 3 |
 | [A stability and versioning policy?](maintenance/stability-policy.md) | maintenance | 4 |
 
@@ -89,7 +88,6 @@ gives the better design (`AGENTS.md`).
 | [Editorial review of every document against the charter, and drift checks](maintenance/editorial-review.md) | maintenance | maintenance | ready | M |  | documentation charter |
 | [One annotation for responses across the package?](maintenance/responses-annotation.md) | maintenance | decision | needs-decision | S |  | ADR audit (#225) |
 | [Release the next version](maintenance/release-checklist.md) | maintenance | maintenance | blocked | M |  | rescoping plan |
-| [Simplify SimulationResult's constructor checks and other small duplication?](maintenance/result-constructor-checks.md) | maintenance | decision | needs-decision | S |  | ADR audit (#225) |
 | [Tighter and wider catR parity tests](maintenance/parity-extensions.md) | maintenance | maintenance | ready | M |  | catR parity whole tests (#223); technique pages (#226) |
 | [When to delete the rescoping's reference baseline?](maintenance/reference-baseline-removal.md) | maintenance | decision | needs-decision | XS |  | reference baseline (#218) |
 | [Check a-stratified selection's test size against the stopper](selection/astrat-test-length.md) | selection | feature | ready | S |  | Chang & Ying (1999) walkthrough |

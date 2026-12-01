@@ -673,6 +673,12 @@ def test_progress_is_told_after_each_session_how_many_have_finished(
       {"true_thetas": [0.0], "parts": True}, TypeError, "parts is True; it must be a positive integer", id="parts-flag"
     ),
     pytest.param(
+      {"true_thetas": [0.0], "parts": np.True_},
+      TypeError,
+      "parts is np.True_; it must be a positive integer",
+      id="parts-numpy-flag",
+    ),
+    pytest.param(
       {"true_thetas": [0.0], "workers": -2}, ValueError, "workers is -2; it must be a positive integer", id="no-workers"
     ),
     pytest.param(
@@ -709,8 +715,8 @@ def test_a_bad_input_fails_before_any_session_runs(
   Fails if simulate reads a bad input silently: a single number as a count or as one ability, a NaN ability whose
   answers would all be wrong, booleans as abilities 0 and 1, a response of 0.5 or 2 as correct, a missing column that
   shifts every item, None as a missing answer, true abilities paired with the wrong rows, a float or boolean seed, a
-  count of parts or workers that is not a positive integer, more parts than examinees (an empty part), or the old
-  ``progress=True`` flag.
+  count of parts or workers that is not a positive integer (a NumPy bool, as a comparison of arrays gives, included),
+  more parts than examinees (an empty part), or the old ``progress=True`` flag.
   """
   with pytest.raises(error, match=message):
     simulate(random_engine, **arguments)  # ty: ignore[invalid-argument-type]
@@ -913,7 +919,7 @@ class TestResultValue:
       pytest.param(
         {"item_bank": ItemBank.generate(3, rng=0), "proposal_counts": [0, 1, 1]},
         ValueError,
-        r"sessions\[0\].administered_items\[0\] is 3; the item bank has 3 items, 0 to 2",
+        r"sessions\[0\].administered_items\[0\] is 3; item indices must be between 0 and 2",
         id="item-outside-the-bank",
       ),
       pytest.param(
