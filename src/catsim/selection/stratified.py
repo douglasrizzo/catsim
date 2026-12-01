@@ -56,8 +56,7 @@ class StratifiedSelector(BaseSelector):
       msg = f"n_strata must be between 1 and test_size ({test_size}), got {n_strata}"
       raise ValueError(msg)
     self._n_strata = n_strata
-    self._strata: list[IntArray] | None = None
-    self._strata_item_bank: ItemBank | None = None
+    self._strata_cache: tuple[ItemBank, list[IntArray]] | None = None
 
   @property
   def test_size(self) -> int:
@@ -97,10 +96,13 @@ class StratifiedSelector(BaseSelector):
     list[numpy.ndarray]
         One array of item indices per stratum.
     """
-    if self._strata is None or self._strata_item_bank is not item_bank:
-      self._strata = self._build_strata(item_bank)
-      self._strata_item_bank = item_bank
-    return self._strata
+    # the bank and its strata are one value, assigned at once, so a selector shared by threads on two banks never
+    # pairs one bank's strata with the other bank
+    cache = self._strata_cache
+    if cache is None or cache[0] is not item_bank:
+      cache = (item_bank, self._build_strata(item_bank))
+      self._strata_cache = cache
+    return cache[1]
 
   def _build_strata(self, item_bank: ItemBank) -> list[IntArray]:
     key = self._stratification_key(item_bank)
