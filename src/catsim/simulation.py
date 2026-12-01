@@ -863,9 +863,8 @@ class SimulationResult:
   covers the whole run. The Monte Carlo errors treat the sessions as independent: with exposure
   feedback (an ``r_max`` cap or an exposure control that reads the rates), each session depends on
   the sessions before it, so the errors are approximations, and replications of the run give the
-  exact spread. A decile with no session
-  gives NaN. Bias, MSE and RMSE, and every metric by decile, need the true abilities, and raise
-  without them.
+  exact spread. A decile with no session gives NaN. Bias, MSE and RMSE, and every metric by decile,
+  need the true abilities, and raise without them.
 
   **Deciles.** Decile :math:`k`, from 0 to 9, holds the sessions whose true ability :math:`\theta`
   has :math:`q_k \leq \theta < q_{k+1}`, where :math:`q_0, \ldots, q_{10}` are the quantiles of the
