@@ -42,6 +42,9 @@ A computation never looks for a cache in the object that called it.
   results as the runner.
 - Every cache is either immutable once built, so sharing it between threads and processes is safe,
   or travels with the call that uses it.
+- A cache keyed by the bank holds the bank and the data derived from it as one value, replaced whole,
+  so a strategy that threads share across banks never pairs one bank's data with another bank. Two
+  threads may build the same data twice, which costs only time.
 - A history cache adds an optional field to an input type and to a result type, so it is introduced
   with an ADR of its own that names the computation and the saving.
 - Rounding can differ between a cached and a recomputed value, so exact ties between items

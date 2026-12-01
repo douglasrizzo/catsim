@@ -38,7 +38,7 @@ gives the better design (`AGENTS.md`).
 
 <!-- backlog-index:start -->
 
-43 cards: 24 ready, 5 needs-research, 8 needs-decision, 2 blocked, 4 parked.
+42 cards: 23 ready, 5 needs-research, 8 needs-decision, 2 blocked, 4 parked.
 
 ## Waiting for the maintainer
 
@@ -89,7 +89,6 @@ gives the better design (`AGENTS.md`).
 | [Starting rules (catR `randomCAT`'s `start` list)](initialization/starting-rules.md) | initialization | technique | needs-research | M |  | catR comparison |
 | [Editorial review of every document against the charter, and drift checks](maintenance/editorial-review.md) | maintenance | maintenance | ready | M |  | documentation charter |
 | [Give the worker tests a timeout, so a hang fails fast?](maintenance/worker-test-timeout.md) | maintenance | decision | needs-decision | XS |  | parallel parts (#222) |
-| [Make the stratified selectors' strata cache one attribute](maintenance/strata-cache-thread-race.md) | maintenance | fix | ready | XS |  | ADR audit (#225) |
 | [One annotation for responses across the package?](maintenance/responses-annotation.md) | maintenance | decision | needs-decision | S |  | ADR audit (#225) |
 | [Release the next version](maintenance/release-checklist.md) | maintenance | maintenance | blocked | M |  | rescoping plan |
 | [Simplify SimulationResult's constructor checks and other small duplication?](maintenance/result-constructor-checks.md) | maintenance | decision | needs-decision | S |  | ADR audit (#225) |

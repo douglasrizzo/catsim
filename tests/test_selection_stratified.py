@@ -14,6 +14,7 @@ from catsim.estimation import MLEstimator
 from catsim.initialization import FixedPointInitializer
 from catsim.selection import AStratBBlockSelector, AStratSelector, MaxInfoBBlockSelector, MaxInfoStratSelector
 from catsim.stopping import MaxLengthStopper
+from tests.banks import two_pl_bank
 from tests.contexts import make_context
 
 STRATIFIED_SELECTORS = [AStratSelector, AStratBBlockSelector, MaxInfoStratSelector, MaxInfoBBlockSelector]
@@ -109,6 +110,23 @@ class TestStratifiedSelectors:
       block = by_location[start : start + n_strata]
       by_key = block[np.argsort(key[block], kind="stable")]
       assert stratum_of[by_key].tolist() == list(range(len(block)))
+
+  def test_one_selector_gives_each_bank_its_own_strata(self) -> None:
+    """A selector used on a second bank returns that bank's strata, not those it built for the first bank.
+
+    Each bank's items sorted by increasing a and split in two give the strata: bank A's a = [1.5, 0.5, 2.0, 1.0]
+    give [1, 3] and [0, 2], bank B's a = [0.8, 2.5, 1.2, 0.3, 1.9] give [3, 0, 2] and [4, 1]. A strata cache that
+    ignored which bank it was built from would give bank A bank B's strata.
+    """
+    bank_a = two_pl_bank([1.5, 0.5, 2.0, 1.0], [0.0] * 4)
+    bank_b = two_pl_bank([0.8, 2.5, 1.2, 0.3, 1.9], [0.0] * 5)
+    selector = AStratSelector(4, n_strata=2)
+
+    strata_b = selector.strata(bank_b)
+    strata_a = selector.strata(bank_a)
+
+    assert [stratum.tolist() for stratum in strata_b] == [[3, 0, 2], [4, 1]]
+    assert [stratum.tolist() for stratum in strata_a] == [[1, 3], [0, 2]]
 
   @pytest.mark.parametrize(("test_size", "n_strata", "stage_sizes"), [(30, 5, [6, 6, 6, 6, 6]), (10, 4, [3, 3, 2, 2])])
   def test_each_stage_administers_consecutive_items_from_its_stratum(
