@@ -72,14 +72,15 @@ def simulate(  # noqa: PLR0913 - the engine, two ways to give examinees, the see
   random numbers.
 
   The examinees are split, in order, into ``parts`` contiguous parts of near-equal size, and each
-  part runs its sessions one after another (ADR-0015). Each session's selections are capped
-  against the items' exposure rates: each item's administrations over the sessions before it in its
-  part (ADR-0012), so the first session of a part sees no rates. This exposure feedback is the only
-  way one session depends on another, so under it the order of the examinees changes the result.
-  The parts are part of the run's configuration too: with an ``r_max`` cap, a session sees only the
-  exposure of its own part, so ``parts`` changes the result, and ``parts=1``, the default, is the
-  sequential run. Without a cap, an examinee's session depends on neither the other examinees nor
-  ``parts``.
+  part runs its sessions one after another (ADR-0015). Each session is given the items' exposure
+  rates: each item's administrations over the sessions before it in its part (ADR-0012), so the
+  first session of a part sees no rates. Under a selector's ``r_max`` cap or an exposure control
+  that reads the rates, a session depends on the sessions before it; this exposure feedback is the
+  only way one session depends on another, and under it the order of the examinees is part of the
+  run's design. The parts are part of the run's configuration too: under exposure feedback, a
+  session sees only the exposure of its own part, so ``parts`` changes the result, and ``parts=1``,
+  the default, is the sequential run. Without it, an examinee's session depends on neither the other
+  examinees nor ``parts``.
 
   The parts run on up to ``workers`` processes, which never change the result: it depends only on
   the engine, the examinees, the seed and ``parts``. With more than one part and more than one
@@ -171,7 +172,7 @@ def simulate(  # noqa: PLR0913 - the engine, two ways to give examinees, the see
   >>> len(result.sessions), result.examinees()["test_length"].tolist() == [10] * 100
   (100, True)
 
-  Without an exposure cap, the run's four parts give the sequential run's sessions, and two
+  Without exposure feedback, the run's four parts give the sequential run's sessions, and two
   workers give the same sessions as one:
 
   >>> in_parts = simulate(engine, true_thetas=thetas, rng=0, parts=4, workers=2)
@@ -860,8 +861,9 @@ class SimulationResult:
   the value and its Monte Carlo standard error, computed by :mod:`catsim.metrics` over the run's
   sessions, or with ``decile=k`` over the sessions of decile ``k`` only; :meth:`proposal_rates`
   covers the whole run. The Monte Carlo errors treat the sessions as independent: with exposure
-  feedback (an ``r_max`` cap), each session depends on the sessions before it, so the errors are
-  approximations, and replications of the run give the exact spread. A decile with no session
+  feedback (an ``r_max`` cap or an exposure control that reads the rates), each session depends on
+  the sessions before it, so the errors are approximations, and replications of the run give the
+  exact spread. A decile with no session
   gives NaN. Bias, MSE and RMSE, and every metric by decile, need the true abilities, and raise
   without them.
 

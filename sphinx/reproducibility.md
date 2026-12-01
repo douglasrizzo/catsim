@@ -120,7 +120,7 @@ Monte Carlo error of the first replication's RMSE 0.108
 The whole study repeats from its seeds. Give every configuration you compare the same seeds, so that
 the comparison uses common random numbers. Each run's metrics come with Monte Carlo errors, which
 estimate this spread from the run alone: 0.108 for the first replication, against 0.116 over the
-ten. Under an exposure cap the errors are approximations, and replications give the exact spread.
+ten. Under exposure feedback the errors are approximations, and replications give the exact spread.
 
 ## Parts and Workers
 
@@ -130,8 +130,8 @@ examinees, the seed and `parts`, never on `workers`, on which process runs which
 timing, so a run repeats on any machine from its seed and its number of parts. `parts=1`, the
 default, is the sequential run.
 
-Each part runs its tests in order, and counts exposure for its own examinees. Without an exposure
-cap, the parts change nothing, since every examinee draws from its own streams. With a cap, an
+Each part runs its tests in order, and counts exposure for its own examinees. Without exposure
+feedback, the parts change nothing, since every examinee draws from its own streams. Under it, an
 examinee sees the exposure of the earlier examinees of its part only, so the result differs from
 the sequential one; the cap still holds over the whole run. Record `parts`, which the result keeps
 as `result.parts`, with the seed.

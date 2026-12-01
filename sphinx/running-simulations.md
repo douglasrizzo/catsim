@@ -64,7 +64,7 @@ otherwise give them every item in the bank.
 ```
 
 {py:func}`~catsim.simulate` gives one test to each true ability, in the order of `true_thetas`, which
-matters under an exposure cap ({ref}`examinee-order`). It never draws the abilities itself: draw
+is part of the design under exposure feedback ({ref}`examinee-order`). It never draws the abilities itself: draw
 them with a generator of your own, as above, so that the same population can be passed to every
 engine you compare. Each examinee answers an item correctly with the probability that the item's
 characteristic curve gives at their true ability, $P_i(\theta)$ ({py:func}`irtlib.irt.icc`), and on
@@ -102,8 +102,8 @@ overlap rate: None
 
 Each metric is a {py:class}`~catsim.metrics.Metric`, the value and its *Monte Carlo standard error*:
 how much the value would vary over reruns with other seeds. A difference between two designs that is
-small next to their errors cannot be told from noise. Under an exposure cap the errors are
-approximations, and replications give the exact spread. {py:mod}`catsim.metrics` gives the
+small next to their errors cannot be told from noise. Under exposure feedback
+({ref}`examinee-order`) the errors are approximations, and replications give the exact spread. {py:mod}`catsim.metrics` gives the
 formulas.
 
 | Method | What it measures |
@@ -244,10 +244,10 @@ difference. The selection page compares the
 
 ## Choose the Order of the Examinees
 
-A cap counts the exposure of the examinees tested before the current one, so it applies from the
-second examinee on, and the order of `true_thetas` is part of the design: it is the order in which
-the examinees arrive. The same holds for an engine's exposure control that reads the exposure rates.
-In a sorted population, the run tests all the lowest abilities first. The rates they see count only
+A selector's exposure cap, such as `MaxInfoSelector(r_max=0.2)`, and an exposure control that reads
+the exposure rates see the exposure of the examinees tested before the current one, so they act from
+the second examinee on. Under this *exposure feedback*, the order of `true_thetas` is part of the
+design: it is the order in which the examinees arrive. In a sorted population, the run tests all the lowest abilities first. The rates they see count only
 examinees like them, so the cap passes over the items that suit them sooner than it would in a mixed
 population, and the results at each ability depend on its place in the order. A shuffled order
 models examinees who arrive at random. A design that gives many examinees each of a few abilities
@@ -266,8 +266,8 @@ when the true abilities are known.
 ## Run on Several Processes
 
 `simulate(..., parts=4, workers=4)` splits the examinees, in order, into four parts and runs them on
-four processes. The result never depends on `workers`. Without an exposure cap it does not depend on
-`parts` either, while with a cap each part counts exposure for its own examinees, so `parts` changes
+four processes. The result never depends on `workers`. Without exposure feedback it does not depend on
+`parts` either, while under it each part counts exposure for its own examinees, so `parts` changes
 the result. The parts are contiguous, so with a sorted population each part holds a narrow band of
 abilities; in a shuffled order each part is a sample of the whole population. A script that uses
 workers needs an `if __name__ == "__main__":` guard, and custom strategies must be defined in a
