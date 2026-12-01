@@ -209,6 +209,7 @@ dev = [
     "pylint>=4.0.5",
     "pytest>=8.4.2",
     "pytest-cov>=7.0.0",
+    "pytest-timeout>=2.4.0",  # the worker tests' timeout; 2.4.0 first skips it under sys.monitoring debuggers (3.12+)
     "ruff>=0.15.9",
     "ty>=0.0.28",
 ]
@@ -263,6 +264,7 @@ ignore_names = [
   "WEIGHTED_INFO",  # ClusterMethod member, chosen by its value "weighted_info"
   "writeable",  # numpy's ndarray.flags.writeable, set to make arrays read-only
   "pytest_plugins",  # read by pytest
+  "pytestmark",  # read by pytest
   "close_matplotlib_figures",  # autouse fixture
   "reducer_override",  # called by pickle
 ]

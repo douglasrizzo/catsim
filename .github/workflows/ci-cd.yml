@@ -223,9 +223,9 @@ jobs:
           # Without the source tree, the only catsim the tests can import is the installed wheel.
           rm -rf src
           uv venv --python 3.12 "$RUNNER_TEMP/wheel-venv"
-          # The plot extra: the tests import matplotlib.
+          # The plot extra: the tests import matplotlib. pytest-timeout: the worker tests' timeout marker.
           wheel=(dist/*.whl)
-          uv pip install --python "$RUNNER_TEMP/wheel-venv" "${wheel[0]}[plot]" pytest hypothesis
+          uv pip install --python "$RUNNER_TEMP/wheel-venv" "${wheel[0]}[plot]" pytest hypothesis pytest-timeout
 
       - name: Run tests against the installed wheel
         run: |
