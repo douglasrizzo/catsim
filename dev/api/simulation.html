@@ -478,13 +478,15 @@ draw. A generated examinee therefore gives the same answer to an item whatever t
 whenever the item comes, so two engines run on the same seed and examinees are compared on common
 random numbers.</p>
 <p>The examinees are split, in order, into <code class="docutils literal notranslate"><span class="pre">parts</span></code> contiguous parts of near-equal size, and each
-part runs its sessions one after another (ADR-0015). Each session’s selections are capped
-against the items’ exposure rates: each item’s administrations over the sessions before it in its
-part (ADR-0012), so the first session of a part sees no rates. This exposure feedback is the only
-way one session depends on another, and the parts are part of the run’s configuration: with an
-<code class="docutils literal notranslate"><span class="pre">r_max</span></code> cap, a session sees only the exposure of its own part, so <code class="docutils literal notranslate"><span class="pre">parts</span></code> changes the result,
-and <code class="docutils literal notranslate"><span class="pre">parts=1</span></code>, the default, is the sequential run. Without a cap, an examinee’s session depends
-on neither the other examinees nor <code class="docutils literal notranslate"><span class="pre">parts</span></code>.</p>
+part runs its sessions one after another (ADR-0015). Each session is given the items’ exposure
+rates: each item’s administrations over the sessions before it in its part (ADR-0012), so the
+first session of a part sees no rates. Under a selector’s <code class="docutils literal notranslate"><span class="pre">r_max</span></code> cap or an exposure control
+that reads the rates, a session depends on the sessions before it; this exposure feedback is the
+only way one session depends on another, and under it the order of the examinees is part of the
+run’s design. The parts are part of the run’s configuration too: under exposure feedback, a
+session sees only the exposure of its own part, so <code class="docutils literal notranslate"><span class="pre">parts</span></code> changes the result, and <code class="docutils literal notranslate"><span class="pre">parts=1</span></code>,
+the default, is the sequential run. Without it, an examinee’s session depends on neither the other
+examinees nor <code class="docutils literal notranslate"><span class="pre">parts</span></code>.</p>
 <p>The parts run on up to <code class="docutils literal notranslate"><span class="pre">workers</span></code> processes, which never change the result: it depends only on
 the engine, the examinees, the seed and <code class="docutils literal notranslate"><span class="pre">parts</span></code>. With more than one part and more than one
 worker, the parts run on processes of Python’s standard library, spawned on every platform. Each
@@ -577,7 +579,7 @@ pickled.</p>
 <span class="go">(100, True)</span>
 </pre></div>
 </div>
-<p>Without an exposure cap, the run’s four parts give the sequential run’s sessions, and two
+<p>Without exposure feedback, the run’s four parts give the sequential run’s sessions, and two
 workers give the same sessions as one:</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">in_parts</span> <span class="o">=</span> <span class="n">simulate</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">true_thetas</span><span class="o">=</span><span class="n">thetas</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">parts</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">in_parts</span><span class="o">.</span><span class="n">parts</span><span class="p">,</span> <span class="n">in_parts</span><span class="o">.</span><span class="n">sessions</span> <span class="o">==</span> <span class="n">result</span><span class="o">.</span><span class="n">sessions</span>
@@ -620,10 +622,10 @@ writes row by row. Items appear by index and by name (ADR-0004).</p>
 the value and its Monte Carlo standard error, computed by <a class="reference internal" href="metrics.html#module-catsim.metrics" title="catsim.metrics"><code class="xref py py-mod docutils literal notranslate"><span class="pre">catsim.metrics</span></code></a> over the run’s
 sessions, or with <code class="docutils literal notranslate"><span class="pre">decile=k</span></code> over the sessions of decile <code class="docutils literal notranslate"><span class="pre">k</span></code> only; <a class="reference internal" href="#catsim.SimulationResult.proposal_rates" title="catsim.SimulationResult.proposal_rates"><code class="xref py py-meth docutils literal notranslate"><span class="pre">proposal_rates()</span></code></a>
 covers the whole run. The Monte Carlo errors treat the sessions as independent: with exposure
-feedback (an <code class="docutils literal notranslate"><span class="pre">r_max</span></code> cap), each session depends on the sessions before it, so the errors are
-approximations, and replications of the run give the exact spread. A decile with no session
-gives NaN. Bias, MSE and RMSE, and every metric by decile, need the true abilities, and raise
-without them.</p>
+feedback (an <code class="docutils literal notranslate"><span class="pre">r_max</span></code> cap or an exposure control that reads the rates), each session depends on
+the sessions before it, so the errors are approximations, and replications of the run give the
+exact spread. A decile with no session gives NaN. Bias, MSE and RMSE, and every metric by decile,
+need the true abilities, and raise without them.</p>
 <p><strong>Deciles.</strong> Decile <span class="math notranslate nohighlight">\(k\)</span>, from 0 to 9, holds the sessions whose true ability <span class="math notranslate nohighlight">\(\theta\)</span>
 has <span class="math notranslate nohighlight">\(q_k \leq \theta &lt; q_{k+1}\)</span>, where <span class="math notranslate nohighlight">\(q_0, \ldots, q_{10}\)</span> are the quantiles of the
 run’s true abilities at <span class="math notranslate nohighlight">\(0, 0.1, \ldots, 1\)</span>, interpolated linearly (NumPy’s default, R’s
@@ -663,9 +665,9 @@ of its own (ADR-0015). Default is 1, a sequential run.</p>
 </dd>
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">
-<dt>TypeError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">item_bank</span></code> is not an <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/api/bank.html#irtlib.ItemBank" title="(in irtlib v0.1.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">irtlib.ItemBank</span></code></a>, <code class="docutils literal notranslate"><span class="pre">duration</span></code> is not a number, a session
-is not a <a class="reference internal" href="session.html#catsim.Session" title="catsim.Session"><code class="xref py py-class docutils literal notranslate"><span class="pre">Session</span></code></a>, the proposal counts are not integers, or <code class="docutils literal notranslate"><span class="pre">parts</span></code> is not
-an integer.</p>
+<dt>TypeError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">item_bank</span></code> is not an <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/api/bank.html#irtlib.ItemBank" title="(in irtlib v0.1.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">irtlib.ItemBank</span></code></a>, <code class="docutils literal notranslate"><span class="pre">duration</span></code> is not a real number, a
+session is not a <a class="reference internal" href="session.html#catsim.Session" title="catsim.Session"><code class="xref py py-class docutils literal notranslate"><span class="pre">Session</span></code></a>, the proposal counts are not integers, or <code class="docutils literal notranslate"><span class="pre">parts</span></code>
+is not an integer.</p>
 </dd>
 <dt>ValueError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">duration</span></code> is negative or not finite, there is no session, a session has not ended or
 administered an index the bank does not have, <code class="docutils literal notranslate"><span class="pre">true_thetas</span></code> does not hold one finite number
@@ -714,7 +716,9 @@ number of sessions, or <code class="docutils literal notranslate"><span class="p
 <dd><p>Return the table of the run’s metrics at each distinct true ability: one row per ability, from the lowest.</p>
 <p>It suits designs that give many examinees each of a few true abilities, such as 100 at each of
 13 abilities from -3 to 3, which <a class="reference internal" href="#catsim.SimulationResult.deciles" title="catsim.SimulationResult.deciles"><code class="xref py py-meth docutils literal notranslate"><span class="pre">deciles()</span></code></a> would group unevenly: 13 abilities do not fit
-in 10 deciles. Equal abilities are those that compare equal.</p>
+in 10 deciles. Equal abilities are those that compare equal. With exposure feedback, such as an
+<code class="docutils literal notranslate"><span class="pre">r_max</span></code> cap, give such a design in a shuffled order (<a class="reference internal" href="../running-simulations.html#examinee-order"><span class="std std-ref">Choose the Order of the Examinees</span></a>); the table groups
+the sessions by ability whatever their order.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">

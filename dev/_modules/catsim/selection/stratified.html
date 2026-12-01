@@ -833,8 +833,7 @@ window.runMermaid = runMermaid;</script>
       <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"n_strata must be between 1 and test_size (</span><span class="si">{</span><span class="n">test_size</span><span class="si">}</span><span class="s2">), got </span><span class="si">{</span><span class="n">n_strata</span><span class="si">}</span><span class="s2">"</span>
       <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">_n_strata</span> <span class="o">=</span> <span class="n">n_strata</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_strata</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">IntArray</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_strata_item_bank</span><span class="p">:</span> <span class="n">ItemBank</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_strata_cache</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">ItemBank</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">IntArray</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 
   <span class="nd">@property</span>
   <span class="k">def</span><span class="w"> </span><span class="nf">test_size</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
@@ -876,10 +875,13 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    list[numpy.ndarray]</span>
 <span class="sd">        One array of item indices per stratum.</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_strata</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_strata_item_bank</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">item_bank</span><span class="p">:</span>
-      <span class="bp">self</span><span class="o">.</span><span class="n">_strata</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_strata</span><span class="p">(</span><span class="n">item_bank</span><span class="p">)</span>
-      <span class="bp">self</span><span class="o">.</span><span class="n">_strata_item_bank</span> <span class="o">=</span> <span class="n">item_bank</span>
-    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_strata</span></div>
+    <span class="c1"># the bank and its strata are one value, assigned at once, so a selector shared by threads on two banks never</span>
+    <span class="c1"># pairs one bank's strata with the other bank</span>
+    <span class="n">cache</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_strata_cache</span>
+    <span class="k">if</span> <span class="n">cache</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">cache</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">item_bank</span><span class="p">:</span>
+      <span class="n">cache</span> <span class="o">=</span> <span class="p">(</span><span class="n">item_bank</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_strata</span><span class="p">(</span><span class="n">item_bank</span><span class="p">))</span>
+      <span class="bp">self</span><span class="o">.</span><span class="n">_strata_cache</span> <span class="o">=</span> <span class="n">cache</span>
+    <span class="k">return</span> <span class="n">cache</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span></div>
 
 
   <span class="k">def</span><span class="w"> </span><span class="nf">_build_strata</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">item_bank</span><span class="p">:</span> <span class="n">ItemBank</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">IntArray</span><span class="p">]:</span>

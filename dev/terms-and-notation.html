@@ -557,7 +557,7 @@ result, and the <code class="docutils literal notranslate"><span class="pre">exp
 limit it with a cap, <code class="docutils literal notranslate"><span class="pre">r_max</span></code>. <code class="docutils literal notranslate"><span class="pre">simulate</span></code> gives the rule for the rates each session sees.</p>
 </dd>
 <dt>exposure feedback</dt><dd><p>The dependence of a session on the sessions before it through the exposure rates it sees, under a
-selector’s <code class="docutils literal notranslate"><span class="pre">r_max</span></code> cap.</p>
+selector’s <code class="docutils literal notranslate"><span class="pre">r_max</span></code> cap or an exposure control that reads the rates.</p>
 </dd>
 <dt>proposal rate</dt><dd><p>The share of examinees for whom the selector proposed item <span class="math notranslate nohighlight">\(i\)</span>: the item was given or the
 exposure control declined it. In the API: <code class="docutils literal notranslate"><span class="pre">proposal_rates()</span></code> of a simulation result. Without an

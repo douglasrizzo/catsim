@@ -790,7 +790,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ItemBank</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">metrics</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.checks</span><span class="w"> </span><span class="kn">import</span> <span class="n">_named</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.checks</span><span class="w"> </span><span class="kn">import</span> <span class="n">_check_in_bank</span><span class="p">,</span> <span class="n">_check_real</span><span class="p">,</span> <span class="n">_integer</span><span class="p">,</span> <span class="n">_named</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.engine</span><span class="w"> </span><span class="kn">import</span> <span class="n">CatEngine</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">Metric</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.session</span><span class="w"> </span><span class="kn">import</span> <span class="n">Session</span>
@@ -849,13 +849,15 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">  random numbers.</span>
 
 <span class="sd">  The examinees are split, in order, into ``parts`` contiguous parts of near-equal size, and each</span>
-<span class="sd">  part runs its sessions one after another (ADR-0015). Each session's selections are capped</span>
-<span class="sd">  against the items' exposure rates: each item's administrations over the sessions before it in its</span>
-<span class="sd">  part (ADR-0012), so the first session of a part sees no rates. This exposure feedback is the only</span>
-<span class="sd">  way one session depends on another, and the parts are part of the run's configuration: with an</span>
-<span class="sd">  ``r_max`` cap, a session sees only the exposure of its own part, so ``parts`` changes the result,</span>
-<span class="sd">  and ``parts=1``, the default, is the sequential run. Without a cap, an examinee's session depends</span>
-<span class="sd">  on neither the other examinees nor ``parts``.</span>
+<span class="sd">  part runs its sessions one after another (ADR-0015). Each session is given the items' exposure</span>
+<span class="sd">  rates: each item's administrations over the sessions before it in its part (ADR-0012), so the</span>
+<span class="sd">  first session of a part sees no rates. Under a selector's ``r_max`` cap or an exposure control</span>
+<span class="sd">  that reads the rates, a session depends on the sessions before it; this exposure feedback is the</span>
+<span class="sd">  only way one session depends on another, and under it the order of the examinees is part of the</span>
+<span class="sd">  run's design. The parts are part of the run's configuration too: under exposure feedback, a</span>
+<span class="sd">  session sees only the exposure of its own part, so ``parts`` changes the result, and ``parts=1``,</span>
+<span class="sd">  the default, is the sequential run. Without it, an examinee's session depends on neither the other</span>
+<span class="sd">  examinees nor ``parts``.</span>
 
 <span class="sd">  The parts run on up to ``workers`` processes, which never change the result: it depends only on</span>
 <span class="sd">  the engine, the examinees, the seed and ``parts``. With more than one part and more than one</span>
@@ -947,7 +949,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">  &gt;&gt;&gt; len(result.sessions), result.examinees()["test_length"].tolist() == [10] * 100</span>
 <span class="sd">  (100, True)</span>
 
-<span class="sd">  Without an exposure cap, the run's four parts give the sequential run's sessions, and two</span>
+<span class="sd">  Without exposure feedback, the run's four parts give the sequential run's sessions, and two</span>
 <span class="sd">  workers give the same sessions as one:</span>
 
 <span class="sd">  &gt;&gt;&gt; in_parts = simulate(engine, true_thetas=thetas, rng=0, parts=4, workers=2)</span>
@@ -1030,14 +1032,11 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">  ValueError</span>
 <span class="sd">      If the value is less than 1.</span>
 <span class="sd">  """</span>
-  <span class="c1"># A bool is an int, but parts=True is a flag passed by mistake.</span>
-  <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">bool_</span><span class="p">))</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">integer</span><span class="p">)):</span>
-    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> is </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">; it must be a positive integer"</span>
-    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-  <span class="k">if</span> <span class="n">value</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
-    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> is </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">; it must be a positive integer"</span>
+  <span class="n">checked</span> <span class="o">=</span> <span class="n">_integer</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="s2">"it must be a positive integer"</span><span class="p">)</span>
+  <span class="k">if</span> <span class="n">checked</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> is </span><span class="si">{</span><span class="n">checked</span><span class="si">}</span><span class="s2">; it must be a positive integer"</span>
     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-  <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+  <span class="k">return</span> <span class="n">checked</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_examinees</span><span class="p">(</span>
@@ -1084,7 +1083,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_true_thetas</span><span class="p">(</span><span class="n">true_thetas</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span><span class="p">:</span>
-<span class="w">  </span><span class="sd">"""Return the true abilities as a float array, checking there is one finite number per examinee.</span>
+<span class="w">  </span><span class="sd">"""Return the true abilities as a read-only float array, checking there is one finite number per examinee.</span>
 
 <span class="sd">  Parameters</span>
 <span class="sd">  ----------</span>
@@ -1121,13 +1120,8 @@ window.runMermaid = runMermaid;</script>
   <span class="k">if</span> <span class="n">thetas</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
     <span class="n">msg</span> <span class="o">=</span> <span class="s2">"true_thetas cannot be empty"</span>
     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-  <span class="n">thetas</span> <span class="o">=</span> <span class="n">thetas</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
   <span class="c1"># The probability of a correct answer at NaN is NaN, so every generated answer would be wrong.</span>
-  <span class="k">if</span> <span class="ow">not</span> <span class="n">numpy</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">thetas</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
-    <span class="n">position</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">numpy</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="o">~</span><span class="n">numpy</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">thetas</span><span class="p">))[</span><span class="mi">0</span><span class="p">])</span>
-    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"true_thetas[</span><span class="si">{</span><span class="n">position</span><span class="si">}</span><span class="s2">] is </span><span class="si">{</span><span class="n">thetas</span><span class="p">[</span><span class="n">position</span><span class="p">]</span><span class="o">.</span><span class="n">item</span><span class="p">()</span><span class="si">!r}</span><span class="s2">; true abilities must be finite numbers"</span>
-    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-  <span class="k">return</span> <span class="n">thetas</span>
+  <span class="k">return</span> <span class="n">_finite_true_thetas</span><span class="p">(</span><span class="n">thetas</span><span class="p">,</span> <span class="n">thetas</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="s2">"true abilities must be finite numbers"</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_response_matrix</span><span class="p">(</span><span class="n">responses</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">,</span> <span class="n">names</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span><span class="p">:</span>
@@ -1216,14 +1210,11 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">secrets</span><span class="o">.</span><span class="n">randbits</span><span class="p">(</span><span class="mi">128</span><span class="p">)</span>
   <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">rng</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">Generator</span><span class="p">):</span>
     <span class="k">return</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">bytes</span><span class="p">(</span><span class="mi">16</span><span class="p">),</span> <span class="s2">"little"</span><span class="p">)</span>
-  <span class="c1"># A bool is an int, but True passed as a seed is a flag passed by mistake.</span>
-  <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">rng</span><span class="p">,</span> <span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">bool_</span><span class="p">))</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">rng</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">integer</span><span class="p">)):</span>
-    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"rng is </span><span class="si">{</span><span class="n">rng</span><span class="si">!r}</span><span class="s2">; it must be None, an integer seed or a numpy.random.Generator"</span>
-    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-  <span class="k">if</span> <span class="n">rng</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
-    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"rng is </span><span class="si">{</span><span class="n">rng</span><span class="si">}</span><span class="s2">; a seed must not be negative"</span>
+  <span class="n">seed</span> <span class="o">=</span> <span class="n">_integer</span><span class="p">(</span><span class="s2">"rng"</span><span class="p">,</span> <span class="n">rng</span><span class="p">,</span> <span class="s2">"it must be None, an integer seed or a numpy.random.Generator"</span><span class="p">)</span>
+  <span class="k">if</span> <span class="n">seed</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"rng is </span><span class="si">{</span><span class="n">seed</span><span class="si">}</span><span class="s2">; a seed must not be negative"</span>
     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-  <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">rng</span><span class="p">)</span>
+  <span class="k">return</span> <span class="n">seed</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_stream</span><span class="p">(</span><span class="n">entropy</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">examinee</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">stream</span><span class="p">:</span> <span class="n">_Stream</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">numpy</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">Generator</span><span class="p">:</span>
@@ -1256,10 +1247,9 @@ window.runMermaid = runMermaid;</script>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_PartResult</span><span class="p">(</span><span class="n">NamedTuple</span><span class="p">):</span>
-<span class="w">  </span><span class="sd">"""The sessions of a part, in examinee order, and the part's exposure and proposal counts."""</span>
+<span class="w">  </span><span class="sd">"""The sessions of a part, in examinee order, and the part's proposal counts."""</span>
 
   <span class="n">sessions</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Session</span><span class="p">]</span>
-  <span class="n">exposure_counts</span><span class="p">:</span> <span class="n">IntArray</span>
   <span class="n">proposal_counts</span><span class="p">:</span> <span class="n">IntArray</span>
 
 
@@ -1338,7 +1328,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">  Returns</span>
 <span class="sd">  -------</span>
 <span class="sd">  _PartResult</span>
-<span class="sd">      The part's sessions, in examinee order, and its exposure and proposal counts.</span>
+<span class="sd">      The part's sessions, in examinee order, and its proposal counts.</span>
 <span class="sd">  """</span>
   <span class="n">exposure_counts</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">item_bank</span><span class="o">.</span><span class="n">n_items</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
   <span class="n">proposal_counts</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">item_bank</span><span class="o">.</span><span class="n">n_items</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
@@ -1359,7 +1349,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">sessions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">session</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">done</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
       <span class="n">done</span><span class="p">()</span>
-  <span class="k">return</span> <span class="n">_PartResult</span><span class="p">(</span><span class="n">sessions</span><span class="p">,</span> <span class="n">exposure_counts</span><span class="p">,</span> <span class="n">proposal_counts</span><span class="p">)</span>
+  <span class="k">return</span> <span class="n">_PartResult</span><span class="p">(</span><span class="n">sessions</span><span class="p">,</span> <span class="n">proposal_counts</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_rows</span><span class="p">(</span><span class="n">item_bank</span><span class="p">:</span> <span class="n">ItemBank</span><span class="p">,</span> <span class="n">part</span><span class="p">:</span> <span class="n">_Part</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">FloatArray</span><span class="p">]:</span>
@@ -1507,31 +1497,6 @@ window.runMermaid = runMermaid;</script>
   <span class="k">return</span> <span class="n">numpy</span><span class="o">.</span><span class="n">bincount</span><span class="p">(</span><span class="n">items</span><span class="p">,</span> <span class="n">minlength</span><span class="o">=</span><span class="n">n_items</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_check_items</span><span class="p">(</span><span class="n">sessions</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Session</span><span class="p">],</span> <span class="n">n_items</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">  </span><span class="sd">"""Check that every administered item is in the bank.</span>
-
-<span class="sd">  Parameters</span>
-<span class="sd">  ----------</span>
-<span class="sd">  sessions : Sequence[Session]</span>
-<span class="sd">      The sessions.</span>
-<span class="sd">  n_items : int</span>
-<span class="sd">      The number of items in the bank.</span>
-
-<span class="sd">  Raises</span>
-<span class="sd">  ------</span>
-<span class="sd">  ValueError</span>
-<span class="sd">      If a session administered an index the bank does not have.</span>
-<span class="sd">  """</span>
-  <span class="k">for</span> <span class="n">position</span><span class="p">,</span> <span class="n">session</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">sessions</span><span class="p">):</span>
-    <span class="k">for</span> <span class="n">step</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">administered_items</span><span class="p">):</span>
-      <span class="k">if</span> <span class="n">item</span> <span class="o">&gt;=</span> <span class="n">n_items</span><span class="p">:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
-          <span class="sa">f</span><span class="s2">"sessions[</span><span class="si">{</span><span class="n">position</span><span class="si">}</span><span class="s2">].administered_items[</span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">] is </span><span class="si">{</span><span class="n">item</span><span class="si">}</span><span class="s2">; the item bank has </span><span class="si">{</span><span class="n">n_items</span><span class="si">}</span><span class="s2"> items, 0 to "</span>
-          <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n_items</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">"</span>
-        <span class="p">)</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-
-
 <span class="k">def</span><span class="w"> </span><span class="nf">_proposal_counts</span><span class="p">(</span>
   <span class="n">proposal_counts</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">,</span> <span class="n">exposure_counts</span><span class="p">:</span> <span class="n">IntArray</span><span class="p">,</span> <span class="n">n_sessions</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">names</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntArray</span><span class="p">:</span>
@@ -1582,15 +1547,18 @@ window.runMermaid = runMermaid;</script>
   <span class="k">return</span> <span class="n">_read_only</span><span class="p">(</span><span class="n">numpy</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">counts</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">))</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_result_true_thetas</span><span class="p">(</span><span class="n">true_thetas</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">,</span> <span class="n">n_sessions</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span><span class="p">:</span>
-<span class="w">  </span><span class="sd">"""Return a result's true abilities as a read-only float array, checking that there is one finite number per session.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_finite_true_thetas</span><span class="p">(</span><span class="n">true_thetas</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">,</span> <span class="n">n_sessions</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">rule</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span><span class="p">:</span>
+<span class="w">  </span><span class="sd">"""Return true abilities as a read-only float array, checking that there is one finite number per session.</span>
 
 <span class="sd">  Parameters</span>
 <span class="sd">  ----------</span>
 <span class="sd">  true_thetas : array-like</span>
-<span class="sd">      The true abilities passed to :class:`SimulationResult`.</span>
+<span class="sd">      The true abilities passed to :class:`SimulationResult`, or those passed to :func:`simulate`</span>
+<span class="sd">      once :func:`_true_thetas` has checked their type and shape.</span>
 <span class="sd">  n_sessions : int</span>
 <span class="sd">      The number of sessions.</span>
+<span class="sd">  rule : str</span>
+<span class="sd">      What a true ability must be, for the message about one that is not finite.</span>
 
 <span class="sd">  Returns</span>
 <span class="sd">  -------</span>
@@ -1609,10 +1577,7 @@ window.runMermaid = runMermaid;</script>
   <span class="c1"># The true abilities are known for every session or for none (ADR-0016): NaN does not mark an unknown one.</span>
   <span class="k">if</span> <span class="ow">not</span> <span class="n">numpy</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">thetas</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
     <span class="n">position</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">numpy</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="o">~</span><span class="n">numpy</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">thetas</span><span class="p">))[</span><span class="mi">0</span><span class="p">])</span>
-    <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
-      <span class="sa">f</span><span class="s2">"true_thetas[</span><span class="si">{</span><span class="n">position</span><span class="si">}</span><span class="s2">] is </span><span class="si">{</span><span class="n">thetas</span><span class="p">[</span><span class="n">position</span><span class="p">]</span><span class="o">.</span><span class="n">item</span><span class="p">()</span><span class="si">!r}</span><span class="s2">; true abilities must be finite, and true_thetas None "</span>
-      <span class="s2">"when they are unknown"</span>
-    <span class="p">)</span>
+    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"true_thetas[</span><span class="si">{</span><span class="n">position</span><span class="si">}</span><span class="s2">] is </span><span class="si">{</span><span class="n">thetas</span><span class="p">[</span><span class="n">position</span><span class="p">]</span><span class="o">.</span><span class="n">item</span><span class="p">()</span><span class="si">!r}</span><span class="s2">; </span><span class="si">{</span><span class="n">rule</span><span class="si">}</span><span class="s2">"</span>
     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
   <span class="k">return</span> <span class="n">_read_only</span><span class="p">(</span><span class="n">thetas</span><span class="p">)</span>
 
@@ -1639,10 +1604,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">  the value and its Monte Carlo standard error, computed by :mod:`catsim.metrics` over the run's</span>
 <span class="sd">  sessions, or with ``decile=k`` over the sessions of decile ``k`` only; :meth:`proposal_rates`</span>
 <span class="sd">  covers the whole run. The Monte Carlo errors treat the sessions as independent: with exposure</span>
-<span class="sd">  feedback (an ``r_max`` cap), each session depends on the sessions before it, so the errors are</span>
-<span class="sd">  approximations, and replications of the run give the exact spread. A decile with no session</span>
-<span class="sd">  gives NaN. Bias, MSE and RMSE, and every metric by decile, need the true abilities, and raise</span>
-<span class="sd">  without them.</span>
+<span class="sd">  feedback (an ``r_max`` cap or an exposure control that reads the rates), each session depends on</span>
+<span class="sd">  the sessions before it, so the errors are approximations, and replications of the run give the</span>
+<span class="sd">  exact spread. A decile with no session gives NaN. Bias, MSE and RMSE, and every metric by decile,</span>
+<span class="sd">  need the true abilities, and raise without them.</span>
 
 <span class="sd">  **Deciles.** Decile :math:`k`, from 0 to 9, holds the sessions whose true ability :math:`\theta`</span>
 <span class="sd">  has :math:`q_k \leq \theta &lt; q_{k+1}`, where :math:`q_0, \ldots, q_{10}` are the quantiles of the</span>
@@ -1683,9 +1648,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">  Raises</span>
 <span class="sd">  ------</span>
 <span class="sd">  TypeError</span>
-<span class="sd">      If ``item_bank`` is not an :class:`irtlib.ItemBank`, ``duration`` is not a number, a session</span>
-<span class="sd">      is not a :class:`~catsim.Session`, the proposal counts are not integers, or ``parts`` is not</span>
-<span class="sd">      an integer.</span>
+<span class="sd">      If ``item_bank`` is not an :class:`irtlib.ItemBank`, ``duration`` is not a real number, a</span>
+<span class="sd">      session is not a :class:`~catsim.Session`, the proposal counts are not integers, or ``parts``</span>
+<span class="sd">      is not an integer.</span>
 <span class="sd">  ValueError</span>
 <span class="sd">      If ``duration`` is negative or not finite, there is no session, a session has not ended or</span>
 <span class="sd">      administered an index the bank does not have, ``true_thetas`` does not hold one finite number</span>
@@ -1739,26 +1704,25 @@ window.runMermaid = runMermaid;</script>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">item_bank</span><span class="p">,</span> <span class="n">ItemBank</span><span class="p">):</span>
       <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"item_bank is a </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">item_bank</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">; it must be an ItemBank"</span>
       <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="c1"># A bool is an int, and True passed as a duration is a flag passed by mistake.</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">duration</span><span class="p">,</span> <span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">bool_</span><span class="p">))</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">duration</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">number</span><span class="p">)):</span>
-      <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"duration is </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">duration</span><span class="si">!r}</span><span class="s2">; it must be a number of seconds"</span>
-      <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="n">_check_real</span><span class="p">(</span><span class="s2">"duration"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">duration</span><span class="p">,</span> <span class="s2">"it must be a number of seconds"</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">duration</span><span class="p">)</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">duration</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">):</span>
       <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"duration is </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">duration</span><span class="si">!r}</span><span class="s2">; a run's wall-clock time is a finite, non-negative number of seconds"</span>
       <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
     <span class="n">sessions</span> <span class="o">=</span> <span class="n">_finished_sessions</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sessions</span><span class="p">)</span>
     <span class="n">n_items</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">item_bank</span><span class="o">.</span><span class="n">n_items</span>
-    <span class="n">_check_items</span><span class="p">(</span><span class="n">sessions</span><span class="p">,</span> <span class="n">n_items</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">position</span><span class="p">,</span> <span class="n">session</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">sessions</span><span class="p">):</span>
+      <span class="n">_check_in_bank</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sessions[</span><span class="si">{</span><span class="n">position</span><span class="si">}</span><span class="s2">].administered_items"</span><span class="p">,</span> <span class="n">session</span><span class="o">.</span><span class="n">administered_items</span><span class="p">,</span> <span class="n">n_items</span><span class="p">)</span>
     <span class="n">exposure_counts</span> <span class="o">=</span> <span class="n">_read_only</span><span class="p">(</span><span class="n">_counts</span><span class="p">(</span><span class="n">sessions</span><span class="p">,</span> <span class="n">n_items</span><span class="p">))</span>
     <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"sessions"</span><span class="p">,</span> <span class="n">sessions</span><span class="p">)</span>
     <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"exposure_counts"</span><span class="p">,</span> <span class="n">exposure_counts</span><span class="p">)</span>
     <span class="n">proposal_counts</span> <span class="o">=</span> <span class="n">_proposal_counts</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">proposal_counts</span><span class="p">,</span> <span class="n">exposure_counts</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">sessions</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">item_bank</span><span class="o">.</span><span class="n">names</span><span class="p">)</span>
     <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"proposal_counts"</span><span class="p">,</span> <span class="n">proposal_counts</span><span class="p">)</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">true_thetas</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-      <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"true_thetas"</span><span class="p">,</span> <span class="n">_result_true_thetas</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">true_thetas</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">sessions</span><span class="p">)))</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">parts</span><span class="p">,</span> <span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">bool_</span><span class="p">))</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">parts</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">integer</span><span class="p">)):</span>
-      <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"parts is </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">parts</span><span class="si">!r}</span><span class="s2">; it must be an integer"</span>
-      <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+      <span class="n">true_thetas</span> <span class="o">=</span> <span class="n">_finite_true_thetas</span><span class="p">(</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">true_thetas</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">sessions</span><span class="p">),</span> <span class="s2">"true abilities must be finite, and true_thetas None when they are unknown"</span>
+      <span class="p">)</span>
+      <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"true_thetas"</span><span class="p">,</span> <span class="n">true_thetas</span><span class="p">)</span>
+    <span class="n">_integer</span><span class="p">(</span><span class="s2">"parts"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">parts</span><span class="p">)</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">parts</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
       <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"parts is </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">parts</span><span class="si">}</span><span class="s2">; a run has at least one part"</span>
       <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
@@ -1908,7 +1872,9 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">    It suits designs that give many examinees each of a few true abilities, such as 100 at each of</span>
 <span class="sd">    13 abilities from -3 to 3, which :meth:`deciles` would group unevenly: 13 abilities do not fit</span>
-<span class="sd">    in 10 deciles. Equal abilities are those that compare equal.</span>
+<span class="sd">    in 10 deciles. Equal abilities are those that compare equal. With exposure feedback, such as an</span>
+<span class="sd">    ``r_max`` cap, give such a design in a shuffled order (:ref:`examinee-order`); the table groups</span>
+<span class="sd">    the sessions by ability whatever their order.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -2246,9 +2212,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">decile</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
       <span class="k">return</span> <span class="n">numpy</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sessions</span><span class="p">))</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">decile</span><span class="p">,</span> <span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">bool_</span><span class="p">))</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">decile</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">integer</span><span class="p">)):</span>
-      <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"decile is </span><span class="si">{</span><span class="n">decile</span><span class="si">!r}</span><span class="s2">; it must be None or an integer from 0 to 9"</span>
-      <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="n">_integer</span><span class="p">(</span><span class="s2">"decile"</span><span class="p">,</span> <span class="n">decile</span><span class="p">,</span> <span class="s2">"it must be None or an integer from 0 to 9"</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">decile</span> <span class="o">&lt;</span> <span class="n">_N_DECILES</span><span class="p">:</span>
       <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"decile is </span><span class="si">{</span><span class="n">decile</span><span class="si">}</span><span class="s2">; the deciles are 0, of the lowest true abilities, to 9"</span>
       <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>

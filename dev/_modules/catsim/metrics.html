@@ -796,6 +796,8 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">FloatArray</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">.checks</span><span class="w"> </span><span class="kn">import</span> <span class="n">_integer</span>
+
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
   <span class="kn">import</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">npt</span>
   <span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntArray</span>
@@ -1142,9 +1144,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">  &gt;&gt;&gt; rates.tolist(), errors.round(4).tolist()</span>
 <span class="sd">  ([1.0, 0.25, 0.0], [0.0, 0.2165, 0.0])</span>
 <span class="sd">  """</span>
-  <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n_sessions</span><span class="p">,</span> <span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">bool_</span><span class="p">))</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n_sessions</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">integer</span><span class="p">)):</span>
-    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"n_sessions is </span><span class="si">{</span><span class="n">n_sessions</span><span class="si">!r}</span><span class="s2">; it must be an integer"</span>
-    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+  <span class="n">_integer</span><span class="p">(</span><span class="s2">"n_sessions"</span><span class="p">,</span> <span class="n">n_sessions</span><span class="p">)</span>
   <span class="k">if</span> <span class="n">n_sessions</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
     <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"n_sessions is </span><span class="si">{</span><span class="n">n_sessions</span><span class="si">}</span><span class="s2">; a run has at least one session"</span>
     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
@@ -1208,9 +1208,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">      If there is no session or no item per session, an index is outside the bank, or a session</span>
 <span class="sd">      repeats an item.</span>
 <span class="sd">  """</span>
-  <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n_items</span><span class="p">,</span> <span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">bool_</span><span class="p">))</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n_items</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">integer</span><span class="p">)):</span>
-    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"n_items is </span><span class="si">{</span><span class="n">n_items</span><span class="si">!r}</span><span class="s2">; it must be an integer"</span>
-    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+  <span class="n">_integer</span><span class="p">(</span><span class="s2">"n_items"</span><span class="p">,</span> <span class="n">n_items</span><span class="p">)</span>
   <span class="n">tests</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">administered_items</span><span class="p">)</span>
   <span class="c1"># Before the shape check: an empty list has one dimension and NumPy's float dtype, and is still no sessions.</span>
   <span class="k">if</span> <span class="n">tests</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
