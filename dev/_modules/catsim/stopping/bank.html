@@ -778,10 +778,19 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">override</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">irt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.quadrature</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+  <span class="n">GridPrior</span><span class="p">,</span>
+  <span class="n">LogPrior</span><span class="p">,</span>
+  <span class="n">QuadratureGrid</span><span class="p">,</span>
+  <span class="n">expected_posterior_variance</span><span class="p">,</span>
+  <span class="n">normal_log_prior</span><span class="p">,</span>
+  <span class="n">posterior_variance</span><span class="p">,</span>
+<span class="p">)</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseStopper</span><span class="p">,</span> <span class="n">_remaining</span>
 
@@ -866,6 +875,126 @@ window.runMermaid = runMermaid;</script>
     <span class="k">if</span> <span class="n">candidates</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
       <span class="k">return</span> <span class="kc">False</span>
     <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">numpy</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">item_bank</span><span class="o">.</span><span class="n">information</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">theta</span><span class="p">)[</span><span class="n">candidates</span><span class="p">]))</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">min_info</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="PSERStopper">
+<a class="viewcode-back" href="../../../api/techniques/stopping/pser-stopper.html#catsim.stopping.PSERStopper">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PSERStopper</span><span class="p">(</span><span class="n">BaseStopper</span><span class="p">):</span>
+<span class="w">  </span><span class="sa">r</span><span class="sd">"""Stop once no candidate item is predicted to reduce the standard error by enough.</span>
+
+<span class="sd">  Choi et al.'s "predicted standard error reduction stopping rule" (PSER). Its standard errors are</span>
+<span class="sd">  standard deviations of the posterior of the responses, on `grid` and under `log_prior`; the</span>
+<span class="sd">  context's ``theta`` and ``se`` are not read. With no candidate item left, the stopper does not</span>
+<span class="sd">  hold, and the engine ends the session with ``StopReason.NO_ITEMS``. It can hold before the first</span>
+<span class="sd">  item: a :class:`~catsim.stopping.StopRule` with `min_items` of at least 1 prevents that.</span>
+
+<span class="sd">  Parameters</span>
+<span class="sd">  ----------</span>
+<span class="sd">  max_se : float</span>
+<span class="sd">      Target standard error, met once the standard error is below it. Must be positive.</span>
+<span class="sd">  hyper : float, optional</span>
+<span class="sd">      Predicted reduction that keeps the test going once the target is met. Must be finite and</span>
+<span class="sd">      not negative. Default is 0.03.</span>
+<span class="sd">  hypo : float, optional</span>
+<span class="sd">      Predicted reduction that keeps the test going until the target is met. Must be finite and</span>
+<span class="sd">      not negative. Default is 0.01.</span>
+<span class="sd">  grid : QuadratureGrid or None, optional</span>
+<span class="sd">      irtlib's :class:`~irtlib.quadrature.QuadratureGrid` on which the posteriors are computed.</span>
+<span class="sd">      Default is ``QuadratureGrid.uniform()``, as for :class:`~catsim.estimation.EAPEstimator`.</span>
+<span class="sd">  log_prior : LogPrior or None, optional</span>
+<span class="sd">      Vectorized log-density of the prior. Default is ``normal_log_prior()``, the standard normal,</span>
+<span class="sd">      as for :class:`~catsim.estimation.EAPEstimator`.</span>
+
+<span class="sd">  Raises</span>
+<span class="sd">  ------</span>
+<span class="sd">  ValueError</span>
+<span class="sd">      If `max_se` is not positive, if `hyper` or `hypo` is negative or not finite (NaN included),</span>
+<span class="sd">      or if the prior is NaN or :math:`+\infty` at a node of the grid, or has no mass at any node.</span>
+
+<span class="sd">  Notes</span>
+<span class="sd">  -----</span>
+<span class="sd">  For full algorithmic details, see :doc:`/api/techniques/stopping/pser-stopper`.</span>
+
+<span class="sd">  Examples</span>
+<span class="sd">  --------</span>
+<span class="sd">  Three 2PL items with discrimination 2, at difficulties -1, 0 and 1. After a correct response to</span>
+<span class="sd">  the middle one, the posterior standard deviation is 0.80, above the target, and the items at -1</span>
+<span class="sd">  and 1 are predicted to reduce it by 0.05 and 0.12:</span>
+
+<span class="sd">  &gt;&gt;&gt; import numpy</span>
+<span class="sd">  &gt;&gt;&gt; from catsim import StepContext</span>
+<span class="sd">  &gt;&gt;&gt; from irtlib import ItemBank</span>
+<span class="sd">  &gt;&gt;&gt; from catsim.stopping import PSERStopper</span>
+<span class="sd">  &gt;&gt;&gt; bank = ItemBank(numpy.array([[2.0, -1.0, 0.0, 1.0], [2.0, 0.0, 0.0, 1.0], [2.0, 1.0, 0.0, 1.0]]))</span>
+<span class="sd">  &gt;&gt;&gt; context = StepContext(</span>
+<span class="sd">  ...   item_bank=bank, rng=numpy.random.default_rng(0), administered_items=(1,), responses=(True,)</span>
+<span class="sd">  ... )</span>
+<span class="sd">  &gt;&gt;&gt; PSERStopper(0.3).stop(context)</span>
+<span class="sd">  False</span>
+<span class="sd">  &gt;&gt;&gt; PSERStopper(0.3, hypo=0.2).stop(context)</span>
+<span class="sd">  True</span>
+<span class="sd">  """</span>
+
+  <span class="n">max_se</span><span class="p">:</span> <span class="nb">float</span>
+  <span class="n">hyper</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.03</span>
+  <span class="n">hypo</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.01</span>
+  <span class="n">grid</span><span class="p">:</span> <span class="n">QuadratureGrid</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+  <span class="n">log_prior</span><span class="p">:</span> <span class="n">LogPrior</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+  <span class="n">_grid_prior</span><span class="p">:</span> <span class="n">GridPrior</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">compare</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+  <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Validate the thresholds, and evaluate the prior on the grid once."""</span>
+    <span class="c1"># written so that NaN fails the checks too</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_se</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+      <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"max_se must be positive, got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">max_se</span><span class="si">}</span><span class="s2">"</span>
+      <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="c1"># an infinite hypo would end every test at its start, and an infinite hyper would make the rule</span>
+    <span class="c1"># the standard-error stopper's</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="ow">and</span> <span class="n">value</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">hyper</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">hypo</span><span class="p">)):</span>
+      <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"hyper and hypo must be finite and not negative, got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">hyper</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">hypo</span><span class="si">}</span><span class="s2">"</span>
+      <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="n">grid_prior</span> <span class="o">=</span> <span class="n">GridPrior</span><span class="p">(</span>
+      <span class="bp">self</span><span class="o">.</span><span class="n">grid</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">QuadratureGrid</span><span class="o">.</span><span class="n">uniform</span><span class="p">(),</span>
+      <span class="bp">self</span><span class="o">.</span><span class="n">log_prior</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">log_prior</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">normal_log_prior</span><span class="p">(),</span>
+    <span class="p">)</span>
+    <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_grid_prior"</span><span class="p">,</span> <span class="n">grid_prior</span><span class="p">)</span>
+
+<div class="viewcode-block" id="PSERStopper.stop">
+<a class="viewcode-back" href="../../../api/techniques/stopping/pser-stopper.html#catsim.stopping.PSERStopper.stop">[docs]</a>
+  <span class="nd">@override</span>
+  <span class="k">def</span><span class="w"> </span><span class="nf">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return whether no candidate item is predicted to reduce the standard error by enough.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    context : StepContext</span>
+<span class="sd">        The session to check. Its ``theta`` and ``se`` are not used.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    bool</span>
+<span class="sd">        True if at least one item is neither administered nor excluded, and none is predicted to</span>
+<span class="sd">        reduce the posterior standard deviation by at least `hyper` when it is below `max_se`, or</span>
+<span class="sd">        by at least `hypo` otherwise; False otherwise, also when no such item is left.</span>
+<span class="sd">    """</span>
+    <span class="n">candidates</span> <span class="o">=</span> <span class="n">_remaining</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+    <span class="c1"># an exhausted bank is the engine's to report, as StopReason.NO_ITEMS (ADR-0010)</span>
+    <span class="k">if</span> <span class="n">candidates</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+      <span class="k">return</span> <span class="kc">False</span>
+    <span class="n">item_bank</span><span class="p">,</span> <span class="n">nodes</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">item_bank</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span><span class="o">.</span><span class="n">nodes</span>
+    <span class="n">administered</span> <span class="o">=</span> <span class="n">item_bank</span><span class="o">.</span><span class="n">get_items</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">administered_items</span><span class="p">)</span>
+    <span class="c1"># irtlib computes for a batch of examinees: this session is its one row, [0] below</span>
+    <span class="n">posterior</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span><span class="o">.</span><span class="n">posterior</span><span class="p">(</span><span class="n">irt</span><span class="o">.</span><span class="n">log_likelihood</span><span class="p">(</span><span class="n">nodes</span><span class="p">,</span> <span class="p">[</span><span class="n">context</span><span class="o">.</span><span class="n">responses</span><span class="p">],</span> <span class="n">administered</span><span class="p">))</span>
+    <span class="n">current</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">posterior_variance</span><span class="p">(</span><span class="n">posterior</span><span class="p">,</span> <span class="n">nodes</span><span class="p">)[</span><span class="mi">0</span><span class="p">]))</span>
+    <span class="n">expected</span> <span class="o">=</span> <span class="n">expected_posterior_variance</span><span class="p">(</span><span class="n">posterior</span><span class="p">,</span> <span class="n">nodes</span><span class="p">,</span> <span class="n">irt</span><span class="o">.</span><span class="n">icc</span><span class="p">(</span><span class="n">nodes</span><span class="p">,</span> <span class="n">item_bank</span><span class="o">.</span><span class="n">get_items</span><span class="p">(</span><span class="n">candidates</span><span class="p">)))[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="c1"># The smallest expected posterior variance gives the largest predicted reduction. By the law of total variance</span>
+    <span class="c1"># the reduction is never negative, but rounding can make it about -1e-16 when no candidate is informative, which</span>
+    <span class="c1"># thresholds of 0 would read as a reason to stop.</span>
+    <span class="n">reduction</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">current</span> <span class="o">-</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">expected</span><span class="o">.</span><span class="n">min</span><span class="p">())),</span> <span class="mf">0.0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">reduction</span> <span class="o">&lt;</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">hyper</span> <span class="k">if</span> <span class="n">current</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_se</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">hypo</span><span class="p">)</span></div>
 </div>
 
 </pre></div>

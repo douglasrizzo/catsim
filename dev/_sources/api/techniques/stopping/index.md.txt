@@ -20,6 +20,7 @@ min-info-bank-stopper
 sprt-stopper
 glr-stopper
 stochastic-curtailment-stopper
+pser-stopper
 ```
 
 (combining-stopping-rules)=
