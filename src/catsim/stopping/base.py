@@ -22,7 +22,7 @@ def _remaining(context: StepContext) -> IntArray:
   Returns
   -------
   numpy.ndarray
-      The remaining item indices, possibly none.
+      The candidate item indices, possibly none.
   """
   mask = numpy.ones(context.item_bank.n_items, dtype=bool)
   # numpy reads a tuple index as one index per axis, so the tuples go in as arrays

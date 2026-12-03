@@ -19,24 +19,25 @@ more than .009 {cite:p}`Finkelman2008{pp. 457-459, Table 2}`.
 
 Let $n_{\max}$ be the maximum test length, $\Lambda_n$ the SPRT's log-likelihood
 ratio after $n$ items, $A$ and $B$ its upper and lower bounds, and
-$C = (A + B)/2$ their midpoint. After item $n_{\max}$, the truncated SPRT
-classifies above the cut if $\Lambda_{n_{\max}} \ge C$ and below it otherwise
+$\kappa = (A + B)/2$ their midpoint. After item $n_{\max}$, the truncated SPRT
+classifies above the cut if $\Lambda_{n_{\max}} \ge \kappa$ and below it otherwise
 {cite:p}`Finkelman2008{p. 446, Equation 10}`; the interim decision $D_n^*$ is the
 one the same rule gives after $n$ items {cite:p}`Finkelman2008{p. 448}`. Finkelman
-writes $N$, $k$ and $\log\lambda_k$ for $n_{\max}$, $n$ and $\Lambda_n$; his $A$
-is the lower bound, and his $\alpha$ is the $\beta$ of these pages (pp. 444-446).
+writes $N$, $k$, $\log\lambda_k$ and $C$ for $n_{\max}$, $n$, $\Lambda_n$ and
+$\kappa$; his $A$ is the lower bound, and his $\alpha$ is the $\beta$ of these pages
+(pp. 444-446).
 
-A ratio exactly at $C$ is thus classified above the cut, where the SPRT stopper,
+A ratio exactly at $\kappa$ is thus classified above the cut, where the SPRT stopper,
 which classifies by the sign of the ratio, places a ratio of 0 below it; the two
 stoppers also disagree when $\alpha \ne \beta$ and the ratio lies between 0 and
-$C$.
+$\kappa$.
 
 The key probability $p_n(\theta)$ is the probability, at ability $\theta$, that
 the final decision agrees with $D_n^*$. After $n < n_{\max}$ items, the stopper
 {cite:p}`Finkelman2008{p. 448, Equations 11 and 12}`:
 
 1. stops with the SPRT's decision if $\Lambda_n \ge A$ or $\Lambda_n \le B$;
-2. otherwise stops with $D_n^*$ if $\Lambda_n \ne C$ and $p_n(\theta_c - \delta)$
+2. otherwise stops with $D_n^*$ if $\Lambda_n \ne \kappa$ and $p_n(\theta_c - \delta)$
    and $p_n(\theta_c + \delta)$ both reach the threshold of $D_n^*$: $\gamma'$
    for a decision above the cut, $\gamma$ for one below, with
    $.5 < \gamma, \gamma' \le 1$;
@@ -64,8 +65,8 @@ where $r_i^{(1)} = \log[P_i(\theta_c + \delta)/P_i(\theta_c - \delta)]$ and
 $r_i^{(0)} = \log[Q_i(\theta_c + \delta)/Q_i(\theta_c - \delta)]$.
 $\Lambda_{n_{\max}}$ is then approximately normal with mean
 $m = \Lambda_n + \sum_i \mu_i$ and standard deviation
-$s = (\sum_i \sigma_i^2)^{1/2}$, so $p_n \approx 1 - \Phi[(C - m)/s]$ for a
-decision above the cut and $\Phi[(C - m)/s]$ for one below
+$s = (\sum_i \sigma_i^2)^{1/2}$, so $p_n \approx 1 - \Phi[(\kappa - m)/s]$ for a
+decision above the cut and $\Phi[(\kappa - m)/s]$ for one below
 {cite:p}`Finkelman2008{pp. 449-450, Equations 13-15}`. Near $n_{\max}$ the
 probability can instead be computed exactly
 {cite:p}`Huebner2016{"Computation of PExact and PCLT"}`.
@@ -89,7 +90,7 @@ The stopper departs from {cite:t}`Finkelman2008` in three ways:
   representative items, as Finkelman's simulated test did (p. 457): when the
   responses least favorable to it, every one incorrect for a decision above the
   cut and every one correct for one below, leave $\Lambda_{n_{\max}}$ on the same
-  side of $C$.
+  side of $\kappa$.
 
 {cite:t}`Finkelman2010{abstract}` estimates the key probability "more
 aggressively", and {cite:t}`Sie2015` curtail confidence-interval stopping rules;

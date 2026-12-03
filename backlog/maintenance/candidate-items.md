@@ -26,10 +26,11 @@ what makes an item a candidate, such as a new kind of exclusion, has to be made 
 
 ## What catsim has now
 
-`catsim.stopping.base._remaining` is used by `StochasticCurtailmentStopper._to_come`
-(`src/catsim/stopping/classification.py`). The planned minimum-information stopper
-(`stopping/min-info-bank-stopper.md`) and predicted-SEM stopper
-(`stopping/predicted-sem-stopper.md`) use it too.
+`catsim.stopping.base._remaining` is used by `MinInfoInBankStopper.stop`
+(`src/catsim/stopping/bank.py`) and `StochasticCurtailmentStopper._to_come`
+(`src/catsim/stopping/classification.py`); the planned predicted-SEM stopper
+(`stopping/predicted-sem-stopper.md`) uses it too. The glossary calls these items the *candidate
+items* $C$ (`sphinx/terms-and-notation.md`), and the selection helpers name them `candidates`.
 
 ## Proposal
 
