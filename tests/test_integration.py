@@ -10,7 +10,7 @@ import pytest
 from irtlib import ItemBank
 
 from catsim import CatEngine, Estimate, SimulationResult, StepContext, StopReason, simulate
-from catsim.estimation import BaseEstimator, EAPEstimator, MAPEstimator, MLEstimator
+from catsim.estimation import BaseEstimator, EAPEstimator, MAPEstimator, MLEstimator, OwenEstimator
 from catsim.initialization import UniformInitializer
 from catsim.selection import (
   AStratBBlockSelector,
@@ -57,7 +57,10 @@ def run_simulation(
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("factory", [pytest.param(EAPEstimator, id="eap"), pytest.param(MAPEstimator, id="map")])
+@pytest.mark.parametrize(
+  "factory",
+  [pytest.param(EAPEstimator, id="eap"), pytest.param(MAPEstimator, id="map"), pytest.param(OwenEstimator, id="owen")],
+)
 def test_bayesian_estimators_complete_simulation(factory: Callable[[], BaseEstimator]) -> None:
   """Bayesian estimators should complete end-to-end runs, also as MEI's look-ahead estimator.
 

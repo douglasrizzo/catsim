@@ -16,6 +16,7 @@ from catsim.estimation import (
   EAPEstimator,
   MAPEstimator,
   MLEstimator,
+  OwenEstimator,
   WarmLikelihoodEstimator,
 )
 from catsim.exposure import BaseExposureControl
@@ -122,6 +123,8 @@ STRATEGIES = [
   ),
   pytest.param(WarmLikelihoodEstimator(), id="WarmLikelihoodEstimator"),
   pytest.param(WarmLikelihoodEstimator(tol=1e-3, bounds=(-4.0, 4.0)), id="WarmLikelihoodEstimator-settings"),
+  pytest.param(OwenEstimator(), id="OwenEstimator"),
+  pytest.param(OwenEstimator(prior_mean=0.5, prior_sd=2.0, n_nodes=31, half_width=6.0), id="OwenEstimator-settings"),
   pytest.param(FixedPointInitializer(0.5), id="FixedPointInitializer"),
   pytest.param(NormalInitializer(), id="NormalInitializer"),
   pytest.param(NormalInitializer(mean=1.0, sd=0.5), id="NormalInitializer-settings"),
