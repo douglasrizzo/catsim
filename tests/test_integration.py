@@ -160,15 +160,25 @@ def test_stoppers_complete_runs(stopper: BaseStopper, expected_min: int, expecte
 
 
 @pytest.mark.integration
-def test_a_session_whose_stopper_never_holds_ends_when_the_bank_runs_out() -> None:
-  """A standard-error stopper ignores the bank, so an engine that mishandles an exhausted selector raises or ends early.
+@pytest.mark.parametrize(
+  "stopper",
+  [
+    pytest.param(StandardErrorStopper(0.001), id="standard_error"),
+    pytest.param(MinInfoInBankStopper(1e-12), id="min_info"),
+  ],
+)
+def test_a_session_whose_stopper_never_holds_ends_when_the_bank_runs_out(stopper: BaseStopper) -> None:
+  """No stopper checks bank exhaustion, so an engine that mishandles an exhausted selector raises or ends early.
 
-  A standard error of 0.001 needs an information of a million, which five items cannot give.
+  A standard error of 0.001 needs an information of a million, which five items cannot give, and every item gives more
+  than 1e-12 at any estimate of these sessions. A minimum-information stopper that held once no item was left would
+  end the sessions as STOPPER instead of NO_ITEMS (ADR-0010).
   """
   item_bank = ItemBank.generate(5, rng=42)
-  result = run_simulation(item_bank, MaxInfoSelector(), StandardErrorStopper(0.001))
+  result = run_simulation(item_bank, MaxInfoSelector(), stopper)
 
   assert all(sorted(session.administered_items) == [0, 1, 2, 3, 4] for session in result.sessions)
+  assert {session.stop_reason for session in result.sessions} == {StopReason.NO_ITEMS}
 
 
 class DrawingEstimator(BaseEstimator):

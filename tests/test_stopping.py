@@ -163,10 +163,14 @@ class TestMinInfoInBankStopper:
   BANK = two_pl_bank([2.0, 1.0, 0.5], [0.3, 0.3, 0.3])
   THETA = 0.3
 
-  @pytest.mark.parametrize("value", [0.0, -0.1, float("nan")])
-  def test_rejects_a_threshold_that_is_not_positive(self, value: float) -> None:
-    """A threshold of zero or less, or NaN, which no information is ever below, is accepted instead of raising."""
-    with pytest.raises(ValueError, match="min_info must be positive"):
+  @pytest.mark.parametrize("value", [0.0, -0.1, float("nan"), float("inf")])
+  def test_rejects_a_threshold_that_is_not_positive_and_finite(self, value: float) -> None:
+    """A threshold that no information is ever below, or an infinite one, is accepted instead of raising.
+
+    No information is below zero, a negative number or NaN, so the test would never stop; every information is below
+    infinity, so every test would stop before its first item.
+    """
+    with pytest.raises(ValueError, match="min_info must be positive and finite"):
       MinInfoInBankStopper(value)
 
   @pytest.mark.parametrize(
@@ -204,11 +208,16 @@ class TestMinInfoInBankStopper:
     ("administered", "excluded"),
     [pytest.param([2, 0, 1], [], id="all_administered"), pytest.param([2], [0, 1], id="the_rest_excluded")],
   )
-  def test_stops_when_no_item_remains(self, administered: list[int], excluded: list[int]) -> None:
-    """With no item left, the maximum over no items raises in NumPy, and a stopper returning False never stops."""
+  def test_does_not_stop_when_no_item_remains(self, administered: list[int], excluded: list[int]) -> None:
+    """A stopper that holds when no item is left ends the session as STOPPER, where the engine reports NO_ITEMS.
+
+    ADR-0010 leaves an exhausted bank to the engine. The maximum over no items also raises in NumPy. The threshold is
+    above every item's information, so a stopper that held on the empty set as on "no item gives min_info" would
+    return True here.
+    """
     context = make_context(self.BANK, administered, theta=self.THETA, excluded_items=excluded)
 
-    assert MinInfoInBankStopper(1e-9).stop(context) is True
+    assert MinInfoInBankStopper(10.0).stop(context) is False
 
   def test_judges_the_information_at_the_current_estimate(self) -> None:
     """A stopper that judged the items at another ability, such as their difficulty or 0, gives one answer for both.

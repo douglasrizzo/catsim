@@ -9,7 +9,8 @@
 # randomCAT passes as `it`: its cases also name a bank of "banks" and the administered items
 # (0-based), whose number is n_items. randomCAT passes every item not yet administered, the
 # unavailable ones of nAvailable included; a case's "excluded" items are among them, and catsim
-# leaves them out.
+# leaves them out. With no item left, catR takes the maximum of no information, -Inf, and stops,
+# where catsim's stopper does not hold and its engine ends the session.
 
 z_score <- function(alpha) qnorm(1 - alpha / 2)
 

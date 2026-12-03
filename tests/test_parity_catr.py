@@ -134,6 +134,10 @@ _MIN_INFO_AT = (
   "stop when no item has an information of 'at least .50'; catR's minInfo rule also stops when the largest "
   "information equals its threshold"
 )
+_MIN_INFO_EXHAUSTED = (
+  "ADR-0010: a session whose items run out ends with NO_ITEMS, from the engine, so MinInfoInBankStopper does not "
+  "hold when no item is left; catR's minInfo rule takes the maximum of no information, -Inf, and stops"
+)
 _MIN_INFO_EXCLUDED = (
   "MinInfoInBankStopper judges the items the session can still be given, neither administered nor excluded; "
   "randomCAT passes catR's minInfo rule every item not yet administered, the unavailable ones of nAvailable included"
@@ -155,7 +159,11 @@ _DEPARTURES: dict[str, dict[str, str]] = {
     "ml_constant_default/three_incorrect": _CONSTANT_DEFAULT,
   },
   "selection": {"kl/two_items": _KL_LIKELIHOOD},
-  "stopping": {"min_info/at": _MIN_INFO_AT, "min_info/excluded_item": _MIN_INFO_EXCLUDED},
+  "stopping": {
+    "min_info/at": _MIN_INFO_AT,
+    "min_info/no_item_left": _MIN_INFO_EXHAUSTED,
+    "min_info/excluded_item": _MIN_INFO_EXCLUDED,
+  },
   "values": {"mei/two_items": _MEI_WHOLE_TEST},
   "trapezoid_values": {
     f"mlwi/{context}": _MLWI_VALUES for context in ("start", "two_items", "five_items", "all_correct")
@@ -566,11 +574,11 @@ class TestWholeTests:
   """catR's randomCAT on recorded responses (level 2), against catsim's simulate on the same response patterns.
 
   Each case is one recorded examinee's test with MFI, bOpt or MLWI selection, the ML, BM, EAP or WL estimator that
-  _estimator builds, and catR's precision and length rules. catR starts with no early item at ability 0, as catsim's
-  FixedPointInitializer(0) does; generate.R checks that catR's default start, one early item that startItems chooses at
-  ability 0 by the test's own criterion, gives the same MFI and bOpt tests. It also checks that every choice and
-  stopping decision survives a change of the estimate by the estimates' tolerance, so the cases do not hinge on the
-  last digits.
+  _estimator builds, and catR's precision and length rules, or, for the MFI configurations named "_min_info", its
+  minInfo and length rules. catR starts with no early item at ability 0, as catsim's FixedPointInitializer(0) does;
+  generate.R checks that catR's default start, one early item that startItems chooses at ability 0 by the test's own
+  criterion, gives the same MFI and bOpt tests. It also checks that every choice and stopping decision survives a
+  change of the estimate by the estimates' tolerance, so the cases do not hinge on the last digits.
   """
 
   @pytest.mark.parametrize("case", _cases(_WHOLE_TESTS, "whole_test_items"))

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, override
 
@@ -40,24 +41,24 @@ def _remaining(context: StepContext) -> IntArray:
 
 @dataclass(frozen=True)
 class MinInfoInBankStopper(BaseStopper):
-  """Stop once no remaining item gives at least a minimum information at the current estimate.
+  """Stop once no candidate item gives at least a minimum information at the current estimate.
 
-  The remaining items are those neither administered nor excluded, and their Fisher information is
-  taken at ``context.theta``. When no item remains, the stopper holds, so a session whose items run
-  out ends with ``StopReason.STOPPER``. It holds before the first item too if the bank has no item
-  informative enough at the starting estimate: a :class:`~catsim.stopping.StopRule` with
-  `min_items` of at least 1 prevents that.
+  The candidate items are those neither administered nor excluded, and their Fisher information is
+  taken at ``context.theta``. When none is left, the stopper does not hold: the engine ends the
+  session with ``StopReason.NO_ITEMS``, as with any stopper. It holds before the first item if the
+  bank has no item informative enough at the starting estimate: a
+  :class:`~catsim.stopping.StopRule` with `min_items` of at least 1 prevents that.
 
   Parameters
   ----------
   min_info : float
-      Information threshold. The test stops once every remaining item gives less than this at the
-      current estimate. Must be positive.
+      Information threshold. The test stops once every candidate item gives less than this at the
+      current estimate. Must be positive and finite.
 
   Raises
   ------
   ValueError
-      If `min_info` is not positive (or is NaN).
+      If `min_info` is not positive and finite (zero, negative, infinite or NaN).
 
   Notes
   -----
@@ -85,14 +86,15 @@ class MinInfoInBankStopper(BaseStopper):
 
   def __post_init__(self) -> None:
     """Validate the threshold."""
-    # written so that NaN, which no information is ever below, fails the check too
-    if not self.min_info > 0:
-      msg = f"min_info must be positive, got {self.min_info}"
+    # no information is below 0, a negative number or NaN, so the test would never stop; every information is below
+    # infinity, so every test would stop at its start
+    if not (math.isfinite(self.min_info) and self.min_info > 0):
+      msg = f"min_info must be positive and finite, got {self.min_info}"
       raise ValueError(msg)
 
   @override
   def stop(self, context: StepContext) -> bool:
-    """Return whether no remaining item gives at least `min_info` at the current estimate.
+    """Return whether no candidate item gives at least `min_info` at the current estimate.
 
     Parameters
     ----------
@@ -102,10 +104,11 @@ class MinInfoInBankStopper(BaseStopper):
     Returns
     -------
     bool
-        True if every item neither administered nor excluded gives less than `min_info` at
-        ``context.theta``, or no such item remains; False otherwise.
+        True if at least one item is neither administered nor excluded, and every such item gives
+        less than `min_info` at ``context.theta``; False otherwise, also when no such item is left.
     """
     candidates = _remaining(context)
+    # an exhausted bank is the engine's to report, as StopReason.NO_ITEMS (ADR-0010)
     if candidates.size == 0:
-      return True
+      return False
     return float(numpy.max(context.item_bank.information(context.theta)[candidates])) < self.min_info

@@ -214,7 +214,7 @@ class MinInfoStopper(BaseStopper):
         try:
             candidates = remaining(context)
         except NoItemsAvailableError:
-            return True
+            return False  # the engine ends a session whose items ran out
         return bool(numpy.max(context.item_bank.information(context.theta)[candidates]) < self.min_info)
 ```
 
