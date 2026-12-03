@@ -1067,10 +1067,10 @@ def test_stop_takes_a_minimal_context(stopper: BaseStopper) -> None:
   """Given only an item bank and a generator, every stopper returns False, as a builtin bool.
 
   With no item administered, no length cap of at least one item is reached, the standard error and the confidence
-  interval are infinite, every item of the bank gives 1/4 at the default estimate, above 0.2, the likelihood ratios
-  are 0, below their bounds, and every item is predicted to reduce the prior's standard deviation of 1 by 0.089,
-  above PSER's 0.01. A stopper that still took the old arguments, or that needs a field the minimal context leaves at
-  its default, fails here.
+  interval are infinite, every item of the bank gives 1/4 at the default estimate, above 0.2, the likelihood-ratio
+  statistics are 0, below their bounds, and every item is predicted to reduce the prior's standard deviation of 1 by
+  0.089, above PSER's 0.01. A stopper that still took the old arguments, or that needs a field the minimal context
+  leaves at its default, fails here.
   """
   context = StepContext(item_bank=identical_1pl_bank(5, difficulty=0.0), rng=np.random.default_rng(0))
 
