@@ -773,11 +773,37 @@ window.runMermaid = runMermaid;</script>
                 <article class="bd-article">
                   
   <h1>Source code for catsim.stopping.base</h1><div class="highlight"><pre>
-<span></span><span class="sd">"""Base class for CAT stoppers."""</span>
+<span></span><span class="sd">"""Base class for CAT stoppers, and the helper the stoppers that look at the item bank share."""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">ABC</span><span class="p">,</span> <span class="n">abstractmethod</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntArray</span>
+
 <span class="kn">from</span><span class="w"> </span><span class="nn">..context</span><span class="w"> </span><span class="kn">import</span> <span class="n">StepContext</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_remaining</span><span class="p">(</span><span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntArray</span><span class="p">:</span>
+<span class="w">  </span><span class="sd">"""Return the indices of the items neither administered nor excluded, in ascending order.</span>
+
+<span class="sd">  ``catsim.selection.base.remaining`` does the same for selectors, but the stopping layer may not</span>
+<span class="sd">  import the selection layer, and a stopper needs an empty result where a selector raises.</span>
+
+<span class="sd">  Parameters</span>
+<span class="sd">  ----------</span>
+<span class="sd">  context : StepContext</span>
+<span class="sd">      The session to check.</span>
+
+<span class="sd">  Returns</span>
+<span class="sd">  -------</span>
+<span class="sd">  numpy.ndarray</span>
+<span class="sd">      The candidate item indices, possibly none.</span>
+<span class="sd">  """</span>
+  <span class="n">mask</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">item_bank</span><span class="o">.</span><span class="n">n_items</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+  <span class="c1"># numpy reads a tuple index as one index per axis, so the tuples go in as arrays</span>
+  <span class="n">mask</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">administered_items</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">intp</span><span class="p">)]</span> <span class="o">=</span> <span class="kc">False</span>
+  <span class="n">mask</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">excluded_items</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">intp</span><span class="p">)]</span> <span class="o">=</span> <span class="kc">False</span>
+  <span class="k">return</span> <span class="n">numpy</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="BaseStopper">

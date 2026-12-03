@@ -778,16 +778,19 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">KW_ONLY</span><span class="p">,</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">StrEnum</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">override</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">irt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.special</span><span class="w"> </span><span class="kn">import</span> <span class="n">ndtr</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseStopper</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseStopper</span><span class="p">,</span> <span class="n">_remaining</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+  <span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">FloatArray</span>
+
   <span class="kn">from</span><span class="w"> </span><span class="nn">..context</span><span class="w"> </span><span class="kn">import</span> <span class="n">StepContext</span>
 
 
@@ -809,6 +812,28 @@ window.runMermaid = runMermaid;</script>
   <span class="n">BELOW_CUT</span> <span class="o">=</span> <span class="s2">"below_cut"</span>
   <span class="n">ABOVE_CUT</span> <span class="o">=</span> <span class="s2">"above_cut"</span></div>
 
+
+
+<span class="c1"># Finkelman's (2008) thresholds lie in (0.5, 1]: at one half or below, a decision could be curtailed</span>
+<span class="c1"># while the opposite one is as likely.</span>
+<span class="n">_MIN_GAMMA</span> <span class="o">=</span> <span class="mf">0.5</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_region</span><span class="p">(</span><span class="n">cut_score</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">indifference</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">  </span><span class="sd">"""Raise a ValueError unless the cut score is finite and the indifference half-width positive and finite."""</span>
+  <span class="c1"># written so that NaN fails the checks too; an infinite point would make every statistic NaN</span>
+  <span class="k">if</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">cut_score</span><span class="p">):</span>
+    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"cut_score must be finite, got </span><span class="si">{</span><span class="n">cut_score</span><span class="si">}</span><span class="s2">"</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+  <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">indifference</span> <span class="o">&lt;</span> <span class="n">math</span><span class="o">.</span><span class="n">inf</span><span class="p">:</span>
+    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"indifference must be positive and finite, got </span><span class="si">{</span><span class="n">indifference</span><span class="si">}</span><span class="s2">"</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_log_likelihoods</span><span class="p">(</span><span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">,</span> <span class="n">points</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span><span class="p">:</span>
+<span class="w">  </span><span class="sd">"""Return the log-likelihood of the context's responses at each point, 0 before any response."""</span>
+  <span class="n">items</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">item_bank</span><span class="o">.</span><span class="n">get_items</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">administered_items</span><span class="p">)</span>
+  <span class="k">return</span> <span class="n">irt</span><span class="o">.</span><span class="n">log_likelihood</span><span class="p">(</span><span class="n">numpy</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">points</span><span class="p">),</span> <span class="p">[</span><span class="n">context</span><span class="o">.</span><span class="n">responses</span><span class="p">],</span> <span class="n">items</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
 
 
 <div class="viewcode-block" id="SPRTStopper">
@@ -874,14 +899,8 @@ window.runMermaid = runMermaid;</script>
 
   <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Validate the cut score, the indifference region and the error rates."""</span>
-    <span class="c1"># written so that NaN fails the checks too; an infinite point would make the statistic NaN</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cut_score</span><span class="p">):</span>
-      <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"cut_score must be finite, got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">cut_score</span><span class="si">}</span><span class="s2">"</span>
-      <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">indifference</span> <span class="o">&lt;</span> <span class="n">math</span><span class="o">.</span><span class="n">inf</span><span class="p">:</span>
-      <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"indifference must be positive and finite, got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">indifference</span><span class="si">}</span><span class="s2">"</span>
-      <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="c1"># a sum below 1 puts the lower bound below 0 and the upper one above it</span>
+    <span class="n">_check_region</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cut_score</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">indifference</span><span class="p">)</span>
+    <span class="c1"># a sum below 1 puts the lower bound below 0 and the upper one above it; NaN fails too</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">alpha</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">alpha</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">):</span>
       <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"alpha and beta must be positive with a sum below 1, got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alpha</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">beta</span><span class="si">}</span><span class="s2">"</span>
       <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
@@ -913,9 +932,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        :math:`\theta_c - \delta`: positive when the responses favor the upper end, 0 before any</span>
 <span class="sd">        response.</span>
 <span class="sd">    """</span>
-    <span class="n">points</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">cut_score</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">indifference</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">cut_score</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">indifference</span><span class="p">])</span>
-    <span class="n">items</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">item_bank</span><span class="o">.</span><span class="n">get_items</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">administered_items</span><span class="p">)</span>
-    <span class="n">at_lower</span><span class="p">,</span> <span class="n">at_upper</span> <span class="o">=</span> <span class="n">irt</span><span class="o">.</span><span class="n">log_likelihood</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="p">[</span><span class="n">context</span><span class="o">.</span><span class="n">responses</span><span class="p">],</span> <span class="n">items</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">at_lower</span><span class="p">,</span> <span class="n">at_upper</span> <span class="o">=</span> <span class="n">_log_likelihoods</span><span class="p">(</span>
+      <span class="n">context</span><span class="p">,</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cut_score</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">indifference</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">cut_score</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">indifference</span><span class="p">)</span>
+    <span class="p">)</span>
     <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">at_upper</span> <span class="o">-</span> <span class="n">at_lower</span><span class="p">)</span></div>
 
 
@@ -960,6 +979,396 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        ``ABOVE_CUT`` if the log-likelihood ratio is positive, ``BELOW_CUT`` otherwise.</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="n">Classification</span><span class="o">.</span><span class="n">ABOVE_CUT</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">log_likelihood_ratio</span><span class="p">(</span><span class="n">context</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">Classification</span><span class="o">.</span><span class="n">BELOW_CUT</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="GLRStopper">
+<a class="viewcode-back" href="../../../api/techniques/stopping/glr-stopper.html#catsim.stopping.GLRStopper">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">GLRStopper</span><span class="p">(</span><span class="n">BaseStopper</span><span class="p">):</span>
+<span class="w">  </span><span class="sa">r</span><span class="sd">"""Stop once a generalized likelihood ratio at the current estimate places the examinee on one side of a cut score.</span>
+
+<span class="sd">  Two statistics compare the likelihood of the responses at the estimate ``theta`` with that at each</span>
+<span class="sd">  end of an indifference region around the cut score, and the test stops once either reaches the</span>
+<span class="sd">  threshold. The method takes ``theta`` to be the maximum-likelihood estimate, so pair the stopper</span>
+<span class="sd">  with an ML estimator. :meth:`classify` gives the side of the cut, also for a test that a length cap</span>
+<span class="sd">  ended.</span>
+
+<span class="sd">  Parameters</span>
+<span class="sd">  ----------</span>
+<span class="sd">  cut_score : float</span>
+<span class="sd">      Cut score :math:`\theta_c`, the ability that separates the two classifications. Must be finite.</span>
+<span class="sd">  indifference : float, optional</span>
+<span class="sd">      Half-width :math:`\delta` of the indifference region around the cut score. Must be positive and</span>
+<span class="sd">      finite. Default is 0.2.</span>
+<span class="sd">  alpha : float, optional</span>
+<span class="sd">      Sets the default threshold, :math:`\log(1/\alpha)`, and nothing else: with one threshold for both</span>
+<span class="sd">      decisions, it sets neither error rate. Must be in (0, 1). Default is 0.05.</span>
+<span class="sd">  threshold : float or None, optional</span>
+<span class="sd">      Threshold of both statistics, in place of the one from `alpha`. Must be positive and finite.</span>
+<span class="sd">      Default is None.</span>
+
+<span class="sd">  Raises</span>
+<span class="sd">  ------</span>
+<span class="sd">  ValueError</span>
+<span class="sd">      If `cut_score` is not finite, `indifference` is not positive and finite, `alpha` is not in</span>
+<span class="sd">      (0, 1), or `threshold` is not positive and finite.</span>
+
+<span class="sd">  Notes</span>
+<span class="sd">  -----</span>
+<span class="sd">  For full algorithmic details, see :doc:`/api/techniques/stopping/glr-stopper`.</span>
+
+<span class="sd">  Examples</span>
+<span class="sd">  --------</span>
+<span class="sd">  Fifteen of twenty items of discrimination 1 at the cut score answered correctly put the</span>
+<span class="sd">  maximum-likelihood estimate at log 3:</span>
+
+<span class="sd">  &gt;&gt;&gt; import math</span>
+<span class="sd">  &gt;&gt;&gt; import numpy</span>
+<span class="sd">  &gt;&gt;&gt; from catsim import StepContext</span>
+<span class="sd">  &gt;&gt;&gt; from irtlib import ItemBank</span>
+<span class="sd">  &gt;&gt;&gt; from catsim.stopping import GLRStopper</span>
+<span class="sd">  &gt;&gt;&gt; stopper = GLRStopper(cut_score=0.0)</span>
+<span class="sd">  &gt;&gt;&gt; bank = ItemBank(numpy.tile([1.0, 0.0, 0.0, 1.0], (20, 1)))</span>
+<span class="sd">  &gt;&gt;&gt; context = StepContext(</span>
+<span class="sd">  ...   item_bank=bank,</span>
+<span class="sd">  ...   rng=numpy.random.default_rng(0),</span>
+<span class="sd">  ...   administered_items=tuple(range(20)),</span>
+<span class="sd">  ...   responses=(True,) * 15 + (False,) * 5,</span>
+<span class="sd">  ...   theta=math.log(3),</span>
+<span class="sd">  ... )</span>
+<span class="sd">  &gt;&gt;&gt; [round(statistic, 3) for statistic in stopper.statistics(context)], round(stopper.stopping_threshold, 3)</span>
+<span class="sd">  ([3.716, -inf], 2.996)</span>
+<span class="sd">  &gt;&gt;&gt; stopper.stop(context), stopper.classify(context)</span>
+<span class="sd">  (True, &lt;Classification.ABOVE_CUT: 'above_cut'&gt;)</span>
+<span class="sd">  """</span>
+
+  <span class="n">cut_score</span><span class="p">:</span> <span class="nb">float</span>
+  <span class="n">indifference</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.2</span>
+  <span class="n">alpha</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span>
+  <span class="n">threshold</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+
+  <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Validate the cut score, the indifference region, the error rate and the threshold."""</span>
+    <span class="n">_check_region</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cut_score</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">indifference</span><span class="p">)</span>
+    <span class="c1"># written so that NaN fails the checks too</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">alpha</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+      <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"alpha must be in (0, 1), got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alpha</span><span class="si">}</span><span class="s2">"</span>
+      <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="c1"># an infinite threshold would make a stopper that never holds</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">threshold</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">threshold</span> <span class="o">&lt;</span> <span class="n">math</span><span class="o">.</span><span class="n">inf</span><span class="p">:</span>
+      <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"threshold must be positive and finite, got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">threshold</span><span class="si">}</span><span class="s2">"</span>
+      <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+
+  <span class="nd">@property</span>
+  <span class="k">def</span><span class="w"> </span><span class="nf">stopping_threshold</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the threshold both statistics are compared with: `threshold`, or the one from `alpha`."""</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">threshold</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">threshold</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">alpha</span><span class="p">)</span>
+
+<div class="viewcode-block" id="GLRStopper.statistics">
+<a class="viewcode-back" href="../../../api/techniques/stopping/glr-stopper.html#catsim.stopping.GLRStopper.statistics">[docs]</a>
+  <span class="k">def</span><span class="w"> </span><span class="nf">statistics</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Return the statistics for classifying above and below the cut, ``-inf`` where one is not defined.</span>
+
+<span class="sd">    Inside the indifference region both are defined, and either can reach the threshold.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    context : StepContext</span>
+<span class="sd">        The session, of which the administered items, the responses and the estimate ``theta`` are</span>
+<span class="sd">        read; a context built by hand must set ``theta``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    tuple[float, float]</span>
+<span class="sd">        The log-likelihood of the responses at ``theta`` minus that at :math:`\theta_c - \delta`,</span>
+<span class="sd">        if ``theta`` is above that point, and minus that at :math:`\theta_c + \delta`, if</span>
+<span class="sd">        ``theta`` is below that one.</span>
+<span class="sd">    """</span>
+    <span class="n">theta</span><span class="p">,</span> <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">theta</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">cut_score</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">indifference</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">cut_score</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">indifference</span>
+    <span class="n">at_theta</span><span class="p">,</span> <span class="n">at_lower</span><span class="p">,</span> <span class="n">at_upper</span> <span class="o">=</span> <span class="n">_log_likelihoods</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="p">(</span><span class="n">theta</span><span class="p">,</span> <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span><span class="p">))</span>
+    <span class="n">above</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">at_theta</span> <span class="o">-</span> <span class="n">at_lower</span><span class="p">)</span> <span class="k">if</span> <span class="n">theta</span> <span class="o">&gt;</span> <span class="n">lower</span> <span class="k">else</span> <span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">inf</span>
+    <span class="n">below</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">at_theta</span> <span class="o">-</span> <span class="n">at_upper</span><span class="p">)</span> <span class="k">if</span> <span class="n">theta</span> <span class="o">&lt;</span> <span class="n">upper</span> <span class="k">else</span> <span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">inf</span>
+    <span class="k">return</span> <span class="n">above</span><span class="p">,</span> <span class="n">below</span></div>
+
+
+  <span class="k">def</span><span class="w"> </span><span class="nf">_decision</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Classification</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the side whose statistic reaches the threshold, above the cut if both do, or None."""</span>
+    <span class="n">above</span><span class="p">,</span> <span class="n">below</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">statistics</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">above</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">stopping_threshold</span><span class="p">:</span>
+      <span class="k">return</span> <span class="n">Classification</span><span class="o">.</span><span class="n">ABOVE_CUT</span>
+    <span class="k">if</span> <span class="n">below</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">stopping_threshold</span><span class="p">:</span>
+      <span class="k">return</span> <span class="n">Classification</span><span class="o">.</span><span class="n">BELOW_CUT</span>
+    <span class="k">return</span> <span class="kc">None</span>
+
+<div class="viewcode-block" id="GLRStopper.stop">
+<a class="viewcode-back" href="../../../api/techniques/stopping/glr-stopper.html#catsim.stopping.GLRStopper.stop">[docs]</a>
+  <span class="nd">@override</span>
+  <span class="k">def</span><span class="w"> </span><span class="nf">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return whether either statistic has reached the threshold.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    context : StepContext</span>
+<span class="sd">        The session to check.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    bool</span>
+<span class="sd">        True if a statistic is at least :attr:`stopping_threshold`, False otherwise.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_decision</span><span class="p">(</span><span class="n">context</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="GLRStopper.classify">
+<a class="viewcode-back" href="../../../api/techniques/stopping/glr-stopper.html#catsim.stopping.GLRStopper.classify">[docs]</a>
+  <span class="k">def</span><span class="w"> </span><span class="nf">classify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Classification</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the side of the cut score on which the session is classified.</span>
+
+<span class="sd">    Once a statistic reaches the threshold, it is that statistic's side, above the cut if both do.</span>
+<span class="sd">    For a test that ends with neither, as at a length cap, it is the side of the cut on which the</span>
+<span class="sd">    estimate ``theta`` lies.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    context : StepContext</span>
+<span class="sd">        The session to classify, such as a finished session's ``engine.context(session)``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Classification</span>
+<span class="sd">        The side that a statistic at the threshold decides; otherwise ``ABOVE_CUT`` if ``theta`` is</span>
+<span class="sd">        above the cut score, ``BELOW_CUT`` if not.</span>
+<span class="sd">    """</span>
+    <span class="n">decision</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_decision</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">decision</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+      <span class="k">return</span> <span class="n">decision</span>
+    <span class="k">return</span> <span class="n">Classification</span><span class="o">.</span><span class="n">ABOVE_CUT</span> <span class="k">if</span> <span class="n">context</span><span class="o">.</span><span class="n">theta</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">cut_score</span> <span class="k">else</span> <span class="n">Classification</span><span class="o">.</span><span class="n">BELOW_CUT</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="StochasticCurtailmentStopper">
+<a class="viewcode-back" href="../../../api/techniques/stopping/stochastic-curtailment-stopper.html#catsim.stopping.StochasticCurtailmentStopper">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">StochasticCurtailmentStopper</span><span class="p">(</span><span class="n">BaseStopper</span><span class="p">):</span>
+<span class="w">  </span><span class="sa">r</span><span class="sd">"""Stop the truncated SPRT early once its decision at the maximum length is settled or likely enough.</span>
+
+<span class="sd">  The stopper holds where the SPRT with the same settings does, at `max_items` items, and before</span>
+<span class="sd">  that once the decision the midpoint of the SPRT's bounds forces there is likely enough to agree</span>
+<span class="sd">  with the interim one. The items to come are the most informative remaining ones at the estimate</span>
+<span class="sd">  ``theta``.</span>
+
+<span class="sd">  Parameters</span>
+<span class="sd">  ----------</span>
+<span class="sd">  cut_score, indifference, alpha, beta</span>
+<span class="sd">      As for :class:`SPRTStopper`.</span>
+<span class="sd">  max_items : int</span>
+<span class="sd">      Maximum test length, at which the decision is forced. Keyword-only and required; must be at</span>
+<span class="sd">      least 1.</span>
+<span class="sd">  gamma_above : float, optional</span>
+<span class="sd">      Agreement probability at which an interim decision above the cut stops the test, in (0.5, 1].</span>
+<span class="sd">      Default is 0.975.</span>
+<span class="sd">  gamma_below : float, optional</span>
+<span class="sd">      Agreement probability at which an interim decision below the cut stops the test, in (0.5, 1].</span>
+<span class="sd">      Default is 0.975.</span>
+
+<span class="sd">  Raises</span>
+<span class="sd">  ------</span>
+<span class="sd">  ValueError</span>
+<span class="sd">      If `max_items` is below 1, a threshold is not in (0.5, 1], or as for :class:`SPRTStopper`.</span>
+
+<span class="sd">  Notes</span>
+<span class="sd">  -----</span>
+<span class="sd">  For full algorithmic details, see :doc:`/api/techniques/stopping/stochastic-curtailment-stopper`.</span>
+
+<span class="sd">  Examples</span>
+<span class="sd">  --------</span>
+<span class="sd">  On items of discrimination 1 at the cut score, each correct response adds 0.2 to the</span>
+<span class="sd">  log-likelihood ratio and each incorrect one takes 0.2 away. Six correct responses and one</span>
+<span class="sd">  incorrect one put it at 1.0, short of the SPRT's bound, with ten items to come:</span>
+
+<span class="sd">  &gt;&gt;&gt; import numpy</span>
+<span class="sd">  &gt;&gt;&gt; from catsim import StepContext</span>
+<span class="sd">  &gt;&gt;&gt; from irtlib import ItemBank</span>
+<span class="sd">  &gt;&gt;&gt; from catsim.stopping import StochasticCurtailmentStopper</span>
+<span class="sd">  &gt;&gt;&gt; stopper = StochasticCurtailmentStopper(cut_score=0.0, max_items=17)</span>
+<span class="sd">  &gt;&gt;&gt; bank = ItemBank(numpy.tile([1.0, 0.0, 0.0, 1.0], (30, 1)))</span>
+<span class="sd">  &gt;&gt;&gt; context = StepContext(</span>
+<span class="sd">  ...   item_bank=bank,</span>
+<span class="sd">  ...   rng=numpy.random.default_rng(0),</span>
+<span class="sd">  ...   administered_items=tuple(range(7)),</span>
+<span class="sd">  ...   responses=(True,) * 6 + (False,),</span>
+<span class="sd">  ... )</span>
+<span class="sd">  &gt;&gt;&gt; round(stopper.agreement_probability(context), 4), stopper.stop(context), stopper.classify(context)</span>
+<span class="sd">  (0.8984, False, &lt;Classification.ABOVE_CUT: 'above_cut'&gt;)</span>
+<span class="sd">  """</span>
+
+  <span class="n">cut_score</span><span class="p">:</span> <span class="nb">float</span>
+  <span class="n">indifference</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.2</span>
+  <span class="n">alpha</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span>
+  <span class="n">beta</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span>
+  <span class="n">_</span><span class="p">:</span> <span class="n">KW_ONLY</span>
+  <span class="n">max_items</span><span class="p">:</span> <span class="nb">int</span>
+  <span class="n">gamma_above</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.975</span>
+  <span class="n">gamma_below</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.975</span>
+  <span class="c1"># the SPRT with the same settings, derived from them: it checks them and decides at its bounds</span>
+  <span class="n">_sprt</span><span class="p">:</span> <span class="n">SPRTStopper</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">compare</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+  <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Validate the SPRT's parameters, the maximum length and the thresholds."""</span>
+    <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_sprt"</span><span class="p">,</span> <span class="n">SPRTStopper</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cut_score</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">indifference</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">alpha</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta</span><span class="p">))</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_items</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+      <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"max_items must be at least 1, got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">max_items</span><span class="si">}</span><span class="s2">"</span>
+      <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="c1"># written so that NaN fails the check too</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">_MIN_GAMMA</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">gamma_above</span> <span class="o">&lt;=</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">_MIN_GAMMA</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">gamma_below</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">):</span>
+      <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"gamma_above and gamma_below must be in (0.5, 1], got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">gamma_above</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">gamma_below</span><span class="si">}</span><span class="s2">"</span>
+      <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+
+  <span class="nd">@property</span>
+  <span class="k">def</span><span class="w"> </span><span class="nf">midpoint</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the midpoint of the SPRT's bounds, which decides the interim and the forced classification."""</span>
+    <span class="c1"># the log of a ratio of products rather than the mean of the two bounds, so that it is exactly 0</span>
+    <span class="c1"># when alpha equals beta</span>
+    <span class="k">return</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">((</span><span class="mi">1</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta</span><span class="p">)</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta</span> <span class="o">/</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">alpha</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">alpha</span><span class="p">)))</span>
+
+<div class="viewcode-block" id="StochasticCurtailmentStopper.log_likelihood_ratio">
+<a class="viewcode-back" href="../../../api/techniques/stopping/stochastic-curtailment-stopper.html#catsim.stopping.StochasticCurtailmentStopper.log_likelihood_ratio">[docs]</a>
+  <span class="k">def</span><span class="w"> </span><span class="nf">log_likelihood_ratio</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Return the SPRT's log-likelihood ratio of the responses, as :meth:`SPRTStopper.log_likelihood_ratio` does.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    context : StepContext</span>
+<span class="sd">        The session, of which only the administered items and the responses are read.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float</span>
+<span class="sd">        The log-likelihood of the responses at :math:`\theta_c + \delta` minus that at</span>
+<span class="sd">        :math:`\theta_c - \delta`, 0 before any response.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sprt</span><span class="o">.</span><span class="n">log_likelihood_ratio</span><span class="p">(</span><span class="n">context</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="StochasticCurtailmentStopper.classify">
+<a class="viewcode-back" href="../../../api/techniques/stopping/stochastic-curtailment-stopper.html#catsim.stopping.StochasticCurtailmentStopper.classify">[docs]</a>
+  <span class="k">def</span><span class="w"> </span><span class="nf">classify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Classification</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the interim decision, which after `max_items` items is the forced one.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    context : StepContext</span>
+<span class="sd">        The session to classify, such as a finished session's ``engine.context(session)``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Classification</span>
+<span class="sd">        ``ABOVE_CUT`` if the log-likelihood ratio is at least :attr:`midpoint`, ``BELOW_CUT``</span>
+<span class="sd">        otherwise.</span>
+<span class="sd">    """</span>
+    <span class="n">above</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">log_likelihood_ratio</span><span class="p">(</span><span class="n">context</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">midpoint</span>
+    <span class="k">return</span> <span class="n">Classification</span><span class="o">.</span><span class="n">ABOVE_CUT</span> <span class="k">if</span> <span class="n">above</span> <span class="k">else</span> <span class="n">Classification</span><span class="o">.</span><span class="n">BELOW_CUT</span></div>
+
+
+<div class="viewcode-block" id="StochasticCurtailmentStopper.agreement_probability">
+<a class="viewcode-back" href="../../../api/techniques/stopping/stochastic-curtailment-stopper.html#catsim.stopping.StochasticCurtailmentStopper.agreement_probability">[docs]</a>
+  <span class="k">def</span><span class="w"> </span><span class="nf">agreement_probability</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the probability that the decision forced at `max_items` items agrees with the interim one.</span>
+
+<span class="sd">    It is the normal approximation over the items to come, the smaller of its values at the two ends</span>
+<span class="sd">    of the indifference region.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    context : StepContext</span>
+<span class="sd">        The session to check, with ``theta`` the estimate at which the items to come are chosen.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float</span>
+<span class="sd">        The probability, 1 when no item is to come.</span>
+<span class="sd">    """</span>
+    <span class="n">items</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_to_come</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_agreement</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">log_likelihood_ratio</span><span class="p">(</span><span class="n">context</span><span class="p">),</span> <span class="n">items</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_increments</span><span class="p">(</span><span class="n">items</span><span class="p">))</span></div>
+
+
+  <span class="k">def</span><span class="w"> </span><span class="nf">_to_come</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the items to come: the most informative remaining ones at the estimate, up to `max_items`."""</span>
+    <span class="c1"># Finkelman (2008) chose them so for selection by information at the current estimate</span>
+    <span class="n">candidates</span> <span class="o">=</span> <span class="n">_remaining</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+    <span class="n">to_come</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">max_items</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">administered_items</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">item_bank</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">item_bank</span>
+    <span class="n">information</span> <span class="o">=</span> <span class="n">irt</span><span class="o">.</span><span class="n">information</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">theta</span><span class="p">,</span> <span class="n">item_bank</span><span class="o">.</span><span class="n">get_items</span><span class="p">(</span><span class="n">candidates</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">item_bank</span><span class="o">.</span><span class="n">get_items</span><span class="p">(</span><span class="n">candidates</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="o">-</span><span class="n">information</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)[:</span><span class="n">to_come</span><span class="p">]])</span>
+
+  <span class="k">def</span><span class="w"> </span><span class="nf">_increments</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">items</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">FloatArray</span><span class="p">,</span> <span class="n">FloatArray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return each item's change of the statistic after a correct and after an incorrect response."""</span>
+    <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cut_score</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">indifference</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">cut_score</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">indifference</span>
+    <span class="c1"># from the logits, so an item whose probability rounds to 0 or 1 at both points gives finite ratios</span>
+    <span class="n">log_p_upper</span><span class="p">,</span> <span class="n">log_q_upper</span> <span class="o">=</span> <span class="n">irt</span><span class="o">.</span><span class="n">log_response_probabilities</span><span class="p">(</span><span class="n">upper</span><span class="p">,</span> <span class="n">items</span><span class="p">)</span>
+    <span class="n">log_p_lower</span><span class="p">,</span> <span class="n">log_q_lower</span> <span class="o">=</span> <span class="n">irt</span><span class="o">.</span><span class="n">log_response_probabilities</span><span class="p">(</span><span class="n">lower</span><span class="p">,</span> <span class="n">items</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">log_p_upper</span> <span class="o">-</span> <span class="n">log_p_lower</span><span class="p">,</span> <span class="n">log_q_upper</span> <span class="o">-</span> <span class="n">log_q_lower</span>
+
+  <span class="k">def</span><span class="w"> </span><span class="nf">_agreement</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">statistic</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">items</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span> <span class="n">increments</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">FloatArray</span><span class="p">,</span> <span class="n">FloatArray</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the agreement probability of the statistic over the items to come, the smaller at the two points."""</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+      <span class="k">return</span> <span class="mf">1.0</span>
+    <span class="n">above</span> <span class="o">=</span> <span class="n">statistic</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">midpoint</span>
+    <span class="n">correct</span><span class="p">,</span> <span class="n">incorrect</span> <span class="o">=</span> <span class="n">increments</span>
+    <span class="n">probabilities</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">theta</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cut_score</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">indifference</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">cut_score</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">indifference</span><span class="p">):</span>
+      <span class="n">probability</span> <span class="o">=</span> <span class="n">irt</span><span class="o">.</span><span class="n">icc</span><span class="p">(</span><span class="n">theta</span><span class="p">,</span> <span class="n">items</span><span class="p">)</span>
+      <span class="n">means</span> <span class="o">=</span> <span class="n">probability</span> <span class="o">*</span> <span class="n">correct</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">probability</span><span class="p">)</span> <span class="o">*</span> <span class="n">incorrect</span>
+      <span class="n">variances</span> <span class="o">=</span> <span class="n">probability</span> <span class="o">*</span> <span class="n">correct</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">probability</span><span class="p">)</span> <span class="o">*</span> <span class="n">incorrect</span><span class="o">**</span><span class="mi">2</span> <span class="o">-</span> <span class="n">means</span><span class="o">**</span><span class="mi">2</span>
+      <span class="n">mean</span><span class="p">,</span> <span class="n">sd</span> <span class="o">=</span> <span class="n">statistic</span> <span class="o">+</span> <span class="nb">float</span><span class="p">(</span><span class="n">means</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">variances</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span> <span class="mf">0.0</span><span class="p">))</span>
+      <span class="k">if</span> <span class="n">sd</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">probabilities</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">1.0</span> <span class="k">if</span> <span class="p">(</span><span class="n">mean</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">midpoint</span><span class="p">)</span> <span class="o">==</span> <span class="n">above</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">)</span>
+        <span class="k">continue</span>
+      <span class="n">z</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">midpoint</span> <span class="o">-</span> <span class="n">mean</span><span class="p">)</span> <span class="o">/</span> <span class="n">sd</span>
+      <span class="n">probabilities</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">ndtr</span><span class="p">(</span><span class="o">-</span><span class="n">z</span><span class="p">)</span> <span class="k">if</span> <span class="n">above</span> <span class="k">else</span> <span class="n">ndtr</span><span class="p">(</span><span class="n">z</span><span class="p">)))</span>
+    <span class="k">return</span> <span class="nb">min</span><span class="p">(</span><span class="n">probabilities</span><span class="p">)</span>
+
+<div class="viewcode-block" id="StochasticCurtailmentStopper.stop">
+<a class="viewcode-back" href="../../../api/techniques/stopping/stochastic-curtailment-stopper.html#catsim.stopping.StochasticCurtailmentStopper.stop">[docs]</a>
+  <span class="nd">@override</span>
+  <span class="k">def</span><span class="w"> </span><span class="nf">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return whether the SPRT stops, the test is at `max_items`, or the forced decision is settled or likely enough.</span>
+
+<span class="sd">    An empty bank does not by itself stop the test before `max_items` items: the engine ends such a</span>
+<span class="sd">    session.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    context : StepContext</span>
+<span class="sd">        The session to check.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    bool</span>
+<span class="sd">        True if the SPRT with the same settings stops, `max_items` items have been administered, or,</span>
+<span class="sd">        with the ratio off the midpoint and items left in the bank, no responses to the items to come</span>
+<span class="sd">        could change the forced decision or the agreement probability is at least the interim</span>
+<span class="sd">        decision's threshold; False otherwise.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sprt</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="n">context</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">administered_items</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_items</span><span class="p">:</span>
+      <span class="k">return</span> <span class="kc">True</span>
+    <span class="n">statistic</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">log_likelihood_ratio</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+    <span class="n">items</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_to_come</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+    <span class="c1"># Finkelman's Equations 11 and 12 never curtail a statistic at the midpoint</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">statistic</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">midpoint</span><span class="p">:</span>
+      <span class="k">return</span> <span class="kc">False</span>
+    <span class="n">above</span> <span class="o">=</span> <span class="n">statistic</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">midpoint</span>
+    <span class="n">increments</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_increments</span><span class="p">(</span><span class="n">items</span><span class="p">)</span>
+    <span class="n">correct</span><span class="p">,</span> <span class="n">incorrect</span> <span class="o">=</span> <span class="n">increments</span>
+    <span class="c1"># a correct response raises the statistic and an incorrect one lowers it, so the forced decision</span>
+    <span class="c1"># is settled if the responses least favorable to the interim decision leave it unchanged</span>
+    <span class="n">least_favorable</span> <span class="o">=</span> <span class="n">statistic</span> <span class="o">+</span> <span class="nb">float</span><span class="p">(</span><span class="n">incorrect</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="k">if</span> <span class="n">above</span> <span class="k">else</span> <span class="n">correct</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">least_favorable</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">midpoint</span><span class="p">)</span> <span class="o">==</span> <span class="n">above</span><span class="p">:</span>
+      <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_agreement</span><span class="p">(</span><span class="n">statistic</span><span class="p">,</span> <span class="n">items</span><span class="p">,</span> <span class="n">increments</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">gamma_above</span> <span class="k">if</span> <span class="n">above</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">gamma_below</span><span class="p">)</span></div>
 </div>
 
 </pre></div>

@@ -746,6 +746,8 @@ window.runMermaid = runMermaid;</script>
 <li class="toctree-l2"><a class="reference internal" href="confidence-interval-stopper.html">Confidence Interval Stopper</a></li>
 <li class="toctree-l2"><a class="reference internal" href="min-info-bank-stopper.html">Minimum Information in Bank Stopper</a></li>
 <li class="toctree-l2"><a class="reference internal" href="sprt-stopper.html">Sequential Probability Ratio Test Stopper</a></li>
+<li class="toctree-l2"><a class="reference internal" href="glr-stopper.html">Generalized Likelihood Ratio Stopper</a></li>
+<li class="toctree-l2"><a class="reference internal" href="stochastic-curtailment-stopper.html">Stochastic Curtailment Stopper</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="../initialization/index.html">Initialization Techniques</a></li>
@@ -824,6 +826,8 @@ one criterion, and a <a class="reference internal" href="#catsim.stopping.StopRu
 <li class="toctree-l1"><a class="reference internal" href="confidence-interval-stopper.html">Confidence Interval Stopper</a></li>
 <li class="toctree-l1"><a class="reference internal" href="min-info-bank-stopper.html">Minimum Information in Bank Stopper</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sprt-stopper.html">Sequential Probability Ratio Test Stopper</a></li>
+<li class="toctree-l1"><a class="reference internal" href="glr-stopper.html">Generalized Likelihood Ratio Stopper</a></li>
+<li class="toctree-l1"><a class="reference internal" href="stochastic-curtailment-stopper.html">Stochastic Curtailment Stopper</a></li>
 </ul>
 </div>
 </section>
@@ -968,13 +972,17 @@ otherwise.</p>
 </section>
 <section id="classifying-examinees">
 <span id="id2"></span><h2>Classifying examinees<a class="headerlink" href="#classifying-examinees" title="Link to this heading">#</a></h2>
-<p>A classification stopper, such as the
-<a class="reference internal" href="sprt-stopper.html"><span class="doc">SPRT stopper</span></a>, ends the test once the
-responses place the examinee on one side of a cut score. Its <code class="docutils literal notranslate"><span class="pre">classify</span></code> method
+<p>A classification stopper, the
+<a class="reference internal" href="sprt-stopper.html"><span class="doc">SPRT</span></a>, the
+<a class="reference internal" href="glr-stopper.html"><span class="doc">GLR</span></a> or the
+<a class="reference internal" href="stochastic-curtailment-stopper.html"><span class="doc">stochastic curtailment stopper</span></a>,
+ends the test once the responses place the examinee on one side of a cut score.
+Its <code class="docutils literal notranslate"><span class="pre">classify</span></code> method
 returns that side as a <a class="reference internal" href="#catsim.stopping.Classification" title="catsim.stopping.Classification"><code class="xref py py-class docutils literal notranslate"><span class="pre">Classification</span></code></a>. Asked with a
-finished session’s context, it classifies the session whichever stopper ended it,
-the length cap included; <a class="reference internal" href="#catsim.stopping.StopRule.satisfied" title="catsim.stopping.StopRule.satisfied"><code class="xref py py-meth docutils literal notranslate"><span class="pre">satisfied()</span></code></a> with the same
-context tells which stoppers hold.</p>
+finished session’s context, which carries the session’s items, responses and final
+estimate, it classifies the session whichever stopper ended it, the length cap
+included; <a class="reference internal" href="#catsim.stopping.StopRule.satisfied" title="catsim.stopping.StopRule.satisfied"><code class="xref py py-meth docutils literal notranslate"><span class="pre">satisfied()</span></code></a> with the same context tells
+which stoppers hold.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ItemBank</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">catsim</span><span class="w"> </span><span class="kn">import</span> <span class="n">CatEngine</span><span class="p">,</span> <span class="n">simulate</span>
@@ -1020,10 +1028,12 @@ responses favor.</p>
 <pre  class="mermaid">
         classDiagram
   BaseStopper &lt;|-- ConfidenceIntervalStopper
+  BaseStopper &lt;|-- GLRStopper
   BaseStopper &lt;|-- MaxLengthStopper
   BaseStopper &lt;|-- MinInfoInBankStopper
   BaseStopper &lt;|-- SPRTStopper
   BaseStopper &lt;|-- StandardErrorStopper
+  BaseStopper &lt;|-- StochasticCurtailmentStopper
   BaseStopper &lt;|-- StopRule
     </pre></section>
 <section id="references">

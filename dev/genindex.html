@@ -782,9 +782,11 @@ window.runMermaid = runMermaid;</script>
         <li><a href="api/techniques/selection/proportional-selector.html#catsim.selection.ProportionalSelector.acceleration">(catsim.selection.ProportionalSelector property)</a>
 </li>
       </ul></li>
+      <li><a href="api/exposure.html#catsim.exposure.BaseExposureControl.accept">accept() (catsim.exposure.BaseExposureControl method)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/exposure.html#catsim.exposure.BaseExposureControl.accept">accept() (catsim.exposure.BaseExposureControl method)</a>
+      <li><a href="api/techniques/stopping/stochastic-curtailment-stopper.html#catsim.stopping.StochasticCurtailmentStopper.agreement_probability">agreement_probability() (catsim.stopping.StochasticCurtailmentStopper method)</a>
 </li>
       <li><a href="api/engine.html#catsim.CatEngine.answer">answer() (catsim.CatEngine method)</a>
 </li>
@@ -898,8 +900,14 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="api/techniques/stopping/index.html#catsim.stopping.Classification">Classification (class in catsim.stopping)</a>
 </li>
-      <li><a href="api/techniques/stopping/sprt-stopper.html#catsim.stopping.SPRTStopper.classify">classify() (catsim.stopping.SPRTStopper method)</a>
+      <li><a href="api/techniques/stopping/glr-stopper.html#catsim.stopping.GLRStopper.classify">classify() (catsim.stopping.GLRStopper method)</a>
+
+      <ul>
+        <li><a href="api/techniques/stopping/sprt-stopper.html#catsim.stopping.SPRTStopper.classify">(catsim.stopping.SPRTStopper method)</a>
 </li>
+        <li><a href="api/techniques/stopping/stochastic-curtailment-stopper.html#catsim.stopping.StochasticCurtailmentStopper.classify">(catsim.stopping.StochasticCurtailmentStopper method)</a>
+</li>
+      </ul></li>
       <li><a href="api/techniques/selection/cluster-selector.html#catsim.selection.ClusterMethod">ClusterMethod (class in catsim.selection)</a>
 </li>
       <li><a href="api/techniques/selection/cluster-selector.html#catsim.selection.ClusterSelector.clusters">clusters (catsim.selection.ClusterSelector property)</a>
@@ -974,6 +982,8 @@ window.runMermaid = runMermaid;</script>
 <h2 id="G">G</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/techniques/stopping/glr-stopper.html#catsim.stopping.GLRStopper">GLRStopper (class in catsim.stopping)</a>
+</li>
       <li><a href="api/techniques/estimation/eap-estimator.html#catsim.estimation.EAPEstimator.grid">grid (catsim.estimation.EAPEstimator property)</a>
 
       <ul>
@@ -1035,7 +1045,11 @@ window.runMermaid = runMermaid;</script>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/techniques/stopping/sprt-stopper.html#catsim.stopping.SPRTStopper.log_likelihood_ratio">log_likelihood_ratio() (catsim.stopping.SPRTStopper method)</a>
+
+      <ul>
+        <li><a href="api/techniques/stopping/stochastic-curtailment-stopper.html#catsim.stopping.StochasticCurtailmentStopper.log_likelihood_ratio">(catsim.stopping.StochasticCurtailmentStopper method)</a>
 </li>
+      </ul></li>
       <li><a href="api/techniques/stopping/sprt-stopper.html#catsim.stopping.SPRTStopper.lower">lower (catsim.stopping.SPRTStopper property)</a>
 </li>
   </ul></td>
@@ -1067,6 +1081,8 @@ window.runMermaid = runMermaid;</script>
       <li><a href="api/plot.html#catsim.plot.metric_by_ability">metric_by_ability() (in module catsim.plot)</a>
 </li>
       <li><a href="api/plot.html#catsim.plot.metric_by_length">metric_by_length() (in module catsim.plot)</a>
+</li>
+      <li><a href="api/techniques/stopping/stochastic-curtailment-stopper.html#catsim.stopping.StochasticCurtailmentStopper.midpoint">midpoint (catsim.stopping.StochasticCurtailmentStopper property)</a>
 </li>
       <li><a href="api/techniques/stopping/min-info-bank-stopper.html#catsim.stopping.MinInfoInBankStopper">MinInfoInBankStopper (class in catsim.stopping)</a>
 </li>
@@ -1243,12 +1259,12 @@ window.runMermaid = runMermaid;</script>
       </ul></li>
       <li><a href="api/engine.html#catsim.Selection">Selection (class in catsim)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/session.html#catsim.Session">Session (class in catsim)</a>
 </li>
       <li><a href="api/plot.html#catsim.plot.session_progress">session_progress() (in module catsim.plot)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/simulation.html#catsim.simulate">simulate() (in module catsim)</a>
 </li>
       <li><a href="api/simulation.html#catsim.SimulationResult">SimulationResult (class in catsim)</a>
@@ -1259,14 +1275,20 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="api/engine.html#catsim.CatEngine.start">start() (catsim.CatEngine method)</a>
 </li>
+      <li><a href="api/techniques/stopping/glr-stopper.html#catsim.stopping.GLRStopper.statistics">statistics() (catsim.stopping.GLRStopper method)</a>
+</li>
       <li><a href="api/context.html#catsim.StepContext">StepContext (class in catsim)</a>
 </li>
       <li><a href="api/simulation.html#catsim.SimulationResult.steps">steps() (catsim.SimulationResult method)</a>
+</li>
+      <li><a href="api/techniques/stopping/stochastic-curtailment-stopper.html#catsim.stopping.StochasticCurtailmentStopper">StochasticCurtailmentStopper (class in catsim.stopping)</a>
 </li>
       <li><a href="api/techniques/stopping/index.html#catsim.stopping.BaseStopper.stop">stop() (catsim.stopping.BaseStopper method)</a>
 
       <ul>
         <li><a href="api/techniques/stopping/confidence-interval-stopper.html#catsim.stopping.ConfidenceIntervalStopper.stop">(catsim.stopping.ConfidenceIntervalStopper method)</a>
+</li>
+        <li><a href="api/techniques/stopping/glr-stopper.html#catsim.stopping.GLRStopper.stop">(catsim.stopping.GLRStopper method)</a>
 </li>
         <li><a href="api/techniques/stopping/max-length-stopper.html#catsim.stopping.MaxLengthStopper.stop">(catsim.stopping.MaxLengthStopper method)</a>
 </li>
@@ -1276,9 +1298,13 @@ window.runMermaid = runMermaid;</script>
 </li>
         <li><a href="api/techniques/stopping/standard-error-stopper.html#catsim.stopping.StandardErrorStopper.stop">(catsim.stopping.StandardErrorStopper method)</a>
 </li>
+        <li><a href="api/techniques/stopping/stochastic-curtailment-stopper.html#catsim.stopping.StochasticCurtailmentStopper.stop">(catsim.stopping.StochasticCurtailmentStopper method)</a>
+</li>
         <li><a href="api/techniques/stopping/index.html#catsim.stopping.StopRule.stop">(catsim.stopping.StopRule method)</a>
 </li>
       </ul></li>
+      <li><a href="api/techniques/stopping/glr-stopper.html#catsim.stopping.GLRStopper.stopping_threshold">stopping_threshold (catsim.stopping.GLRStopper property)</a>
+</li>
       <li><a href="api/session.html#catsim.StopReason">StopReason (class in catsim)</a>
 </li>
       <li><a href="api/techniques/stopping/index.html#catsim.stopping.StopRule">StopRule (class in catsim.stopping)</a>

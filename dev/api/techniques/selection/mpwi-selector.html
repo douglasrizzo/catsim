@@ -483,7 +483,7 @@ rather than by their likelihood. Like MLWI it needs no point estimate, and
 averages information over the abilities the responses leave plausible. The
 posterior adds the prior, which can carry what is known about the examinee
 before the test, such as background variables related to ability: the
-advantage <span class="bibtex-citation" id="id2">van der Linden [<a class="reference internal" href="#id49" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf.">1996</a>, p. 10]</span> gives for the criterion.</p>
+advantage <span class="bibtex-citation" id="id2">van der Linden [<a class="reference internal" href="#id51" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf.">1996</a>, p. 10]</span> gives for the criterion.</p>
 <p><span class="bibtex-citation" id="id3">Choi and Swartz [<a class="reference internal" href="#id28" title="S. W. Choi and R. J. Swartz. Comparison of CAT item selection criteria for polytomous items. Applied Psychological Measurement, 33(6):419–440, 2009. Open copy: https://pmc.ncbi.nlm.nih.gov/articles/PMC2791416/. doi:10.1177/0146621608327801.">2009</a>, Equation 5 and Appendix]</span> prove that the maximum expected
 posterior weighted information criterion, which also averages over the
 candidate item’s possible responses, selects the same item as MPWI for any
@@ -502,12 +502,12 @@ gives the same tests.</p>
 <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/item-response-functions.html#irtlib.irt.information" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.irt.information()</span></code></a>, and <span class="math notranslate nohighlight">\(p(\theta \mid \mathbf{u})\)</span> is the
 posterior density of <span class="math notranslate nohighlight">\(\theta\)</span> given the responses <span class="math notranslate nohighlight">\(\mathbf{u}\)</span>: the prior
 density times the likelihood <span class="math notranslate nohighlight">\(L(\theta)\)</span>, normalized
-<span class="bibtex-citation" id="id4">[<a class="reference internal" href="#id49" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf.">van der Linden, 1996</a>, p. 7, Equation 8]</span>. Before any response it is the
+<span class="bibtex-citation" id="id4">[<a class="reference internal" href="#id51" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf.">van der Linden, 1996</a>, p. 7, Equation 8]</span>. Before any response it is the
 prior. The selector chooses the item, neither administered nor excluded, with
 the largest <span class="math notranslate nohighlight">\(\mathrm{MPWI}_i\)</span>. It does not use the current estimate
 <span class="math notranslate nohighlight">\(\hat{\theta}\)</span>.</p>
 <p>This is the maximum posterior expected information criterion of van der
-Linden’s <span class="bibtex-citation" id="id5"><a class="reference internal" href="#id49" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf.">1996</a></span> report (p. 10, Equation 12), which
+Linden’s <span class="bibtex-citation" id="id5"><a class="reference internal" href="#id51" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf.">1996</a></span> report (p. 10, Equation 12), which
 preceded the <span class="bibtex-citation" id="id6"><a class="reference internal" href="#id27" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Psychometrika, 63(2):201–216, 1998. Not openly available; the 1996 research report of the same title preceded it. doi:10.1007/BF02294775.">1998</a></span> article. The sentence that
 introduces it says “minimize”; the equation and the criterion’s name maximize,
 as catsim does. The report weights the observed information
@@ -626,7 +626,7 @@ remaining item with the largest weighted information.</p></li>
 <span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id8">MR12</a><span class="fn-bracket">]</span></span>
 <p>D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. <em>Journal of Statistical Software</em>, 48(8):1–31, 2012. Open access. <a class="reference external" href="https://doi.org/10.18637/jss.v048.i08">doi:10.18637/jss.v048.i08</a>.</p>
 </div>
-<div class="citation" id="id49" role="doc-biblioentry">
+<div class="citation" id="id51" role="doc-biblioentry">
 <span class="label"><span class="fn-bracket">[</span>vdL96<span class="fn-bracket">]</span></span>
 <span class="backrefs">(<a role="doc-backlink" href="#id2">1</a>,<a role="doc-backlink" href="#id4">2</a>,<a role="doc-backlink" href="#id5">3</a>)</span>
 <p>W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: <a class="reference external" href="https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf">https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf</a>.</p>

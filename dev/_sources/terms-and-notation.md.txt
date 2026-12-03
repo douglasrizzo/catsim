@@ -171,7 +171,8 @@ decile
 | $\hat{\theta}$ | ability estimate | `theta`, `current_theta` |
 | $\theta_c$ | cut score | `cut_score` |
 | $\delta$ | half-width of an interval around an ability, such as the indifference region around $\theta_c$ | `indifference`; `interval` of the interval-information selector |
-| $\alpha$, $\beta$ | nominal error rates of the SPRT stopper: the probabilities of classifying above the cut an examinee at $\theta_c - \delta$ and below it an examinee at $\theta_c + \delta$ | `alpha`, `beta` of `SPRTStopper` |
+| $\alpha$, $\beta$ | nominal error rates of the SPRT and stochastic-curtailment stoppers: the probabilities of classifying above the cut an examinee at $\theta_c - \delta$ and below it an examinee at $\theta_c + \delta$ | `alpha`, `beta` of `SPRTStopper` and `StochasticCurtailmentStopper` |
+| $\gamma$, $\gamma'$ | a probability level: the confidence level of an interval; the stochastic-curtailment stopper's thresholds of its agreement probability, $\gamma$ for a decision below the cut and $\gamma'$ for one above | `confidence`; `gamma_below`, `gamma_above` |
 | $i$ | item index | `item`, an item's row in the `ItemBank` |
 | $a_i$, $b_i$, $c_i$, $d_i$ | discrimination, difficulty, guessing parameter and upper asymptote of item $i$ | `discrimination`, `difficulty`, `pseudo_guessing`, `upper_asymptote` |
 | $D$ | scaling constant, which some sources multiply each discrimination by; irtlib's models have none, $D = 1$ | the `D` argument of `ItemBank`, `ItemBank.from_csv` and `ItemBank.to_csv` |
@@ -183,7 +184,9 @@ decile
 | $u_i$ | response to item $i$: 1 if correct, 0 if not | an entry of `responses` |
 | $\mathbf{u}$ | responses $(u_1, \dots, u_n)$ | `responses` |
 | $L(\theta)$ | likelihood of the responses at ability $\theta$ | |
+| $\Lambda_n$ | log-likelihood ratio of the first $n$ responses, $\log L(\theta_c + \delta) - \log L(\theta_c - \delta)$ | `log_likelihood_ratio` of `SPRTStopper` and `StochasticCurtailmentStopper` |
 | $n$ | test length, the number of administered items | `test_length` |
+| $n_{\max}$ | maximum test length | `max_items` |
 | $N$ | number of examinees | `len(result.sessions)` |
 | $j$ | examinee index | the `session` column of a simulation result's tables |
 | $M$ | bank size, the number of items in the item bank | `ItemBank.n_items` |
