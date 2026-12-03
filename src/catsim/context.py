@@ -48,7 +48,7 @@ class StepContext:
   ... )
   >>> estimate = EAPEstimator().estimate(context)
   >>> round(estimate.theta, 3), round(estimate.se, 3), estimate.evaluations
-  (-0.427, 0.978, 121)
+  (-0.885, 0.9, 121)
 
   The context checks its fields when it is built, so a strategy receives checked inputs. A
   wrapper passes a changed copy on with :func:`dataclasses.replace`, which checks it the same way.

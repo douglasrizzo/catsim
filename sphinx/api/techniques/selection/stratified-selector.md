@@ -64,8 +64,10 @@ $$
 {py:func}`irtlib.irt.max_info_theta` computes $\theta_i^{\max}$.
 
 {cite:t}`Barrada2006{p. 157, Equations 1 and 2}` give $I_i^{\max}$ and
-$\theta_i^{\max}$ in closed form for the 3PL model, with the scaling constant
-$D = 1.7$; irtlib's response functions use no scaling constant.
+$\theta_i^{\max}$ in closed form for the 3PL model with the scaling constant
+$D = 1.7$, which multiplies every discrimination. irtlib's models have none, $D = 1$, and a bank
+built with `D=1.7` converts such discriminations
+({external+irtlib:doc}`Terms and Notation <terms-and-notation>`).
 
 **Strata without blocking.** Items are sorted by increasing $k_i$ and split
 into $S$ contiguous strata of $\lfloor M/S \rfloor$ items, the first

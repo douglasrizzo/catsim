@@ -57,8 +57,8 @@ print(round(session.current_theta, 2), round(session.current_se, 2), session.sto
 ```
 
 ```text
-51 item_051
-0.35 0.95 None
+173 item_173
+0.45 0.9 None
 ```
 
 `select` returns a {py:class}`~catsim.Selection`: the item to show, the session to answer it in
@@ -93,7 +93,7 @@ print(len(session.administered_items), session.stop_reason, round(session.curren
 ```
 
 ```text
-17 stopper 0.57
+8 stopper 0.49
 ```
 
 In an application the loop is spread over requests: one calls `select` and shows the item, a later
@@ -193,7 +193,7 @@ print(first, engine.select(session, rng=rng, exposure_rates=rates).item)
 ```
 
 ```text
-51 173
+173 143
 ```
 
 An application that keeps proposal counts, for example to calibrate an exposure control, adds each

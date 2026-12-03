@@ -77,7 +77,7 @@ population array identical to compare one examinee across runs.
 
 Two engines run on the same seed and examinees give every examinee the same answer to every item,
 whichever items each engine chooses. Here an engine with randomesque selection gives the first
-examinee 14 of the items the first engine gave, and the answers to them agree:
+examinee 4 of the items the first engine gave, and the answers to them agree:
 
 ```pycon
 >>> from catsim.selection import RandomesqueSelector
@@ -87,7 +87,7 @@ examinee 14 of the items the first engine gave, and the answers to them agree:
 >>> others = dict(zip(second.sessions[0].administered_items, second.sessions[0].responses))
 >>> shared = answers.keys() & others.keys()
 >>> len(shared), all(answers[item] == others[item] for item in shared)
-(14, True)
+(4, True)
 ```
 
 These are *common random numbers*: the difference between two strategies run on the same seed is
@@ -113,14 +113,16 @@ print(f"Monte Carlo error of the first replication's RMSE {results[0].rmse().mc_
 ```
 
 ```text
-RMSE 0.472, standard deviation over replications 0.116
-Monte Carlo error of the first replication's RMSE 0.108
+RMSE 0.426, standard deviation over replications 0.204
+Monte Carlo error of the first replication's RMSE 0.082
 ```
 
 The whole study repeats from its seeds. Give every configuration you compare the same seeds, so that
 the comparison uses common random numbers. Each run's metrics come with Monte Carlo errors, which
-estimate this spread from the run alone: 0.108 for the first replication, against 0.116 over the
-ten. Under exposure feedback the errors are approximations, and replications give the exact spread.
+estimate this spread from the run alone: 0.082 for the first replication, against 0.204 over the
+ten. With ten examinees, both are rough: in the third replication, one estimate 2.69 away from its
+examinee's ability raises the RMSE to 0.941. Under exposure feedback the errors are approximations,
+and replications give the exact spread.
 
 ## Parts and Workers
 

@@ -243,20 +243,20 @@ lengths = result.examinees()["test_length"]
 first_items = {session.administered_items[0] for session in result.sessions}
 print(areas[list(result.sessions[0].administered_items[:9])])
 print(f"{len(first_items)} first items, highest exposure rate {result.exposure_rates().value.max():.2f}")
-print(f"{numpy.sum(lengths < 30)} tests end before 30 items; RMSE {result.rmse().value:.3f}")
+print(f"tests that end before 30 items: {numpy.sum(lengths < 30)}; RMSE {result.rmse().value:.3f}")
 ```
 
 ```text
 [0 1 2 0 1 2 0 1 2]
-26 first items, highest exposure rate 0.30
-8 tests end before 30 items; RMSE 0.358
+20 first items, highest exposure rate 0.30
+tests that end before 30 items: 1; RMSE 0.241
 ```
 
 Each test takes its items from the three areas in turn, as the first nine items of the first test
-show. The initializer spreads the first items over 26 items of the bank, and the selector's cap
-keeps every item's exposure rate at 0.3 or below. The 8 tests that end before the cap are all of
-examinees whose ability lies beyond ±1.9: the bank has few informative items there, and the stopper
-ends the test once it has given them.
+show. The initializer spreads the first items over 20 items of the bank, and the selector's cap
+keeps every item's exposure rate at 0.3 or below. The one test that ends before the cap is of an
+examinee whose ability is 2.46: the bank has few informative items there, and the stopper ends the
+test once it has given them.
 
 An exposure control is written the same way: subclass
 {py:class}`~catsim.exposure.BaseExposureControl` and implement `accept(context, item)`, which says

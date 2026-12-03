@@ -91,11 +91,11 @@ print(f"overlap rate: {result.overlap_rate()}")
 ```
 
 ```text
-bias: -0.010 ± 0.017
-rmse: 0.370 ± 0.011
-test_length: 25.144 ± 0.117
-se: 0.350 ± 0.001
-tests at the 30-item cap: 0.13
+bias: 0.025 ± 0.016
+rmse: 0.350 ± 0.016
+test_length: 11.478 ± 0.135
+se: 0.339 ± 0.000
+tests at the 30-item cap: 0.01
 highest exposure rate: 1.00
 overlap rate: None
 ```
@@ -113,8 +113,8 @@ formulas.
 | `exposure_rates()`, `proposal_rates()` | for each item, the share of examinees given it, and the share for whom the selector proposed it; they differ only when the engine has an exposure control |
 | `overlap_rate()` | the expected share of items two examinees have in common, or `None` |
 
-In this run the bias is close to 0 and the RMSE close to the 0.35 target. Tests take 25 items on
-average, and 13% of them end at the 30-item cap, most with a standard error still above 0.35: the
+In this run the bias is close to 0 and the RMSE close to the 0.35 target. Tests take 11.5 items on
+average, and 1% of them end at the 30-item cap, most with a standard error still above 0.35: the
 bank has too few informative items at those examinees' abilities. The highest exposure rate is 1,
 because every test starts at the same estimate and so with the same item. The overlap rate is
 `None`: its formula assumes that every examinee takes the same number of items, so it exists only
@@ -142,9 +142,9 @@ for decile in (0, 4, 9):
 
 ```text
 ['session', 'position', 'item', 'name', 'response', 'theta', 'se', 'evaluations', 'true_theta']
-decile 0: mean ability -1.77, bias +0.30, RMSE 0.48, length 27.4
-decile 4: mean ability -0.21, bias +0.00, RMSE 0.31, length 23.6
-decile 9: mean ability +1.76, bias -0.29, RMSE 0.46, length 28.2
+decile 0: mean ability -1.77, bias +0.36, RMSE 0.58, length 12.0
+decile 4: mean ability -0.21, bias +0.05, RMSE 0.28, length 10.5
+decile 9: mean ability +1.76, bias -0.21, RMSE 0.43, length 15.5
 ```
 
 The examinees at both ends of the scale get longer tests and less accurate estimates: the bank has
@@ -175,13 +175,13 @@ except ValueError as error:
 ```
 
 ```text
-mean test length 27.8
+mean test length 12.8
 rmse needs the examinees' true abilities, and this result has none; pass true_thetas to simulate with the responses when they are known
 ```
 
 An examinee is given only the items they answered, and one who runs out of them ends with
 `StopReason.NO_ITEMS`. With half the bank
-to choose from, the tests take 27.8 items on average, against 25.1, to reach the same precision.
+to choose from, the tests take 12.8 items on average, against 11.5, to reach the same precision.
 Recorded examinees have no known abilities, so the metrics that compare estimates with true
 abilities raise, and so does `deciles()`. Passing `true_thetas` with `responses` gives them, as for a
 matrix a study draws itself; that is also how to simulate examinees who answer by another model than
@@ -220,22 +220,22 @@ for first, second in pairs:
 ```
 
 ```text
-max info: RMSE 0.353, length 25.1, top exposure 1.00
-max info, r_max=0.2: RMSE 0.360, length 28.2, top exposure 0.20
-randomesque: RMSE 0.351, length 25.3, top exposure 0.79
-max info, r_max=0.2 minus randomesque: RMSE +0.009 ± 0.006
-max info minus randomesque: RMSE +0.002 ± 0.003
-max info minus max info, r_max=0.2: RMSE -0.007 ± 0.005
+max info: RMSE 0.342, length 11.5, top exposure 1.00
+max info, r_max=0.2: RMSE 0.345, length 12.3, top exposure 0.20
+randomesque: RMSE 0.349, length 11.9, top exposure 0.51
+max info, r_max=0.2 minus randomesque: RMSE -0.004 ± 0.005
+max info minus randomesque: RMSE -0.007 ± 0.006
+max info minus max info, r_max=0.2: RMSE -0.003 ± 0.005
 ```
 
 The output shows the trade-off between precision and exposure. The cap `r_max=0.2` keeps every
-item's rate at or below 0.2, at the cost of about three more items per test. Randomesque selection,
-which draws each item from the five most informative, lowers the highest rate to about 0.8 at no
-visible cost in length. The RMSEs, though, differ by less than two standard errors of their
+item's rate at or below 0.2, at the cost of about one more item per test. Randomesque selection,
+which draws each item from the five most informative, lowers the highest rate to about 0.5, at the
+cost of less than half an item. The RMSEs, though, differ by less than two standard errors of their
 differences: ranking the selectors by RMSE would take more replications or more examinees.
 
-Those standard errors, 0.003 to 0.006, are smaller than the Monte Carlo error of one run's RMSE,
-0.011 above. On the same seed, every selector meets the same examinees with the same answers to
+Those standard errors, 0.005 to 0.006, are smaller than the Monte Carlo error of one run's RMSE,
+0.016 above. On the same seed, every selector meets the same examinees with the same answers to
 every item (*common random numbers*, {doc}`reproducibility`), so much of the noise cancels in their
 difference. The selection page compares the
 {doc}`exposure-control methods </api/techniques/selection/index>`.
