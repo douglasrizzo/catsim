@@ -182,6 +182,7 @@ decile
 | $D$ | scaling constant, which some sources multiply each discrimination by; irtlib's models have none, $D = 1$ | the `D` argument of `ItemBank`, `ItemBank.from_csv` and `ItemBank.to_csv` |
 | $P_i(\theta)$ | probability of a correct response to item $i$ | `ItemBank.icc` |
 | $Q_i(\theta)$ | $1 - P_i(\theta)$, probability of an incorrect response | |
+| $\tilde{P}_i$ | probability of a correct response to item $i$ that the posterior of the responses predicts, $P_i(\theta)$ averaged over the posterior | |
 | $I_i(\theta)$ | information of item $i$ | `ItemBank.information` |
 | $I(\theta)$ | test information, $\sum_i I_i(\theta)$ over the administered items | |
 | $SE(\hat{\theta})$ | standard error of the estimate | `se`, `current_se` |

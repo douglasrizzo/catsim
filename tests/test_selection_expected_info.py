@@ -113,6 +113,7 @@ class TestMEISelector:
       make_context(item_bank, administered_items, theta=theta, rng=np.random.default_rng(0))
     )
 
+    assert max_info_choice == 2
     assert mei_choice != max_info_choice
 
   @pytest.mark.parametrize(

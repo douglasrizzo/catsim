@@ -98,8 +98,10 @@ class MEISelector(_PosteriorSelector):
   def select(self, context: StepContext) -> int:
     """Return the available item with the largest expected information after its response.
 
-    The one-step-ahead estimates start from ``context.theta``. The probabilities of the two responses come from the
-    posterior of the context's items and responses, not from ``context.theta``.
+    The one-step-ahead estimates are the estimator's, from the context's items and responses and one hypothetical
+    response; an estimator that reads ``context.theta``, such as :py:class:`catsim.estimation.MLEstimator` on responses
+    all correct or all incorrect, starts from it. The probabilities of the two responses come from the posterior of
+    the context's items and responses.
 
     Parameters
     ----------

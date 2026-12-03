@@ -448,7 +448,7 @@ class TestSelectors:
 
   @pytest.mark.parametrize("case", _cases(_SELECTION, "values", ("mei/",)))
   def test_mei_values(self, case: Case) -> None:
-    """Expected information with the response probabilities swapped, or the wrong look-ahead, would miss catR's MEI.
+    """Scores matching catR's MEI would mean catsim weights at the estimate as catR does, a stale departure.
 
     The values depend on the look-ahead estimates, so each may differ by the estimates' tolerance times the steepest
     slope of its candidate's information, which generate.R records from catR's dIi.

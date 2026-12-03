@@ -49,13 +49,14 @@ This is van der Linden's maximum expected information criterion
 {cite:t}`Choi2009{Equation 3, extended to polytomous items}` give it. It uses
 the information of **every response**, to the administered items and the
 candidate's predicted one, each evaluated at its updated estimate, so it
-re-evaluates the information of the items already administered (p. 206). He
-names maximum a posteriori and expected a posteriori estimation for the
-updated estimates (p. 206), and his simulation uses the maximum a posteriori
-estimate (p. 209), the selector's default. He uses the
-observed information (p. 205, Equation 10), where catsim uses Fisher
-information; the two are equal under the two-parameter logistic model he
-assumes (p. 205, Equation 11) and differ with guessing or slipping. The
+re-evaluates the information of the items already administered
+{cite:p}`vanderLinden1998{p. 206}`. The article names maximum a posteriori and
+expected a posteriori estimation for the updated estimates (p. 206), and its
+simulation uses the maximum a posteriori estimate (p. 209), the selector's
+default. It uses the observed information (p. 205, Equation 10), where catsim
+uses Fisher information; the two are equal under the two-parameter logistic
+model of the article (p. 202, Equation 1; p. 205, Equation 11) and differ with
+guessing or slipping. The
 {cite:year}`vanderLinden1996` research report that preceded the article
 weights the two branches by the response probabilities at the current estimate
 instead, $P_i(\hat{\theta})$ and $1 - P_i(\hat{\theta})$ (p. 11,
@@ -136,12 +137,12 @@ setting scores the candidate alone or weights at the estimate.
 The parity tests ({doc}`ADR-0020 </adr/0020-catr-as-the-reference>`) run catR's
 MEI with `infoType = "Fisher"` and its Bayes modal estimator on $[-4, 4]$, which
 `MEISelector(estimator=MAPEstimator(bounds=(-4, 4)))` matches in its look-ahead
-estimates. Before the first response, where the administered test adds no
-information, catsim's look-ahead information weighted at the estimate gives
-catR's values. catsim's own scores differ from catR's there and after two
-responses, departures the tests keep as expected failures; before the first
-response their rankings differ too, and after two responses the two rank the
-items alike. No whole test compares the two.
+estimates. Before the first response the administered test adds no
+information, and catsim's look-ahead information, weighted at the estimate as
+catR weights it, gives catR's values. In that context catsim's scores and
+ranking differ from catR's, departures the tests keep as expected failures.
+After two responses the scores differ too, but the two rank the items alike.
+No whole test compares the two.
 :::
 
 ## Guarantees
@@ -168,5 +169,6 @@ items alike. No whole test compares the two.
 ```{eval-rst}
 .. autoclass:: catsim.selection.MEISelector
    :members:
+   :inherited-members:
    :show-inheritance:
 ```
