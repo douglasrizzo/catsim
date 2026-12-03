@@ -206,8 +206,10 @@ In {py:mod}`catsim`, estimators are in the {py:mod}`catsim.estimation` module.
 Since a CAT selects its items during the test, a stopping criterion decides when the test ends and
 no further items are given. A stopper may end the test at a fixed number of items
 ({py:class}`catsim.stopping.MaxLengthStopper`), once the standard error of the estimate falls to a
-threshold ({py:class}`catsim.stopping.StandardErrorStopper`), or once a confidence interval for the
-ability estimate falls within one ability band ({py:class}`catsim.stopping.ConfidenceIntervalStopper`).
+threshold ({py:class}`catsim.stopping.StandardErrorStopper`), once a confidence interval for the
+ability estimate falls within one ability band ({py:class}`catsim.stopping.ConfidenceIntervalStopper`),
+or once no remaining item is informative enough at the estimate
+({py:class}`catsim.stopping.MinInfoInBankStopper`).
 A {py:class}`catsim.stopping.StopRule` combines several stoppers, ending the test as soon as any one
 holds, after an optional minimum number of items.
 

@@ -27,7 +27,14 @@ from catsim.selection import (
   The54321Selector,
   UrrySelector,
 )
-from catsim.stopping import BaseStopper, ConfidenceIntervalStopper, MaxLengthStopper, StandardErrorStopper, StopRule
+from catsim.stopping import (
+  BaseStopper,
+  ConfidenceIntervalStopper,
+  MaxLengthStopper,
+  MinInfoInBankStopper,
+  StandardErrorStopper,
+  StopRule,
+)
 
 
 def run_simulation(
@@ -141,6 +148,7 @@ def test_cluster_selector_completes_runs(method: str) -> None:
       9,
       id="confidence_interval",
     ),
+    pytest.param(StopRule(MinInfoInBankStopper(0.25), MaxLengthStopper(9), min_items=3), 3, 9, id="min_info"),
   ],
 )
 def test_stoppers_complete_runs(stopper: BaseStopper, expected_min: int, expected_max: int) -> None:
@@ -153,7 +161,7 @@ def test_stoppers_complete_runs(stopper: BaseStopper, expected_min: int, expecte
 
 @pytest.mark.integration
 def test_a_session_whose_stopper_never_holds_ends_when_the_bank_runs_out() -> None:
-  """No stopper checks bank exhaustion, so an engine that mishandles an exhausted selector raises or ends early.
+  """A standard-error stopper ignores the bank, so an engine that mishandles an exhausted selector raises or ends early.
 
   A standard error of 0.001 needs an information of a million, which five items cannot give.
   """

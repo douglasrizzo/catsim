@@ -199,7 +199,8 @@ The items belong to the three areas in turn: 0, 1, 2, 0, 1, 2 and so on. Items 0
 
 A stopper decides whether the test ends. A test can end when no item left in the bank would tell
 much more about the examinee. This stopper ends it once the most informative remaining item gives
-less than `min_info` at the current estimate:
+less than `min_info` at the current estimate, a simpler version of the built-in
+{py:class}`~catsim.stopping.MinInfoInBankStopper`:
 
 ```python
 class MinInfoStopper(BaseStopper):

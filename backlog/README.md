@@ -38,7 +38,7 @@ gives the better design (`AGENTS.md`).
 
 <!-- backlog-index:start -->
 
-40 cards: 23 ready, 5 needs-research, 6 needs-decision, 2 blocked, 4 parked.
+39 cards: 22 ready, 5 needs-research, 6 needs-decision, 2 blocked, 4 parked.
 
 ## Waiting for the maintainer
 
@@ -72,7 +72,6 @@ gives the better design (`AGENTS.md`).
 | [Build a live-testing package on catsim's public API](discovery/live-package.md) | discovery | research | needs-decision | XL |  |  |
 | [Method-author walkthrough - implement a planned technique from its card](discovery/method-author-walkthrough.md) | discovery | research | ready | M |  |  |
 | [Sympson-Hetter Exposure Control](exposure/sympson-hetter.md) | exposure | technique | ready | M |  | Chang & Ying (1999) walkthrough |
-| [Minimum Information in Bank Stopper](stopping/min-info-bank-stopper.md) | stopping | technique | ready | S |  | Babcock & Weiss (2012) walkthrough |
 
 ## Priority 3
 

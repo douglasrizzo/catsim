@@ -9,7 +9,15 @@ import pytest
 from irtlib import ItemBank
 
 from catsim import StepContext, stopping
-from catsim.stopping import BaseStopper, ConfidenceIntervalStopper, MaxLengthStopper, StandardErrorStopper, StopRule
+from catsim.stopping import (
+  BaseStopper,
+  ConfidenceIntervalStopper,
+  MaxLengthStopper,
+  MinInfoInBankStopper,
+  StandardErrorStopper,
+  StopRule,
+)
+from tests.banks import two_pl_bank
 from tests.contexts import make_context
 
 
@@ -147,6 +155,73 @@ class TestConfidenceIntervalStopper:
     assert stopper.stop(unanswered) is False
 
 
+class TestMinInfoInBankStopper:
+  """Tests for MinInfoInBankStopper."""
+
+  # 2PL items at difficulty 0.3, the estimate of the tests below, where item i gives a_i^2 / 4: 1, 0.25 and 0.0625,
+  # each exact in floating point.
+  BANK = two_pl_bank([2.0, 1.0, 0.5], [0.3, 0.3, 0.3])
+  THETA = 0.3
+
+  @pytest.mark.parametrize("value", [0.0, -0.1, float("nan")])
+  def test_rejects_a_threshold_that_is_not_positive(self, value: float) -> None:
+    """A threshold of zero or less, or NaN, which no information is ever below, is accepted instead of raising."""
+    with pytest.raises(ValueError, match="min_info must be positive"):
+      MinInfoInBankStopper(value)
+
+  @pytest.mark.parametrize(
+    ("administered", "min_info", "expected"),
+    [
+      pytest.param([], 0.3, False, id="most_informative_item_remains"),
+      pytest.param([0], 0.3, True, id="most_informative_item_administered"),
+      pytest.param([0], 0.25, False, id="an_item_gives_exactly_min_info"),
+      pytest.param([0, 1], 0.25, True, id="two_items_administered"),
+    ],
+  )
+  def test_stops_once_no_remaining_item_gives_at_least_min_info(
+    self, administered: list[int], min_info: float, expected: bool
+  ) -> None:
+    """A stopper that judges the whole bank, stops at an item giving exactly the threshold, or skips an item fails.
+
+    The remaining items give 1, 0.25 and 0.0625 at the estimate. With a threshold of 0.3, the test goes on while the
+    item giving 1 remains and stops once it is administered. An item giving exactly the threshold keeps the test going:
+    Dodd et al. (1989, p. 136) stop when no item has "at least" the threshold.
+    """
+    stopper = MinInfoInBankStopper(min_info)
+
+    assert stopper.stop(make_context(self.BANK, administered, theta=self.THETA)) is expected
+
+  def test_excluded_items_do_not_keep_the_test_going(self) -> None:
+    """A stopper that counts an excluded item, which the session can no longer be given, as remaining never stops.
+
+    The item giving 1 is excluded and the one giving 0.25 administered, so only 0.0625 remains, below 0.3.
+    """
+    context = make_context(self.BANK, [1], theta=self.THETA, excluded_items=[0])
+
+    assert MinInfoInBankStopper(0.3).stop(context) is True
+
+  @pytest.mark.parametrize(
+    ("administered", "excluded"),
+    [pytest.param([2, 0, 1], [], id="all_administered"), pytest.param([2], [0, 1], id="the_rest_excluded")],
+  )
+  def test_stops_when_no_item_remains(self, administered: list[int], excluded: list[int]) -> None:
+    """With no item left, the maximum over no items raises in NumPy, and a stopper returning False never stops."""
+    context = make_context(self.BANK, administered, theta=self.THETA, excluded_items=excluded)
+
+    assert MinInfoInBankStopper(1e-9).stop(context) is True
+
+  def test_judges_the_information_at_the_current_estimate(self) -> None:
+    """A stopper that judged the items at another ability, such as their difficulty or 0, gives one answer for both.
+
+    One remaining item, with a = 1 and b = 0, gives 1/4 at theta = 0 and e^2 / (1 + e^2)^2 = 0.105 at theta = 2, on
+    either side of 0.2.
+    """
+    bank = two_pl_bank([1.0], [0.0])
+    stopper = MinInfoInBankStopper(0.2)
+
+    assert [stopper.stop(make_context(bank, theta=theta)) for theta in (0.0, 2.0)] == [False, True]
+
+
 class TestStopRule:
   """Tests for StopRule."""
 
@@ -190,6 +265,7 @@ class TestStopRule:
     MaxLengthStopper(1),
     StandardErrorStopper(0.5),
     ConfidenceIntervalStopper([0.0]),
+    MinInfoInBankStopper(0.2),
     StopRule(StandardErrorStopper(0.5), MaxLengthStopper(1)),
   ],
   ids=repr,
@@ -197,9 +273,9 @@ class TestStopRule:
 def test_stop_takes_a_minimal_context(stopper: BaseStopper) -> None:
   """Given only an item bank and a generator, every stopper returns False, as a builtin bool.
 
-  With no item administered, no length cap of at least one item is reached, and the standard error and the confidence
-  interval are infinite. A stopper that still took the old arguments, or that needs a field the minimal context
-  leaves at its default, fails here.
+  With no item administered, no length cap of at least one item is reached, the standard error and the confidence
+  interval are infinite, and every item of the bank gives 1/4 at the default estimate, above 0.2. A stopper that still
+  took the old arguments, or that needs a field the minimal context leaves at its default, fails here.
   """
   context = StepContext(item_bank=identical_1pl_bank(5, difficulty=0.0), rng=np.random.default_rng(0))
 

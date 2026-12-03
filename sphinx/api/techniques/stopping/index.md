@@ -16,6 +16,7 @@ one criterion, and a {class}`~catsim.stopping.StopRule` combines several.
 max-length-stopper
 standard-error-stopper
 confidence-interval-stopper
+min-info-bank-stopper
 ```
 
 (combining-stopping-rules)=
@@ -60,8 +61,11 @@ Stoppers are pure, so a rule can be asked again after a run.
 session's final items, estimate and standard error, which tells, for example,
 whether a session met its precision target or ran to the cap.
 
-No stopper checks whether the item bank is exhausted: when the selector has no
-item left to give, the engine ends the session itself.
+When the selector has no item left to give, the engine ends the session itself,
+with `StopReason.NO_ITEMS`. The
+{doc}`minimum-information stopper <min-info-bank-stopper>` judges the items left
+itself and holds once none remains, so a session that runs out of items under it
+ends with `StopReason.STOPPER`.
 
 ```{eval-rst}
 .. autoclass:: catsim.stopping.StopRule

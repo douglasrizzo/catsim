@@ -189,7 +189,6 @@ redirects = {
   "api/techniques/selection/mpwi-selector": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/selection/mpwi-selector.md",
   "api/techniques/selection/sympson-hetter-exposure": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/exposure/sympson-hetter.md",
   "api/techniques/stopping/glr-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/glr-stopper.md",
-  "api/techniques/stopping/min-info-bank-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/min-info-bank-stopper.md",
   "api/techniques/stopping/predicted-sem-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/predicted-sem-stopper.md",
   "api/techniques/stopping/sprt-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/sprt-stopper.md",
   "api/techniques/stopping/stochastic-curtailment-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/stochastic-curtailment-stopper.md",
