@@ -18,6 +18,7 @@ from catsim.selection import (
   MaxInfoSelector,
   MEISelector,
   MLWISelector,
+  MPWISelector,
   ProgressiveSelector,
   RandomesqueSelector,
   The54321Selector,
@@ -129,6 +130,7 @@ class TestBestPool:
     pytest.param(lambda: ClusterSelector(clusters=[0] * _N_COPIES), id="ClusterSelector"),
     pytest.param(MEISelector, id="MEISelector"),
     pytest.param(MLWISelector, id="MLWISelector"),
+    pytest.param(MPWISelector, id="MPWISelector"),
     pytest.param(KLSelector, id="KLSelector"),
     pytest.param(KLPSelector, id="KLPSelector"),
     pytest.param(lambda: RandomesqueSelector(bin_size=1), id="RandomesqueSelector"),
@@ -173,6 +175,7 @@ class _TieRecordingRng(np.random.Generator):
     pytest.param(KLSelector, [0], [True], 1.0, id="KLSelector"),
     pytest.param(KLPSelector, [0, 1, 2], [True, False, True], 0.4, id="KLPSelector"),
     pytest.param(MLWISelector, [0, 1, 2], [True, False, True], 0.0, id="MLWISelector"),
+    pytest.param(MPWISelector, [0, 1, 2], [True, False, True], 0.0, id="MPWISelector"),
   ],
 )
 def test_selectors_that_integrate_over_ability_tie_identical_items_exactly(
@@ -180,8 +183,10 @@ def test_selectors_that_integrate_over_ability_tie_identical_items_exactly(
 ) -> None:
   """On 1,000 identical items, the selectors that sum over ability nodes break one tie among every candidate.
 
-  A matrix product over the nodes can round columns differently: on this bank it left two distinct scores, so the
-  tie was broken among only the copies holding the larger one.
+  A matrix product over the nodes can round identical columns differently, depending on the BLAS and on the table's
+  memory layout. On macOS's Accelerate it left KL and KLP two distinct scores here, so the tie was broken among only
+  the copies holding the larger one. MLWI's and MPWI's scores tie there under a matrix product too, so their cases
+  catch the product only where the BLAS separates the columns.
   """
   rng = _TieRecordingRng()
 

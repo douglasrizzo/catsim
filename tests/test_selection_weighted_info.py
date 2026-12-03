@@ -1,11 +1,16 @@
-"""Tests for MLWISelector."""
+"""Tests for MLWISelector and MPWISelector."""
+
+from collections.abc import Callable
 
 import numpy as np
 import pytest
 from irtlib import ItemBank, irt
+from irtlib.quadrature import QuadratureGrid, normal_log_prior
+from scipy.integrate import quad
+from scipy.stats import norm
 
 from catsim.estimation import MLEstimator
-from catsim.selection import MaxInfoSelector, MLWISelector
+from catsim.selection import MaxInfoSelector, MLWISelector, MPWISelector
 from tests.contexts import make_context
 
 
@@ -119,3 +124,119 @@ class TestMLWISelector:
     max_info_choice = max_info.select(make_context(item_bank, administered_items, theta=mle_theta))
 
     assert mlwi_choice == max_info_choice
+
+
+def _probability(theta: float, item: np.ndarray) -> float:
+  """Return the 4PL probability of a correct response."""
+  a, b, c, d = item
+  return c + (d - c) / (1 + np.exp(-a * (theta - b)))
+
+
+def _information(theta: float, item: np.ndarray) -> float:
+  """Return the 4PL item information, a^2 (P - c)^2 (d - P)^2 / ((d - c)^2 P (1 - P))."""
+  a, _, c, d = item
+  p = _probability(theta, item)
+  return a**2 * (p - c) ** 2 * (d - p) ** 2 / ((d - c) ** 2 * p * (1 - p))
+
+
+def _mpwi_reference(items: np.ndarray, administered: np.ndarray, responses: list[bool]) -> np.ndarray:
+  """Return each item's information averaged under the posterior on [-6, 6], by scipy's quad.
+
+  The posterior is the standard normal prior times the likelihood of ``responses`` to ``administered``, multiplied
+  out item by item, and divided by its own integral.
+  """
+
+  def unnormalized_posterior(theta: float) -> float:
+    density = norm.pdf(theta)
+    for item, correct in zip(administered, responses, strict=True):
+      p = _probability(theta, item)
+      density *= p if correct else 1 - p
+    return density
+
+  def integral(integrand: Callable[[float], float]) -> float:
+    return quad(integrand, -6.0, 6.0, epsabs=0.0, epsrel=1e-12, limit=200)[0]
+
+  mass = integral(unnormalized_posterior)
+  return np.array([
+    integral(lambda theta, item=item: _information(theta, item) * unnormalized_posterior(theta)) / mass
+    for item in items
+  ])
+
+
+class TestMPWISelector:
+  """Tests for MPWISelector."""
+
+  # 1PL to 4PL items, so that every branch of the information is integrated
+  ITEMS = np.array([
+    [1.2, -0.5, 0.0, 1.0],
+    [0.8, 0.3, 0.2, 1.0],
+    [1.6, 1.0, 0.1, 0.95],
+    [1.0, 0.0, 0.0, 1.0],
+    [2.0, -1.0, 0.0, 1.0],
+    [0.7, 1.5, 0.25, 1.0],
+    [1.4, 0.5, 0.15, 0.9],
+  ])
+
+  @pytest.mark.parametrize(
+    ("responses", "theta"),
+    [
+      pytest.param([], 0.0, id="no_responses"),
+      pytest.param([True, False, True], 2.5, id="mixed"),
+      pytest.param([False, False, False], 1.0, id="all_incorrect"),
+    ],
+  )
+  def test_scores_match_adaptive_quadrature(self, responses: list[bool], theta: float) -> None:
+    """Each candidate's score is its information averaged under the posterior, to 1e-7 of quad's.
+
+    Before any response the weight is the standard normal prior. Weighting by the likelihood alone, as MLWI does,
+    reading the responses reversed, or using the context's estimate, which the contexts set far from where the
+    posterior lies, misses every context that it changes.
+    """
+    administered = list(range(len(responses)))
+    candidates = np.arange(len(responses), len(self.ITEMS))
+    context = make_context(ItemBank(self.ITEMS), administered, responses, theta=theta)
+    reference = _mpwi_reference(self.ITEMS[candidates], self.ITEMS[administered], responses)
+
+    scores = MPWISelector()._score(context, candidates)  # noqa: SLF001 - select shows only the largest
+
+    np.testing.assert_allclose(scores, reference, rtol=1e-7)
+
+  def test_select_on_another_bank_uses_that_bank(self) -> None:
+    """A selector that kept the information of the first bank it selected for would pick that bank's best item again.
+
+    The two banks hold the same items in reverse order, so their best items differ.
+    """
+    items = np.array([[2.0, 0.0, 0.0, 1.0], [0.5, 0.5, 0.0, 1.0], [0.8, 1.5, 0.1, 1.0]])
+    reference = _mpwi_reference(items, np.empty((0, 4)), [])
+    best = int(np.argmax(reference))
+    selector = MPWISelector()
+
+    picks = [selector.select(make_context(ItemBank(bank))) for bank in (items, items[::-1])]
+
+    assert picks == [best, len(items) - 1 - best]
+
+  def test_select_skips_items_at_the_exposure_cap(self) -> None:
+    """The best item is passed over while its exposure rate is at r_max, and chosen again once every item is.
+
+    A selector that ignored the cap would pick the best item in the second case; one with no fallback would raise in
+    the third.
+    """
+    items = np.array([[1.0, -2.0, 0.0, 1.0], [1.5, 0.0, 0.0, 1.0], [1.0, 1.5, 0.0, 1.0]])
+    item_bank = ItemBank(items)
+    selector = MPWISelector(r_max=0.5)
+    best, second, _ = np.argsort(-_mpwi_reference(items, np.empty((0, 4)), [])).tolist()
+    capped = np.zeros(3)
+    capped[best] = 0.5
+
+    picks = [selector.select(make_context(item_bank, exposure_rates=rates)) for rates in (None, capped)]
+    picks.append(selector.select(make_context(item_bank, exposure_rates=np.full(3, 0.5))))
+
+    assert picks == [best, second, best]
+
+  def test_repr_names_the_grid_and_the_prior(self) -> None:
+    """A repr that showed the defaults resolved, or dropped an argument, would not rebuild the selector."""
+    grid, prior = QuadratureGrid.uniform(31, -4.0, 4.0), normal_log_prior(0.5, 2.0)
+
+    assert repr(MPWISelector(grid=grid, log_prior=prior, r_max=0.3)) == (
+      f"MPWISelector(grid={grid!r}, log_prior={prior!r}, r_max=0.3)"
+    )

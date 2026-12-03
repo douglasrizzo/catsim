@@ -44,6 +44,7 @@ from catsim.selection import (
   MaxInfoSelector,
   MEISelector,
   MLWISelector,
+  MPWISelector,
   ProgressiveSelector,
   ProportionalSelector,
   RandomesqueSelector,
@@ -332,11 +333,15 @@ def _selection_context(case: Case, rng: np.random.Generator | None = None) -> St
   )
 
 
-# catR's settings for the criteria in generate.R: parInt = c(-4, 4, 33), integrated by the trapezoid rule for KLP with
-# nextItem's default standard normal prior, and for MEI the Bayes modal estimate with a standard normal prior on
-# range = c(-4, 4) and Fisher information.
+# catR's settings for the criteria in generate.R: parInt = c(-4, 4, 33), integrated by the trapezoid rule for KLP and
+# MPWI with nextItem's default standard normal prior, and for MEI the Bayes modal estimate with a standard normal prior
+# on range = c(-4, 4) and Fisher information.
 _MLWI = MLWISelector(n_nodes=33, bounds=(-4.0, 4.0))
-_KLP = KLPSelector(grid=_trapezoid_grid(-4.0, 4.0, 33))
+# The selectors that weight by the posterior, whose scores are catR's integrals divided by the posterior's mass.
+_POSTERIOR_WEIGHTED: dict[str, KLPSelector | MPWISelector] = {
+  "klp": KLPSelector(grid=_trapezoid_grid(-4.0, 4.0, 33)),
+  "mpwi": MPWISelector(grid=_trapezoid_grid(-4.0, 4.0, 33)),
+}
 _MEI = MEISelector(estimator=MAPEstimator(bounds=(-4.0, 4.0)))
 _SELECTORS: dict[str, BaseSelector] = {
   "mfi": MaxInfoSelector(),
@@ -345,7 +350,7 @@ _SELECTORS: dict[str, BaseSelector] = {
   "mei": _MEI,
   "kl": KLSelector(),
   "kl_window": KLSelector(),
-  "klp": _KLP,
+  **_POSTERIOR_WEIGHTED,
 }
 
 
@@ -361,7 +366,7 @@ def _selector(case: Case) -> BaseSelector:
 
 
 class TestSelectors:
-  """catR's nextItem with MFI, bOpt, MLWI, MEI, KL and KLP, and their values but MFI's and bOpt's, against catsim's.
+  """catR's nextItem with MFI, bOpt, MLWI, MPWI, MEI, KL and KLP, and the values of all but MFI and bOpt, vs catsim.
 
   A case's ranking is the order in which catR picks every candidate when each pick is made unavailable for the next,
   its choice first; catsim's is the same with each pick excluded. The bank's parameters are continuous, and generate.R
@@ -447,14 +452,16 @@ class TestSelectors:
 
     np.testing.assert_allclose(scores, _floats(case["values"]), rtol=_CLOSED_FORM_RTOL)
 
-  @pytest.mark.parametrize("case", _cases(_SELECTION, "values", ("klp/",)))
-  def test_klp_values(self, case: Case) -> None:
-    """A divergence taken the wrong way round, or weighted otherwise than by the posterior, would miss catR's KLP.
+  @pytest.mark.parametrize("case", _cases(_SELECTION, "values", tuple(f"{name}/" for name in _POSTERIOR_WEIGHTED)))
+  def test_posterior_weighted_values(self, case: Case) -> None:
+    """A KL divergence taken the wrong way round, or a weight other than the posterior, would miss catR's KLP and MPWI.
 
-    catR's KL(type = "KLP") integrates the likelihood times the prior times the divergence, without dividing by the
-    posterior's normalizing constant, which is the same for every candidate; so both are divided by their largest.
+    catR's KL(type = "KLP") and MWI(type = "MPWI") integrate the likelihood times the prior times the divergence or the
+    information, without dividing by the posterior's normalizing constant, which is the same for every candidate; so
+    both are divided by their largest.
     """
-    scores = _KLP._score(_selection_context(case), np.array(case["candidates"], dtype=np.intp))  # noqa: SLF001 - select shows only the largest
+    selector = _POSTERIOR_WEIGHTED[case["id"].split("/")[0]]
+    scores = selector._score(_selection_context(case), np.array(case["candidates"], dtype=np.intp))  # noqa: SLF001 - select shows only the largest
     expected = _floats(case["values"])
 
     np.testing.assert_allclose(scores / np.max(scores), expected / np.max(expected), rtol=_CLOSED_FORM_RTOL)

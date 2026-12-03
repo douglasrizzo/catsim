@@ -28,6 +28,7 @@ from catsim.selection import (
   MaxInfoStratSelector,
   MEISelector,
   MLWISelector,
+  MPWISelector,
   ProgressiveSelector,
   ProportionalSelector,
   RandomesqueSelector,
@@ -64,6 +65,7 @@ SELECTOR_FACTORIES: dict[str, Callable[[int], BaseSelector]] = {
   "MaxInfoBBlockSelector": lambda n_items: MaxInfoBBlockSelector(test_size=2 * n_items, n_strata=2),
   "MEISelector": lambda _: MEISelector(),
   "MLWISelector": lambda _: MLWISelector(),
+  "MPWISelector": lambda _: MPWISelector(),
 }
 
 # The selectors of SELECTOR_FACTORIES that run out once half the bank, rounded up, is administered: the linear list
