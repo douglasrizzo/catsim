@@ -3,7 +3,9 @@
 import datetime
 import pathlib
 import sys
+from collections.abc import Callable
 from importlib.metadata import version as get_version
+from typing import Protocol
 
 from matplotlib import rc_params_from_file
 
@@ -184,7 +186,6 @@ redirects = {
   # Planned work, including the planned techniques, is a card in backlog/ on GitHub.
   "planned-techniques": "https://github.com/douglasrizzo/catsim/tree/dev/backlog",
   "api/techniques/estimation/bayesian-infrastructure": "eap-estimator.html",
-  "api/techniques/selection/mepv-selector": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/selection/mepv-selector.md",
   "api/techniques/stopping/predicted-sem-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/predicted-sem-stopper.md",
   # ADRs of earlier numberings, mapped to their successors in the current set, and the two whose
   # content is in the contributing guide.
@@ -280,3 +281,21 @@ numpydoc_validation_exclude = {
   r"^catsim\.metrics\.NamedTuple$",
   r"^catsim\.plot\.(Axes|MaxNLocator)$",
 }
+
+
+def _public_bases(_app: object, _name: str, _obj: object, _options: object, bases: list[type]) -> None:
+  """Show a private base class's own bases in its place, since no page documents it."""
+  bases[:] = [shown for base in bases for shown in (base.__bases__ if base.__name__.startswith("_") else (base,))]
+
+
+class _App(Protocol):
+  """The part of Sphinx's application that setup uses; conf.py does not import Sphinx."""
+
+  def connect(self, event: str, callback: Callable[..., None]) -> int:
+    """Call ``callback`` on ``event`` and return the listener's id."""
+    ...
+
+
+def setup(app: _App) -> None:
+  """Connect the documentation's autodoc hooks."""
+  app.connect("autodoc-process-bases", _public_bases)

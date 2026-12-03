@@ -34,6 +34,7 @@ from catsim.selection import (
   MaxInfoSelector,
   MaxInfoStratSelector,
   MEISelector,
+  MEPVSelector,
   MLWISelector,
   MPWISelector,
   ProgressiveSelector,
@@ -107,6 +108,11 @@ STRATEGIES = [
   pytest.param(
     MPWISelector(grid=QuadratureGrid.uniform(31, -4.0, 4.0), log_prior=normal_log_prior(0.5, 2.0), r_max=0.3),
     id="MPWISelector-settings",
+  ),
+  pytest.param(MEPVSelector(), id="MEPVSelector"),
+  pytest.param(
+    MEPVSelector(grid=QuadratureGrid.uniform(31, -4.0, 4.0), log_prior=normal_log_prior(0.5, 2.0), r_max=0.3),
+    id="MEPVSelector-settings",
   ),
   pytest.param(MLEstimator(), id="MLEstimator"),
   pytest.param(MLEstimator(tol=1e-3, bounds=(-4.0, 4.0)), id="MLEstimator-settings"),

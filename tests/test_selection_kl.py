@@ -193,7 +193,8 @@ def _klp_reference(
     return density
 
   def integral(integrand: Callable[[float], float]) -> float:
-    return quad(integrand, -6.0, 6.0, epsabs=0.0, epsrel=1e-12, limit=200)[0]
+    # 1e-10 keeps 1,000 times the 1e-7 margin and stays clear of quad's roundoff detection on every platform
+    return quad(integrand, -6.0, 6.0, epsabs=0.0, epsrel=1e-10, limit=200)[0]
 
   mass = integral(unnormalized_posterior)
   return np.array([
@@ -220,16 +221,16 @@ class TestKLPSelector:
     ("responses", "theta_hat"),
     [
       pytest.param([], 0.0, id="no_responses"),
-      pytest.param([True, False, True], 0.3, id="mixed"),
+      pytest.param([True, True, False], 0.3, id="mixed"),
       pytest.param([False, False, False], -1.2, id="all_incorrect"),
     ],
   )
   def test_scores_match_adaptive_quadrature(self, responses: list[bool], theta_hat: float) -> None:
     """Each candidate's score is its divergence from the estimate averaged under the posterior, to 1e-7 of quad's.
 
-    Weighting by the likelihood without the prior, reading the responses reversed, taking the divergence the other
-    way round or taking the posterior mean, not the context's estimate, as the reference point misses every context
-    that it changes.
+    Weighting by the likelihood without the prior, reading the responses in reverse order or each as its opposite,
+    taking the divergence the other way round or taking the posterior mean, not the context's estimate, as the
+    reference point misses every context that it changes.
     """
     administered = list(range(len(responses)))
     candidates = np.arange(len(responses), len(self.ITEMS))

@@ -27,6 +27,7 @@ from catsim.selection import (
   MaxInfoSelector,
   MaxInfoStratSelector,
   MEISelector,
+  MEPVSelector,
   MLWISelector,
   MPWISelector,
   ProgressiveSelector,
@@ -66,6 +67,7 @@ SELECTOR_FACTORIES: dict[str, Callable[[int], BaseSelector]] = {
   "MEISelector": lambda _: MEISelector(),
   "MLWISelector": lambda _: MLWISelector(),
   "MPWISelector": lambda _: MPWISelector(),
+  "MEPVSelector": lambda _: MEPVSelector(),
 }
 
 # The selectors of SELECTOR_FACTORIES that run out once half the bank, rounded up, is administered: the linear list

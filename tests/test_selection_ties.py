@@ -17,6 +17,7 @@ from catsim.selection import (
   KLSelector,
   MaxInfoSelector,
   MEISelector,
+  MEPVSelector,
   MLWISelector,
   MPWISelector,
   ProgressiveSelector,
@@ -131,6 +132,7 @@ class TestBestPool:
     pytest.param(MEISelector, id="MEISelector"),
     pytest.param(MLWISelector, id="MLWISelector"),
     pytest.param(MPWISelector, id="MPWISelector"),
+    pytest.param(MEPVSelector, id="MEPVSelector"),
     pytest.param(KLSelector, id="KLSelector"),
     pytest.param(KLPSelector, id="KLPSelector"),
     pytest.param(lambda: RandomesqueSelector(bin_size=1), id="RandomesqueSelector"),
@@ -176,6 +178,7 @@ class _TieRecordingRng(np.random.Generator):
     pytest.param(KLPSelector, [0, 1, 2], [True, False, True], 0.4, id="KLPSelector"),
     pytest.param(MLWISelector, [0, 1, 2], [True, False, True], 0.0, id="MLWISelector"),
     pytest.param(MPWISelector, [0, 1, 2], [True, False, True], 0.0, id="MPWISelector"),
+    pytest.param(MEPVSelector, [0, 1, 2], [True, False, True], 0.0, id="MEPVSelector"),
   ],
 )
 def test_selectors_that_integrate_over_ability_tie_identical_items_exactly(

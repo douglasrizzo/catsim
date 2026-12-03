@@ -8,8 +8,11 @@ and :func:`check_r_max` and :func:`check_test_size` check constructor arguments.
 
 import operator
 from abc import ABC, abstractmethod
+from typing import override
 
 import numpy
+from irtlib import irt
+from irtlib.quadrature import GridPrior, LogPrior, QuadratureGrid, normal_log_prior
 from irtlib.typing import FloatArray, IntArray
 from numpy.random import Generator
 
@@ -235,3 +238,59 @@ class BaseSelector(ABC):
         If no item can be administered, for example because every item has been administered or
         excluded. The engine then ends the session with ``StopReason.NO_ITEMS``.
     """
+
+
+class _PosteriorSelector(BaseSelector):
+  r"""Base of the selectors that compute the posterior of the responses on a quadrature grid at each call.
+
+  Parameters
+  ----------
+  grid : QuadratureGrid or None, optional
+      irtlib's :class:`~irtlib.quadrature.QuadratureGrid` over which the posterior is computed.
+      Default is ``QuadratureGrid.uniform()``, 121 nodes on [-6, 6].
+  log_prior : LogPrior or None, optional
+      Vectorized log-density of the prior. Default is ``normal_log_prior()``, the standard normal.
+  r_max : float, optional
+      Maximum exposure rate for items. Default is 1 (no restriction).
+
+  Raises
+  ------
+  ValueError
+      If r_max is not in (0, 1], or if the prior is NaN or :math:`+\infty` at a node of the grid, or
+      has no mass at any node.
+  """
+
+  def __init__(self, grid: QuadratureGrid | None = None, log_prior: LogPrior | None = None, r_max: float = 1.0) -> None:
+    super().__init__()
+    # Kept as given for the repr, where a default shows as None: the default grid's repr would list every node.
+    self._grid_argument = grid
+    self._log_prior_argument = log_prior
+    self._grid_prior = GridPrior(
+      grid if grid is not None else QuadratureGrid.uniform(),
+      log_prior if log_prior is not None else normal_log_prior(),
+    )
+    self._r_max = check_r_max(r_max)
+
+  @override
+  def __repr__(self) -> str:
+    """Return the selector as a constructor call that names every argument, with None for a default."""
+    return (
+      f"{type(self).__name__}(grid={self._grid_argument!r}, log_prior={self._log_prior_argument!r}, "
+      f"r_max={self._r_max!r})"
+    )
+
+  @property
+  def grid(self) -> QuadratureGrid:
+    """Return the quadrature grid over which the posterior is computed."""
+    return self._grid_prior.grid
+
+  @property
+  def r_max(self) -> float:
+    """Return the maximum exposure rate accepted by the selector."""
+    return self._r_max
+
+  def _posterior(self, context: StepContext) -> FloatArray:
+    """Return the posterior probability of each node of the grid, given the context's items and responses."""
+    administered = context.item_bank.get_items(context.administered_items)
+    nodes = self._grid_prior.nodes
+    return self._grid_prior.posterior(irt.log_likelihood(nodes, [context.responses], administered))[0]

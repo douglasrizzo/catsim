@@ -43,6 +43,7 @@ from catsim.selection import (
   KLSelector,
   MaxInfoSelector,
   MEISelector,
+  MEPVSelector,
   MLWISelector,
   MPWISelector,
   ProgressiveSelector,
@@ -123,6 +124,12 @@ _KL_LIKELIHOOD = (
   "integrates it unweighted over the window theta +- c / sqrt(n) (Chang and Ying, 1996), and no KLSelector setting "
   "weights it. The kl_window cases compare the divergence through catR's KL() with the likelihood set to 1"
 )
+_MEPV_WEIGHTS = (
+  "catsim's MEPVSelector weights the variances after a correct and an incorrect response by the probabilities that the "
+  "posterior of the responses so far predicts for them (Choi and Swartz, 2009); catR's EPV weights them by their "
+  "probabilities at the current estimate (van der Linden, 1996, Equation 14), and no MEPVSelector setting does. The "
+  "variances themselves agree, which test_mepv_branch_values compares"
+)
 _PAST_TEST_SIZE = (
   "ADR-0019: past the planned length the weight stays 1 and the exponent N; catR's sums keep growing, so its weight "
   "exceeds 1"
@@ -160,13 +167,19 @@ _DEPARTURES: dict[str, dict[str, str]] = {
     "ml_constant_default/three_correct": _CONSTANT_DEFAULT,
     "ml_constant_default/three_incorrect": _CONSTANT_DEFAULT,
   },
-  "selection": {"kl/two_items": _KL_LIKELIHOOD},
+  "selection": {
+    "kl/two_items": _KL_LIKELIHOOD,
+    **{f"mepv/{context}": _MEPV_WEIGHTS for context in ("start", "all_correct")},
+  },
   "stopping": {
     "min_info/at": _MIN_INFO_AT,
     "min_info/no_item_left": _MIN_INFO_EXHAUSTED,
     "min_info/excluded_item": _MIN_INFO_EXCLUDED,
   },
-  "values": {"mei/two_items": _MEI_WHOLE_TEST},
+  "values": {
+    "mei/two_items": _MEI_WHOLE_TEST,
+    **{f"mepv/{context}": _MEPV_WEIGHTS for context in ("start", "two_items", "five_items", "all_correct")},
+  },
   "trapezoid_values": {
     f"mlwi/{context}": _MLWI_VALUES for context in ("start", "two_items", "five_items", "all_correct")
   },
@@ -333,15 +346,16 @@ def _selection_context(case: Case, rng: np.random.Generator | None = None) -> St
   )
 
 
-# catR's settings for the criteria in generate.R: parInt = c(-4, 4, 33), integrated by the trapezoid rule for KLP and
-# MPWI with nextItem's default standard normal prior, and for MEI the Bayes modal estimate with a standard normal prior
-# on range = c(-4, 4) and Fisher information.
+# catR's settings for the criteria in generate.R: parInt = c(-4, 4, 33), integrated by the trapezoid rule for KLP, MPWI
+# and MEPV with nextItem's default standard normal prior, and for MEI the Bayes modal estimate with a standard normal
+# prior on range = c(-4, 4) and Fisher information.
 _MLWI = MLWISelector(n_nodes=33, bounds=(-4.0, 4.0))
 # The selectors that weight by the posterior, whose scores are catR's integrals divided by the posterior's mass.
 _POSTERIOR_WEIGHTED: dict[str, KLPSelector | MPWISelector] = {
   "klp": KLPSelector(grid=_trapezoid_grid(-4.0, 4.0, 33)),
   "mpwi": MPWISelector(grid=_trapezoid_grid(-4.0, 4.0, 33)),
 }
+_MEPV = MEPVSelector(grid=_trapezoid_grid(-4.0, 4.0, 33))
 _MEI = MEISelector(estimator=MAPEstimator(bounds=(-4.0, 4.0)))
 _SELECTORS: dict[str, BaseSelector] = {
   "mfi": MaxInfoSelector(),
@@ -351,6 +365,7 @@ _SELECTORS: dict[str, BaseSelector] = {
   "kl": KLSelector(),
   "kl_window": KLSelector(),
   **_POSTERIOR_WEIGHTED,
+  "mepv": _MEPV,
 }
 
 
@@ -366,7 +381,7 @@ def _selector(case: Case) -> BaseSelector:
 
 
 class TestSelectors:
-  """catR's nextItem with MFI, bOpt, MLWI, MPWI, MEI, KL and KLP, and the values of all but MFI and bOpt, vs catsim.
+  """catR's nextItem with MFI, bOpt, MLWI, MPWI, MEI, KL, KLP and MEPV, and all but MFI's and bOpt's values, vs catsim.
 
   A case's ranking is the order in which catR picks every candidate when each pick is made unavailable for the next,
   its choice first; catsim's is the same with each pick excluded. The bank's parameters are continuous, and generate.R
@@ -465,6 +480,27 @@ class TestSelectors:
     expected = _floats(case["values"])
 
     np.testing.assert_allclose(scores / np.max(scores), expected / np.max(expected), rtol=_CLOSED_FORM_RTOL)
+
+  @pytest.mark.parametrize("case", _cases(_SELECTION, "mepv_branch_values", ("mepv/",)))
+  def test_mepv_branch_values(self, case: Case) -> None:
+    """A variance after a response taken about another mean, or responses weighted otherwise, would miss these scores.
+
+    generate.R records catR's variance after each response, from the eapEst and eapSem that its EPV calls, and the
+    probability of a correct response under the posterior of the responses so far, integrated by the trapezoid rule on
+    catR's grid. The expected score weights the two variances by those probabilities.
+    """
+    scores = _MEPV._score(_selection_context(case), np.array(case["candidates"], dtype=np.intp))  # noqa: SLF001 - select shows only the smallest
+    predicted = _floats(case["predicted"])
+    expected = predicted * _floats(case["variances_correct"]) + (1 - predicted) * _floats(case["variances_incorrect"])
+
+    np.testing.assert_allclose(scores, expected, rtol=_CLOSED_FORM_RTOL)
+
+  @pytest.mark.parametrize("case", _cases(_SELECTION, "values", ("mepv/",)))
+  def test_mepv_values(self, case: Case) -> None:
+    """A selector weighting the responses at the estimate, as catR's EPV does, would match catR, a stale departure."""
+    scores = _MEPV._score(_selection_context(case), np.array(case["candidates"], dtype=np.intp))  # noqa: SLF001 - select shows only the smallest
+
+    np.testing.assert_allclose(scores, _floats(case["values"]), rtol=_CLOSED_FORM_RTOL)
 
 
 class TestSchedules:
