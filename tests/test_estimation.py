@@ -17,7 +17,7 @@ from irtlib.quadrature import (
   uniform_log_prior,
 )
 from scipy.integrate import IntegrationWarning, quad
-from scipy.optimize import brentq, minimize_scalar
+from scipy.optimize import brentq
 from scipy.special import expit
 
 from catsim import Estimate, StepContext
@@ -35,26 +35,21 @@ class TestMLEstimatorEstimate:
   """Tests for MLEstimator.estimate() method."""
 
   def test_estimate_is_the_maximum_of_the_likelihood_on_the_ability_scale(self) -> None:
-    """A 4PL pattern is estimated at its likelihood's maximum, 0.5816, inside [-6, 6].
+    """A 4PL pattern is estimated at its likelihood's maximum, 0.6289, inside [-6, 6].
 
     The guessing parameters make this likelihood rise again below -6, towards a limit still below
     its maximum. SciPy's brent and golden methods read (-6, 6) as a starting bracket rather than
-    as bounds, followed that slope and returned -107.7 and -41.7. The reference is the argmax of
-    the log-likelihood, written out here, on a grid 1e-4 apart over the ability scale.
+    as bounds, followed that slope and returned -56.8 and -25.3. The reference is the likelihood's
+    maximum inside the scale, from `_likelihood_maximum`, written out in this module.
     """
     item_bank = ItemBank.generate(50, rng=42)
     administered_items = list(range(10))
     responses = [True, True, False, True, False, True, True, False, True, False]
-    items = item_bank.get_items(administered_items)
-    grid = np.linspace(irt.THETA_MIN_EXTENDED, irt.THETA_MAX_EXTENDED, 120001)
-    a, b, c, d = (items[:, [k]] for k in range(4))
-    p = c + (d - c) / (1.0 + np.exp(-a * (grid - b)))
-    log_lik = np.sum(np.where(np.array(responses)[:, None], np.log(p), np.log1p(-p)), axis=0)
-    reference = grid[np.argmax(log_lik)]
+    reference = _likelihood_maximum(responses, item_bank.get_items(administered_items))
 
     theta = MLEstimator().estimate(make_context(item_bank, administered_items, responses, theta=0.0)).theta
 
-    assert reference == pytest.approx(0.5816, abs=1e-4)
+    assert reference == pytest.approx(0.6289, abs=1e-4)
     assert theta == pytest.approx(reference, abs=1e-4)
 
   def test_estimate_without_items_returns_the_context_theta(self) -> None:
@@ -120,16 +115,19 @@ class TestMLEstimatorEstimate:
     assert estimate.theta == expected
 
   def test_bounded_search_honors_tol(self) -> None:
-    """The default bounded method used to ignore tol and always stop at SciPy's default of 1e-5."""
+    """A tol of 1e-10 takes more evaluations than one of 1e-2, and finds the maximum to within 1e-7.
+
+    A bounded search that ignores tol stops at SciPy's default of 1e-5 and takes as many evaluations
+    at both tolerances, which the counts catch; they differ by a few only, since the search scans a
+    grid before it refines. The reference is
+    `_likelihood_maximum`, written out in this module: this likelihood is flat at its maximum, near
+    -5.18, so a search on its values cannot serve, and SciPy's bounded search with xatol=1e-12 stops
+    7e-7 away from it.
+    """
     item_bank = ItemBank.generate(30, rng=3)
     administered_items = list(range(10))
     responses = [True, False] * 5
-    reference = minimize_scalar(
-      lambda theta: -irt.log_likelihood(theta, [responses], item_bank.get_items(administered_items))[0],
-      bounds=(irt.THETA_MIN_EXTENDED, irt.THETA_MAX_EXTENDED),
-      method="bounded",
-      options={"xatol": 1e-12},
-    ).x
+    reference = _likelihood_maximum(responses, item_bank.get_items(administered_items))
     coarse, fine = MLEstimator(tol=1e-2), MLEstimator(tol=1e-10)
 
     estimates = [
@@ -138,9 +136,9 @@ class TestMLEstimatorEstimate:
     ]
 
     coarse_evaluations, fine_evaluations = (estimate.evaluations for estimate in estimates)
-    assert estimates[1].theta == pytest.approx(reference, abs=1e-7)
     assert coarse_evaluations is not None
     assert fine_evaluations is not None
+    assert estimates[1].theta == pytest.approx(reference, abs=1e-7)
     assert coarse_evaluations < fine_evaluations
 
   def test_standard_error_is_the_inverse_root_of_the_information_at_the_estimate(self) -> None:
@@ -892,6 +890,39 @@ def _information(theta: float, items: np.ndarray) -> float:
   return float(np.sum(dp**2 / (p * (1.0 - p))))
 
 
+def _score(theta: float, responses: list[bool], items: np.ndarray) -> float:
+  """Derivative of the 4PL log-likelihood, the sum of (u - P) P' / (P Q), written out independently of catsim."""
+  a, b, c, d = items.T
+  logistic = 1.0 / (1.0 + np.exp(-a * (theta - b)))
+  p = c + (d - c) * logistic
+  dp = a * (d - c) * logistic * (1.0 - logistic)
+  return float(np.sum((np.asarray(responses, dtype=float) - p) * dp / (p * (1.0 - p))))
+
+
+def _likelihood_maximum(responses: list[bool], items: np.ndarray) -> float:
+  """Maximum of the 4PL likelihood inside (-6, 6): the root of the score around the best point of a grid 1e-3 apart.
+
+  The bracket starts one grid step on each side of that point and doubles until the score is positive at its lower
+  end and negative at its upper end.
+  """
+  grid = np.linspace(irt.THETA_MIN_EXTENDED, irt.THETA_MAX_EXTENDED, 12001)
+  a, b, c, d = (items[:, [k]] for k in range(4))
+  p = c + (d - c) / (1.0 + np.exp(-a * (grid - b)))
+  peak = int(np.argmax(np.sum(np.where(np.array(responses)[:, None], np.log(p), np.log1p(-p)), axis=0)))
+  if not 0 < peak < grid.size - 1:
+    msg = f"the likelihood is largest at the end of the scale, {grid[peak]}, where the score has no root"
+    raise ValueError(msg)
+  width = 1
+  while True:
+    low, high = grid[max(peak - width, 0)], grid[min(peak + width, grid.size - 1)]
+    if _score(low, responses, items) > 0 > _score(high, responses, items):
+      return brentq(_score, low, high, args=(responses, items), xtol=1e-14)
+    if width >= grid.size:
+      msg = f"the score changes sign nowhere around the grid's best point, {grid[peak]}"
+      raise ValueError(msg)
+    width *= 2
+
+
 def _warm_modified_score(theta: float, responses: list[bool], items: np.ndarray) -> float:
   """Warm's (1989) modified score, written out independently of the estimator under test."""
   a, b, c, d = items.T
@@ -900,7 +931,6 @@ def _warm_modified_score(theta: float, responses: list[bool], items: np.ndarray)
   dp = a * (d - c) * logistic * (1.0 - logistic)
   d2p = a * dp * (1.0 - 2.0 * logistic)
   pq = p * (1.0 - p)
-  u = np.asarray(responses, dtype=float)
   info = np.sum(dp**2 / pq)
   j = np.sum(dp * d2p / pq)
-  return float(np.sum((u - p) * dp / pq) + j / (2.0 * info))
+  return _score(theta, responses, items) + float(j / (2.0 * info))

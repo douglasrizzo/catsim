@@ -32,9 +32,9 @@ class BaseExposureControl(ABC):
   ... )
   >>> selection = engine.select(engine.start(rng=1), rng=1)
   >>> selection.item, selection.declined, selection.session.excluded_items
-  (11, (10, 16), (10, 16))
+  (17, (10, 16), (10, 16))
 
-  The control declined the selector's first two proposals, items 10 and 16, and accepted item 11.
+  The control declined the selector's first two proposals, items 10 and 16, and accepted item 17.
   The :doc:`/extending` guide lists what each strategy receives and returns.
   """
 

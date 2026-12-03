@@ -64,11 +64,11 @@ print(f"RMSE {rmse:.3f} ± {mc_se:.3f}, mean test length {result.test_length().v
 ```
 
 ```text
-RMSE 0.470 ± 0.025, mean test length 13.9
+RMSE 0.478 ± 0.026, mean test length 7.3
 ```
 
 It prints the root mean squared error of the final estimates, with its Monte Carlo standard error,
-and the mean test length: most tests reach the target before the 20-item limit. The result also
+and the mean test length: every test reaches the target before the 20-item limit. The result also
 holds every examinee's test, as tables, and the same `rng` gives the same result on every run.
 
 The item bank comes from [irtlib](https://douglasrizzo.com.br/irtlib/), the item response theory

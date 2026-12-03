@@ -896,14 +896,14 @@ class SimulationResult:
   >>> result = simulate(engine, true_thetas=numpy.random.default_rng(1).normal(0, 1, 200), rng=0)
   >>> value, mc_se = result.rmse()
   >>> print(f"RMSE {value:.3f} ± {mc_se:.3f}, mean length {result.test_length().value:.1f}")
-  RMSE 0.472 ± 0.025, mean length 13.9
+  RMSE 0.478 ± 0.026, mean length 7.3
   >>> list(result.steps())
   ['session', 'position', 'item', 'name', 'response', 'theta', 'se', 'evaluations', 'true_theta']
   >>> by_decile = result.deciles()
   >>> by_decile["n_sessions"].tolist()
   [20, 20, 20, 20, 20, 20, 20, 20, 20, 20]
   >>> by_decile["test_length"].round(1).tolist()
-  [14.8, 13.4, 13.3, 14.0, 13.2, 13.2, 14.2, 14.1, 14.4, 14.8]
+  [6.6, 6.6, 6.7, 7.5, 7.2, 6.7, 7.8, 7.8, 7.9, 8.8]
 
   The tests differ in length, so there is no overlap rate:
 
