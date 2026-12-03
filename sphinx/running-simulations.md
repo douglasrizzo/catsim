@@ -43,8 +43,9 @@ a bank, names included, to repeat or share a study. The bank is irtlib's
 Each strategy is a choice of method. The technique pages define each method and say when to choose
 it: {doc}`initializers </api/techniques/initialization/index>`,
 {doc}`selectors </api/techniques/selection/index>`,
-{doc}`estimators </api/techniques/estimation/index>` and
-{doc}`stoppers </api/techniques/stopping/index>`.
+{doc}`estimators </api/techniques/estimation/index>`,
+{doc}`stoppers </api/techniques/stopping/index>` and
+{doc}`exposure controls </api/techniques/exposure/index>`.
 
 The stopper above ends a test once the standard error of the ability estimate is at most 0.35, or
 after 30 items, whichever comes first ({ref}`combining-stopping-rules`). Keep a length cap in every

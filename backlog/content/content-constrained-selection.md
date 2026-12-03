@@ -35,7 +35,7 @@ From the simplest to the most complete:
    Greedy, with no look-ahead.
 3. **Sympson–Hetter with content.** Kingsbury & Zara (1989) and Stocking & Lewis (1998): exposure
    control at the content-area level on top of each item's own, calibrated by alternating passes.
-   It depends on [sympson-hetter](../exposure/sympson-hetter.md).
+   It builds on `SympsonHetterControl` (`sphinx/api/techniques/exposure/sympson-hetter.md`).
 4. **Shadow tests (STA).** van der Linden & Reese (1998): before each item, solve an integer program
    for a full-length test that contains the items given so far, meets every constraint and has
    maximum information at the estimate. Then give its best item not yet administered. Every item

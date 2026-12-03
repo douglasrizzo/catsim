@@ -177,6 +177,7 @@ redirects = {
   "api/techniques/selection/max-info-strat-selector": "stratified-selector.html",
   "api/techniques/stopping/min-error-stopper": "standard-error-stopper.html",
   "api/techniques/stopping/test-length-stopper": "max-length-stopper.html",
+  "api/techniques/selection/sympson-hetter-exposure": "../exposure/sympson-hetter.html",
   # A planned technique that is not in the backlog: the stopping techniques it would have joined.
   "api/techniques/stopping/kl-stopper": "index.html",
   "api/techniques/estimation/numerical-search-estimator": "ml-estimator.html",
@@ -184,7 +185,6 @@ redirects = {
   "planned-techniques": "https://github.com/douglasrizzo/catsim/tree/dev/backlog",
   "api/techniques/estimation/bayesian-infrastructure": "eap-estimator.html",
   "api/techniques/selection/mepv-selector": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/selection/mepv-selector.md",
-  "api/techniques/selection/sympson-hetter-exposure": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/exposure/sympson-hetter.md",
   "api/techniques/stopping/predicted-sem-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/predicted-sem-stopper.md",
   # ADRs of earlier numberings, mapped to their successors in the current set, and the two whose
   # content is in the contributing guide.

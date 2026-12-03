@@ -140,7 +140,7 @@ exposure feedback
 : The dependence of a session on the sessions before it through the exposure rates it sees, under a
   selector's `r_max` cap or an exposure control that reads the rates.
 
-proposal rate
+proposal rate $s_i$
 : The share of examinees for whom the selector proposed item $i$: the item was given or the
   exposure control declined it. In the API: `proposal_rates()` of a simulation result. Without an
   exposure control it equals the exposure rate.
@@ -192,6 +192,7 @@ decile
 | $M$ | bank size, the number of items in the item bank | `ItemBank.n_items` |
 | $r_i$ | exposure rate of item $i$ | `exposure_rates` |
 | $r_{\max}$ | exposure cap | `r_max` |
+| $s_i$ | proposal rate of item $i$ | `proposal_rates` |
 
 A sum over $i$ runs over the administered items unless the text says otherwise. A set of items gets
 a letter of its own, such as $R$ for the items not yet administered: $I$ always denotes information.
