@@ -448,7 +448,10 @@ class TestSelectors:
 
   @pytest.mark.parametrize("case", _cases(_SELECTION, "values", ("mei/",)))
   def test_mei_values(self, case: Case) -> None:
-    """Scores matching catR's MEI would mean catsim weights at the estimate as catR does, a stale departure.
+    """Watches the departure from catR's MEI, which weights the responses at the estimate.
+
+    Every case is an expected failure while catsim weights them by the posterior's predictions; a case that passes
+    means the departure closed, and its entry in the departures is stale.
 
     The values depend on the look-ahead estimates, so each may differ by the estimates' tolerance times the steepest
     slope of its candidate's information, which generate.R records from catR's dIi.

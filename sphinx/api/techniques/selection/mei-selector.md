@@ -137,12 +137,12 @@ setting scores the candidate alone or weights at the estimate.
 The parity tests ({doc}`ADR-0020 </adr/0020-catr-as-the-reference>`) run catR's
 MEI with `infoType = "Fisher"` and its Bayes modal estimator on $[-4, 4]$, which
 `MEISelector(estimator=MAPEstimator(bounds=(-4, 4)))` matches in its look-ahead
-estimates. Before the first response the administered test adds no
-information, and catsim's look-ahead information, weighted at the estimate as
-catR weights it, gives catR's values. In that context catsim's scores and
-ranking differ from catR's, departures the tests keep as expected failures.
-After two responses the scores differ too, but the two rank the items alike.
-No whole test compares the two.
+estimates. Before the first response, where the administered test adds no
+information, the tests weight catsim's look-ahead information at the estimate,
+as catR does, and get catR's values. Before the first response catsim's own
+scores and ranking differ from catR's, departures the tests keep as expected
+failures. After two responses the scores differ too, but the two rank the
+items alike. No whole test compares the two.
 :::
 
 ## Guarantees
