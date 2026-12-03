@@ -33,6 +33,20 @@ The Alternatives entry rejected the move because Owen's estimate depends on the 
 items were given, while irtlib estimates fixed forms. A fixed form is also given in an order, so the
 column order of irtlib's response matrix can carry it. One owner then validates the formula once.
 
+## Evidence
+
+On 2026-12-03, 100 examinees per ability took 30-item maximum-information tests driven by EAP on a
+generated 300-item bank, then were scored by both estimators on the same responses. Near the middle
+of the scale the two were about as accurate, and each standard error matched its error. Owen's mean
+standard error understated its root mean squared error at $\theta = -2.5$ on a 3PL bank, 0.22
+against 0.52, where EAP's were 0.32 and 0.35. It also understated it at $\theta = \pm 2.5$ on a 2PL
+bank, 0.20 against 0.27 and 0.26. At $\theta = 2.5$ on the 3PL bank it overstated it, 0.29 against
+0.26. This is expected of the method rather than a defect: each update replaces the posterior, which
+is skewed at the extremes, by a normal distribution. Weiss and McBride (1984) found the estimates
+drawn toward the prior's mean. The tests had a fixed length. A standard-error stopper that reads an
+understated standard error would end tests early where it is understated, an inference these runs
+did not measure.
+
 ## What catsim has now
 
 - `OwenEstimator(prior_mean=0.0, prior_sd=1.0, n_nodes=21, half_width=5.0)` in
@@ -60,23 +74,11 @@ Once irtlib's function is merged and catsim pins that commit (ADR-0024):
    within the scale, the repr and pickling. One more test checks that the estimate equals irtlib's
    function on the session's responses.
 3. The technique page keeps the motivation, the behaviour in a test and the guarantees, and links
-   irtlib's method page for the definition and the computation. The behaviour section gains the
-   overconfidence of the standard error at the extremes of the scale (Evidence).
+   irtlib's method page for the definition and the computation. The behaviour section gains where
+   Owen's standard error understates its error (Evidence).
 4. ADR-0024 loses the Alternatives entry and the Decision bullet's clause on Owen. catsim still
    passes the responses in the order given, as every estimator does. The charter loses its two
    exceptions. The stored irtlib inventory is refreshed with the command in `CONTRIBUTING.md`.
-
-## Evidence
-
-On 2026-12-03, 100 examinees per ability took 30-item maximum-information tests driven by EAP on a
-generated 300-item 3PL bank, then were scored by both estimators on the same responses. Near the
-middle of the scale the two were about as accurate, and each standard error matched its error. At
-$\theta = -2.5$, Owen's root mean squared error was 0.52 against EAP's 0.35, while its mean standard
-error was 0.22 against EAP's 0.32. On a 2PL bank the gap was smaller: at $\theta = 2.5$, Owen's mean
-standard error was 0.20 for an error of 0.26. This is expected of the method rather than a defect:
-each update replaces a posterior that is skewed at the extremes by a normal distribution, and
-Weiss and McBride (1984) found the estimates drawn toward the prior's mean. A standard-error stopper
-therefore ends Owen's tests too early at the extremes of the scale.
 
 ## Tests
 

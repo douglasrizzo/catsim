@@ -17,7 +17,8 @@ The WLE has no single standard error: irtlib's `weighted_likelihood` offers thre
 its `se` argument (`irtlib.ability.WleStandardError`):
 
 - `"fisher"`: Warm's (1989) asymptotic variance, catR's default;
-- `"corrected"`: $1/\sqrt{I - F}$, the curvature mirt's numerical Hessian gives;
+- `"corrected"`: $1/\sqrt{I - F}$, the curvature mirt's numerical Hessian gives on items without
+  guessing or slipping;
 - `"sandwich"`: Magis's (2016, Equation 19), catR's `sem.type = "new"`.
 
 The three agree from about 20 items on, but not on short tests, and catsim's stoppers read the
@@ -45,8 +46,8 @@ formula's effect.
   irtlib's default, `"fisher"`. Its `estimate` docstring states that formula.
 - The irtlib commit catsim pins (`pyproject.toml`) already has `WleStandardError` and the `se`
   argument.
-- `catsim.Estimate` rejects a standard error that is not positive, NaN included (`_check_se` in
-  `src/catsim/context.py`). A NaN from `"corrected"` would raise a `ValueError` mid-simulation.
+- `catsim.Estimate` rejects a standard error that is not positive, NaN included: `Estimate` in
+  `src/catsim/context.py` calls `_check_se`, from `src/catsim/checks.py`. A NaN from `"corrected"` would raise a `ValueError` mid-simulation.
 - The WLE technique page (`sphinx/api/techniques/estimation/warm-wle.md`) states the Fisher
   standard error in its Definition, its Behavior and Comparison section and Guarantee 6. Its catR
   dropdown names catR's `sem.type` settings.
