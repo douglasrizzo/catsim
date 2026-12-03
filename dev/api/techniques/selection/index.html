@@ -743,6 +743,7 @@ window.runMermaid = runMermaid;</script>
 <li class="toctree-l2"><a class="reference internal" href="kl-selector.html">Kullback-Leibler Selector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="klp-selector.html">Posterior Kullback-Leibler Selector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mei-selector.html">Maximum Expected Information Selector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mepv-selector.html">Minimum Expected Posterior Variance Selector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mlwi-selector.html">Maximum Likelihood Weighted Information Selector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mpwi-selector.html">Maximum Posterior Weighted Information Selector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="random-selector.html">Random Selector</a></li>
@@ -840,6 +841,7 @@ toward the test position, the number of administered items.</p>
 <li class="toctree-l1"><a class="reference internal" href="kl-selector.html">Kullback-Leibler Selector</a></li>
 <li class="toctree-l1"><a class="reference internal" href="klp-selector.html">Posterior Kullback-Leibler Selector</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mei-selector.html">Maximum Expected Information Selector</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mepv-selector.html">Minimum Expected Posterior Variance Selector</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mlwi-selector.html">Maximum Likelihood Weighted Information Selector</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mpwi-selector.html">Maximum Posterior Weighted Information Selector</a></li>
 </ul>
@@ -900,12 +902,10 @@ probability that the run updates from the exposure rates. No parity test covers 
   AStratSelector &lt;|-- AStratBBlockSelector
   BaseSelector &lt;|-- ClusterSelector
   BaseSelector &lt;|-- IntervalInfoSelector
-  BaseSelector &lt;|-- KLPSelector
   BaseSelector &lt;|-- KLSelector
   BaseSelector &lt;|-- LinearSelector
   BaseSelector &lt;|-- MEISelector
   BaseSelector &lt;|-- MLWISelector
-  BaseSelector &lt;|-- MPWISelector
   BaseSelector &lt;|-- MaxInfoSelector
   BaseSelector &lt;|-- ProgressiveSelector
   BaseSelector &lt;|-- ProportionalSelector
@@ -914,9 +914,13 @@ probability that the run updates from the exposure rates. No parity test covers 
   BaseSelector &lt;|-- StratifiedSelector
   BaseSelector &lt;|-- The54321Selector
   BaseSelector &lt;|-- UrrySelector
+  BaseSelector &lt;|-- _PosteriorSelector
   MaxInfoStratSelector &lt;|-- MaxInfoBBlockSelector
   StratifiedSelector &lt;|-- AStratSelector
   StratifiedSelector &lt;|-- MaxInfoStratSelector
+  _PosteriorSelector &lt;|-- KLPSelector
+  _PosteriorSelector &lt;|-- MEPVSelector
+  _PosteriorSelector &lt;|-- MPWISelector
   direction LR
     </pre></section>
 <section id="base-class-and-helpers">

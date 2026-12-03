@@ -387,6 +387,7 @@
 <li class="toctree-l2"><a class="reference internal" href="kl-selector.html">Kullback-Leibler Selector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="klp-selector.html">Posterior Kullback-Leibler Selector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mei-selector.html">Maximum Expected Information Selector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mepv-selector.html">Minimum Expected Posterior Variance Selector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mlwi-selector.html">Maximum Likelihood Weighted Information Selector</a></li>
 <li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">Maximum Posterior Weighted Information Selector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="random-selector.html">Random Selector</a></li>
@@ -528,8 +529,7 @@ at every selection, as <a class="reference external" href="https://douglasrizzo.
 \sum_{q=1}^{Q} I_i(\theta_q)\, p_q,\]</div>
 <p>where <span class="math notranslate nohighlight">\(p_q\)</span>, the posterior probability of node <span class="math notranslate nohighlight">\(\theta_q\)</span>, is the node’s
 weight times the prior density and the likelihood there, divided by their sum
-over the grid. Each item’s information at the nodes is computed at the first
-selection and reused while the item bank stays the same.</p>
+over the grid.</p>
 </section>
 </section>
 <section id="parameters">

@@ -773,20 +773,50 @@ window.runMermaid = runMermaid;</script>
                 <article class="bd-article">
                   
   <h1>Source code for catsim.selection.weighted_info</h1><div class="highlight"><pre>
-<span></span><span class="sd">"""Weighted information selectors: information weighted by the likelihood, and by the posterior."""</span>
+<span></span><span class="sd">"""Selectors that integrate over ability: weighted information, and the expected posterior variance."""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">override</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ItemBank</span><span class="p">,</span> <span class="n">irt</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.irt</span><span class="w"> </span><span class="kn">import</span> <span class="n">THETA_MAX_EXTENDED</span><span class="p">,</span> <span class="n">THETA_MIN_EXTENDED</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.quadrature</span><span class="w"> </span><span class="kn">import</span> <span class="n">GridPrior</span><span class="p">,</span> <span class="n">LogPrior</span><span class="p">,</span> <span class="n">QuadratureGrid</span><span class="p">,</span> <span class="n">normal_log_prior</span><span class="p">,</span> <span class="n">uniform_log_prior</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.quadrature</span><span class="w"> </span><span class="kn">import</span> <span class="n">GridPrior</span><span class="p">,</span> <span class="n">LogPrior</span><span class="p">,</span> <span class="n">QuadratureGrid</span><span class="p">,</span> <span class="n">expected_posterior_variance</span><span class="p">,</span> <span class="n">uniform_log_prior</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">FloatArray</span><span class="p">,</span> <span class="n">IntArray</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">..context</span><span class="w"> </span><span class="kn">import</span> <span class="n">StepContext</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseSelector</span><span class="p">,</span> <span class="n">below_cap</span><span class="p">,</span> <span class="n">check_r_max</span><span class="p">,</span> <span class="n">pick_best</span><span class="p">,</span> <span class="n">remaining</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseSelector</span><span class="p">,</span> <span class="n">_PosteriorSelector</span><span class="p">,</span> <span class="n">below_cap</span><span class="p">,</span> <span class="n">check_r_max</span><span class="p">,</span> <span class="n">pick_best</span><span class="p">,</span> <span class="n">remaining</span>
 
 <span class="n">_MIN_NODES</span> <span class="o">=</span> <span class="mi">5</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_NodeTable</span><span class="p">:</span>
+<span class="w">  </span><span class="sd">"""A response quantity of every item of a bank at each node of a grid, kept for the last bank it was computed for.</span>
+
+<span class="sd">  Parameters</span>
+<span class="sd">  ----------</span>
+<span class="sd">  nodes : numpy.ndarray</span>
+<span class="sd">      The nodes of the grid.</span>
+<span class="sd">  function : Callable</span>
+<span class="sd">      The quantity, called with the nodes and the bank's item parameters, such as :func:`irtlib.irt.icc`.</span>
+<span class="sd">  """</span>
+
+  <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">nodes</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span> <span class="n">function</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">FloatArray</span><span class="p">,</span> <span class="n">FloatArray</span><span class="p">],</span> <span class="n">FloatArray</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_nodes</span> <span class="o">=</span> <span class="n">nodes</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_function</span> <span class="o">=</span> <span class="n">function</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_cache</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">ItemBank</span><span class="p">,</span> <span class="n">FloatArray</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+
+  <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">item_bank</span><span class="p">:</span> <span class="n">ItemBank</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the quantity of every item of the bank at every node, one row per node, read-only."""</span>
+    <span class="c1"># the bank and its table are one value, assigned at once, so a selector shared by threads on two banks never</span>
+    <span class="c1"># pairs one bank's table with the other bank</span>
+    <span class="n">cache</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cache</span>
+    <span class="k">if</span> <span class="n">cache</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">cache</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">item_bank</span><span class="p">:</span>
+      <span class="n">table</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_function</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_nodes</span><span class="p">,</span> <span class="n">item_bank</span><span class="o">.</span><span class="n">items</span><span class="p">)</span>
+      <span class="n">table</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">writeable</span> <span class="o">=</span> <span class="kc">False</span>
+      <span class="n">cache</span> <span class="o">=</span> <span class="p">(</span><span class="n">item_bank</span><span class="p">,</span> <span class="n">table</span><span class="p">)</span>
+      <span class="bp">self</span><span class="o">.</span><span class="n">_cache</span> <span class="o">=</span> <span class="n">cache</span>
+    <span class="k">return</span> <span class="n">cache</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
 
 
 <div class="viewcode-block" id="MLWISelector">
@@ -896,7 +926,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="MPWISelector">
 <a class="viewcode-back" href="../../../api/techniques/selection/mpwi-selector.html#catsim.selection.MPWISelector">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">MPWISelector</span><span class="p">(</span><span class="n">BaseSelector</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MPWISelector</span><span class="p">(</span><span class="n">_PosteriorSelector</span><span class="p">):</span>
 <span class="w">  </span><span class="sa">r</span><span class="sd">"""Maximum Posterior Weighted Information selector.</span>
 
 <span class="sd">  Scores each candidate item by its information averaged over a quadrature grid, weighted by the</span>
@@ -933,56 +963,14 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">  """</span>
 
   <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="p">:</span> <span class="n">QuadratureGrid</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">log_prior</span><span class="p">:</span> <span class="n">LogPrior</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">r_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
-    <span class="c1"># Kept as given for the repr, where a default shows as None: the default grid's repr would list every node.</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_grid_argument</span> <span class="o">=</span> <span class="n">grid</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_log_prior_argument</span> <span class="o">=</span> <span class="n">log_prior</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span> <span class="o">=</span> <span class="n">GridPrior</span><span class="p">(</span>
-      <span class="n">grid</span> <span class="k">if</span> <span class="n">grid</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">QuadratureGrid</span><span class="o">.</span><span class="n">uniform</span><span class="p">(),</span>
-      <span class="n">log_prior</span> <span class="k">if</span> <span class="n">log_prior</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">normal_log_prior</span><span class="p">(),</span>
-    <span class="p">)</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_r_max</span> <span class="o">=</span> <span class="n">check_r_max</span><span class="p">(</span><span class="n">r_max</span><span class="p">)</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_information_cache</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">ItemBank</span><span class="p">,</span> <span class="n">FloatArray</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-
-  <span class="nd">@override</span>
-  <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the selector as a constructor call that names every argument, with None for a default."""</span>
-    <span class="k">return</span> <span class="p">(</span>
-      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">(grid=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_grid_argument</span><span class="si">!r}</span><span class="s2">, log_prior=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_log_prior_argument</span><span class="si">!r}</span><span class="s2">, "</span>
-      <span class="sa">f</span><span class="s2">"r_max=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_r_max</span><span class="si">!r}</span><span class="s2">)"</span>
-    <span class="p">)</span>
-
-  <span class="nd">@property</span>
-  <span class="k">def</span><span class="w"> </span><span class="nf">grid</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">QuadratureGrid</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the quadrature grid over which the posterior is computed."""</span>
-    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span><span class="o">.</span><span class="n">grid</span>
-
-  <span class="nd">@property</span>
-  <span class="k">def</span><span class="w"> </span><span class="nf">r_max</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the maximum exposure rate accepted by the selector."""</span>
-    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_r_max</span>
-
-  <span class="k">def</span><span class="w"> </span><span class="nf">_information</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">item_bank</span><span class="p">:</span> <span class="n">ItemBank</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return every item's information at every node, one row per node, reused while the item bank stays the same."""</span>
-    <span class="c1"># the bank and its table are one value, assigned at once, so a selector shared by threads on two banks never</span>
-    <span class="c1"># pairs one bank's table with the other bank</span>
-    <span class="n">cache</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_information_cache</span>
-    <span class="k">if</span> <span class="n">cache</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">cache</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">item_bank</span><span class="p">:</span>
-      <span class="n">table</span> <span class="o">=</span> <span class="n">irt</span><span class="o">.</span><span class="n">information</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span><span class="o">.</span><span class="n">nodes</span><span class="p">,</span> <span class="n">item_bank</span><span class="o">.</span><span class="n">items</span><span class="p">)</span>
-      <span class="n">table</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">writeable</span> <span class="o">=</span> <span class="kc">False</span>
-      <span class="n">cache</span> <span class="o">=</span> <span class="p">(</span><span class="n">item_bank</span><span class="p">,</span> <span class="n">table</span><span class="p">)</span>
-      <span class="bp">self</span><span class="o">.</span><span class="n">_information_cache</span> <span class="o">=</span> <span class="n">cache</span>
-    <span class="k">return</span> <span class="n">cache</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">log_prior</span><span class="p">,</span> <span class="n">r_max</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_information</span> <span class="o">=</span> <span class="n">_NodeTable</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span><span class="o">.</span><span class="n">nodes</span><span class="p">,</span> <span class="n">irt</span><span class="o">.</span><span class="n">information</span><span class="p">)</span>
 
   <span class="k">def</span><span class="w"> </span><span class="nf">_score</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">,</span> <span class="n">candidates</span><span class="p">:</span> <span class="n">IntArray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return each candidate's information averaged over the grid, weighted by the posterior of the responses."""</span>
-    <span class="n">item_bank</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">item_bank</span>
-    <span class="n">administered</span> <span class="o">=</span> <span class="n">item_bank</span><span class="o">.</span><span class="n">get_items</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">administered_items</span><span class="p">)</span>
-    <span class="n">nodes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span><span class="o">.</span><span class="n">nodes</span>
-    <span class="n">posterior</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span><span class="o">.</span><span class="n">posterior</span><span class="p">(</span><span class="n">irt</span><span class="o">.</span><span class="n">log_likelihood</span><span class="p">(</span><span class="n">nodes</span><span class="p">,</span> <span class="p">[</span><span class="n">context</span><span class="o">.</span><span class="n">responses</span><span class="p">],</span> <span class="n">administered</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
     <span class="c1"># a sum over the node axis adds each column in the same order, so identical items tie exactly</span>
     <span class="c1"># (ADR-0017); whether a matrix product does depends on the BLAS and on the table's memory layout</span>
-    <span class="k">return</span> <span class="p">(</span><span class="n">posterior</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_information</span><span class="p">(</span><span class="n">item_bank</span><span class="p">)[:,</span> <span class="n">candidates</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_posterior</span><span class="p">(</span><span class="n">context</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_information</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">item_bank</span><span class="p">)[:,</span> <span class="n">candidates</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 
 <div class="viewcode-block" id="MPWISelector.select">
 <a class="viewcode-back" href="../../../api/techniques/selection/mpwi-selector.html#catsim.selection.MPWISelector.select">[docs]</a>
@@ -1002,6 +990,78 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    """</span>
     <span class="n">candidates</span> <span class="o">=</span> <span class="n">below_cap</span><span class="p">(</span><span class="n">remaining</span><span class="p">(</span><span class="n">context</span><span class="p">),</span> <span class="n">context</span><span class="o">.</span><span class="n">exposure_rates</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_r_max</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">pick_best</span><span class="p">(</span><span class="n">candidates</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_score</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">candidates</span><span class="p">),</span> <span class="n">context</span><span class="o">.</span><span class="n">rng</span><span class="p">)</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="MEPVSelector">
+<a class="viewcode-back" href="../../../api/techniques/selection/mepv-selector.html#catsim.selection.MEPVSelector">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">MEPVSelector</span><span class="p">(</span><span class="n">_PosteriorSelector</span><span class="p">):</span>
+<span class="w">  </span><span class="sa">r</span><span class="sd">"""Minimum Expected Posterior Variance selector.</span>
+
+<span class="sd">  For each candidate item, the posterior of the responses so far is updated with a correct and with an incorrect</span>
+<span class="sd">  response to the item, and the variances of the two updated posteriors are averaged, each weighted by the probability</span>
+<span class="sd">  the posterior predicts for its response. The item with the smallest average is selected. The posterior is computed</span>
+<span class="sd">  from the context's items and responses at each call; the context's ``theta`` is not used. For full algorithmic</span>
+<span class="sd">  details, see :doc:`/api/techniques/selection/mepv-selector`.</span>
+
+<span class="sd">  Parameters</span>
+<span class="sd">  ----------</span>
+<span class="sd">  grid : QuadratureGrid or None, optional</span>
+<span class="sd">      irtlib's :class:`~irtlib.quadrature.QuadratureGrid` over which the posteriors are computed.</span>
+<span class="sd">      Default is ``QuadratureGrid.uniform()``, 121 nodes on [-6, 6].</span>
+<span class="sd">  log_prior : LogPrior or None, optional</span>
+<span class="sd">      Vectorized log-density of the prior, such as irtlib's :func:`~irtlib.quadrature.normal_log_prior`.</span>
+<span class="sd">      Default is ``normal_log_prior()``, the standard normal.</span>
+<span class="sd">  r_max : float, optional</span>
+<span class="sd">      Maximum exposure rate for items. Items with exposure rates &gt;= r_max are only selected when no</span>
+<span class="sd">      other item remains. Default is 1 (no restriction).</span>
+
+<span class="sd">  Raises</span>
+<span class="sd">  ------</span>
+<span class="sd">  ValueError</span>
+<span class="sd">      If r_max is not in (0, 1], or if the prior is NaN or :math:`+\infty` at a node of the grid, or</span>
+<span class="sd">      has no mass at any node.</span>
+
+<span class="sd">  Examples</span>
+<span class="sd">  --------</span>
+<span class="sd">  &gt;&gt;&gt; from irtlib import ItemBank</span>
+<span class="sd">  &gt;&gt;&gt; from catsim import StepContext</span>
+<span class="sd">  &gt;&gt;&gt; import numpy</span>
+<span class="sd">  &gt;&gt;&gt; bank = ItemBank(numpy.array([[1.0, -2.0, 0.0, 1.0], [1.5, 0.0, 0.0, 1.0], [1.0, 2.0, 0.0, 1.0]]))</span>
+<span class="sd">  &gt;&gt;&gt; MEPVSelector().select(StepContext(item_bank=bank, rng=numpy.random.default_rng(0)))</span>
+<span class="sd">  1</span>
+<span class="sd">  """</span>
+
+  <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="p">:</span> <span class="n">QuadratureGrid</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">log_prior</span><span class="p">:</span> <span class="n">LogPrior</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">r_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">log_prior</span><span class="p">,</span> <span class="n">r_max</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_probabilities</span> <span class="o">=</span> <span class="n">_NodeTable</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span><span class="o">.</span><span class="n">nodes</span><span class="p">,</span> <span class="n">irt</span><span class="o">.</span><span class="n">icc</span><span class="p">)</span>
+
+  <span class="k">def</span><span class="w"> </span><span class="nf">_score</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">,</span> <span class="n">candidates</span><span class="p">:</span> <span class="n">IntArray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return each candidate's posterior variance after its response, expected under the posterior's predictions."""</span>
+    <span class="n">posterior</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_posterior</span><span class="p">(</span><span class="n">context</span><span class="p">)[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span>
+    <span class="n">probabilities</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_probabilities</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">item_bank</span><span class="p">)[:,</span> <span class="n">candidates</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">expected_posterior_variance</span><span class="p">(</span><span class="n">posterior</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span><span class="o">.</span><span class="n">nodes</span><span class="p">,</span> <span class="n">probabilities</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+
+<div class="viewcode-block" id="MEPVSelector.select">
+<a class="viewcode-back" href="../../../api/techniques/selection/mepv-selector.html#catsim.selection.MEPVSelector.select">[docs]</a>
+  <span class="nd">@override</span>
+  <span class="k">def</span><span class="w"> </span><span class="nf">select</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the available item with the smallest expected posterior variance after its response.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    context : StepContext</span>
+<span class="sd">        The session to select for.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    int</span>
+<span class="sd">        Index of the selected item.</span>
+<span class="sd">    """</span>
+    <span class="n">candidates</span> <span class="o">=</span> <span class="n">below_cap</span><span class="p">(</span><span class="n">remaining</span><span class="p">(</span><span class="n">context</span><span class="p">),</span> <span class="n">context</span><span class="o">.</span><span class="n">exposure_rates</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_r_max</span><span class="p">)</span>
+    <span class="c1"># pick_best takes the largest score, so the smallest variance is the largest negated one</span>
+    <span class="k">return</span> <span class="n">pick_best</span><span class="p">(</span><span class="n">candidates</span><span class="p">,</span> <span class="o">-</span><span class="bp">self</span><span class="o">.</span><span class="n">_score</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">candidates</span><span class="p">),</span> <span class="n">context</span><span class="o">.</span><span class="n">rng</span><span class="p">)</span></div>
 </div>
 
 </pre></div>

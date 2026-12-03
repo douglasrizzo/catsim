@@ -780,11 +780,10 @@ window.runMermaid = runMermaid;</script>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">irt</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.quadrature</span><span class="w"> </span><span class="kn">import</span> <span class="n">GridPrior</span><span class="p">,</span> <span class="n">LogPrior</span><span class="p">,</span> <span class="n">QuadratureGrid</span><span class="p">,</span> <span class="n">normal_log_prior</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">FloatArray</span><span class="p">,</span> <span class="n">IntArray</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">..context</span><span class="w"> </span><span class="kn">import</span> <span class="n">StepContext</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseSelector</span><span class="p">,</span> <span class="n">below_cap</span><span class="p">,</span> <span class="n">check_r_max</span><span class="p">,</span> <span class="n">pick_best</span><span class="p">,</span> <span class="n">remaining</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseSelector</span><span class="p">,</span> <span class="n">_PosteriorSelector</span><span class="p">,</span> <span class="n">below_cap</span><span class="p">,</span> <span class="n">check_r_max</span><span class="p">,</span> <span class="n">pick_best</span><span class="p">,</span> <span class="n">remaining</span>
 
 <span class="c1"># The integrand's complex singularities lie about pi / a from the real axis, so the Gauss-Legendre</span>
 <span class="c1"># error falls like exp(-2 pi n / (a h)) for n nodes, discrimination a and half-width h. Four nodes</span>
@@ -901,7 +900,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="KLPSelector">
 <a class="viewcode-back" href="../../../api/techniques/selection/klp-selector.html#catsim.selection.KLPSelector">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">KLPSelector</span><span class="p">(</span><span class="n">BaseSelector</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">KLPSelector</span><span class="p">(</span><span class="n">_PosteriorSelector</span><span class="p">):</span>
 <span class="w">  </span><span class="sa">r</span><span class="sd">"""Select the item with the most Kullback-Leibler information, weighted by the posterior.</span>
 
 <span class="sd">  Each candidate item's KL divergence between the response distributions at the current estimate and</span>
@@ -938,45 +937,12 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">  1</span>
 <span class="sd">  """</span>
 
-  <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="p">:</span> <span class="n">QuadratureGrid</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">log_prior</span><span class="p">:</span> <span class="n">LogPrior</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">r_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
-    <span class="c1"># Kept as given for the repr, where a default shows as None: the default grid's repr would list every node.</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_grid_argument</span> <span class="o">=</span> <span class="n">grid</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_log_prior_argument</span> <span class="o">=</span> <span class="n">log_prior</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span> <span class="o">=</span> <span class="n">GridPrior</span><span class="p">(</span>
-      <span class="n">grid</span> <span class="k">if</span> <span class="n">grid</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">QuadratureGrid</span><span class="o">.</span><span class="n">uniform</span><span class="p">(),</span>
-      <span class="n">log_prior</span> <span class="k">if</span> <span class="n">log_prior</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">normal_log_prior</span><span class="p">(),</span>
-    <span class="p">)</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_r_max</span> <span class="o">=</span> <span class="n">check_r_max</span><span class="p">(</span><span class="n">r_max</span><span class="p">)</span>
-
-  <span class="nd">@override</span>
-  <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the selector as a constructor call that names every argument, with None for a default."""</span>
-    <span class="k">return</span> <span class="p">(</span>
-      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">(grid=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_grid_argument</span><span class="si">!r}</span><span class="s2">, log_prior=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_log_prior_argument</span><span class="si">!r}</span><span class="s2">, "</span>
-      <span class="sa">f</span><span class="s2">"r_max=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_r_max</span><span class="si">!r}</span><span class="s2">)"</span>
-    <span class="p">)</span>
-
-  <span class="nd">@property</span>
-  <span class="k">def</span><span class="w"> </span><span class="nf">grid</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">QuadratureGrid</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the quadrature grid over which the posterior is computed."""</span>
-    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span><span class="o">.</span><span class="n">grid</span>
-
-  <span class="nd">@property</span>
-  <span class="k">def</span><span class="w"> </span><span class="nf">r_max</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the maximum exposure rate accepted by the selector."""</span>
-    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_r_max</span>
-
   <span class="k">def</span><span class="w"> </span><span class="nf">_score</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">,</span> <span class="n">candidates</span><span class="p">:</span> <span class="n">IntArray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return each candidate's KL divergence from the current estimate, averaged over the grid under the posterior."""</span>
-    <span class="n">item_bank</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">item_bank</span>
-    <span class="n">nodes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span><span class="o">.</span><span class="n">nodes</span>
-    <span class="n">administered</span> <span class="o">=</span> <span class="n">item_bank</span><span class="o">.</span><span class="n">get_items</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">administered_items</span><span class="p">)</span>
-    <span class="n">posterior</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span><span class="o">.</span><span class="n">posterior</span><span class="p">(</span><span class="n">irt</span><span class="o">.</span><span class="n">log_likelihood</span><span class="p">(</span><span class="n">nodes</span><span class="p">,</span> <span class="p">[</span><span class="n">context</span><span class="o">.</span><span class="n">responses</span><span class="p">],</span> <span class="n">administered</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
-    <span class="n">divergences</span> <span class="o">=</span> <span class="n">_kl_divergences</span><span class="p">(</span><span class="n">nodes</span><span class="p">,</span> <span class="n">context</span><span class="o">.</span><span class="n">theta</span><span class="p">,</span> <span class="n">item_bank</span><span class="o">.</span><span class="n">get_items</span><span class="p">(</span><span class="n">candidates</span><span class="p">))</span>
+    <span class="n">divergences</span> <span class="o">=</span> <span class="n">_kl_divergences</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span><span class="o">.</span><span class="n">nodes</span><span class="p">,</span> <span class="n">context</span><span class="o">.</span><span class="n">theta</span><span class="p">,</span> <span class="n">context</span><span class="o">.</span><span class="n">item_bank</span><span class="o">.</span><span class="n">get_items</span><span class="p">(</span><span class="n">candidates</span><span class="p">))</span>
     <span class="c1"># a sum over the node axis adds each column in the same order, so identical items tie exactly</span>
     <span class="c1"># (ADR-0017); a matrix product may round columns differently</span>
-    <span class="k">return</span> <span class="p">(</span><span class="n">posterior</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">divergences</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_posterior</span><span class="p">(</span><span class="n">context</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">divergences</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 
 <div class="viewcode-block" id="KLPSelector.select">
 <a class="viewcode-back" href="../../../api/techniques/selection/klp-selector.html#catsim.selection.KLPSelector.select">[docs]</a>
