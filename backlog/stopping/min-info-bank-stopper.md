@@ -94,7 +94,7 @@ It is removed when the spec is promoted to a technique page.
 :::
 
 **Proposed location:** `src/catsim/stopping/bank.py`, a new module for the stoppers that judge
-what the remaining items can still add (this one, the KL stopper and the predicted-SEM stopper).
+what the remaining items can still add (this one and the predicted-SEM stopper).
 
 **Mock implementation:**
 
@@ -192,8 +192,9 @@ class MinInfoInBankStopper(BaseStopper):
 - A stopper is pure (`BaseStopper`): the same context gives the same answer, and no state is kept
   between calls.
 - The stopping layer may not import the selection layer (`[tool.importlinter]` in
-  `pyproject.toml`), hence `_remaining` here; the KL and predicted-SEM stoppers in the same module
-  share it.
+  `pyproject.toml`), hence `_remaining` here; the predicted-SEM stopper in the same module shares
+  it. The stochastic-curtailment stopper, in another module, needs it too: its card moves it to
+  `stopping/base.py`.
 
 **Testing notes:**
 
