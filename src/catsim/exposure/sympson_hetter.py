@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, override
 
 import numpy
 
-from ..checks import _integer
+from ..checks import _check_real, _integer
 from .base import BaseExposureControl
 
 if TYPE_CHECKING:
@@ -110,7 +110,7 @@ def sympson_hetter_update(proposal_rates: npt.ArrayLike, r_max: float) -> FloatA
   proposal_rates : array-like of float
       Each item's proposal rate: the share of the simulated examinees to whom the selector proposed it.
   r_max : float
-      The target maximum exposure rate, in (0, 1].
+      The exposure cap, in (0, 1].
 
   Returns
   -------
@@ -121,7 +121,7 @@ def sympson_hetter_update(proposal_rates: npt.ArrayLike, r_max: float) -> FloatA
   Raises
   ------
   TypeError
-      If the proposal rates are not real numbers.
+      If the proposal rates or ``r_max`` are not real numbers.
   ValueError
       If ``r_max`` is not in (0, 1], or the proposal rates are not a non-empty one-dimensional sequence of values in
       [0, 1].
@@ -140,30 +140,31 @@ def calibrate(
   r_max: float,
   *,
   iterations: int = 20,
-  averaged: int = 10,
+  averaged: int = 1,
 ) -> FloatArray:
   """Return acceptance probabilities that keep every item's exposure rate near ``r_max`` in a simulated design.
 
   Every item starts at probability 1. Each iteration calls ``proposal_rates`` with the current probabilities and
   replaces them with :func:`sympson_hetter_update` of the rates it returns. The result is the mean of the
-  probabilities that the last ``averaged`` iterations give. See :doc:`/api/techniques/exposure/sympson-hetter`.
+  probabilities that the last ``averaged`` iterations give, by default the last iteration's alone. See
+  :doc:`/api/techniques/exposure/sympson-hetter`.
 
   Parameters
   ----------
   proposal_rates : callable
       Called with the current probabilities, one per item; simulates the test design with a
-      :class:`SympsonHetterControl` of those probabilities and returns each item's proposal rate, such as the value of
-      the run's :meth:`SimulationResult.proposal_rates <catsim.SimulationResult.proposal_rates>`. Each call should
+      :class:`SympsonHetterControl` of those probabilities and returns each item's proposal rate as an array, such as
+      ``result.proposal_rates().value`` for the run's :class:`~catsim.SimulationResult` ``result``. Each call should
       draw new examinees from the population.
   n_items : int
       The number of items in the bank.
   r_max : float
-      The target maximum exposure rate, in (0, 1].
+      The exposure cap, in (0, 1].
   iterations : int, optional
       The number of calls to ``proposal_rates``. Default is 20.
   averaged : int, optional
       The number of final iterations whose probabilities are averaged, from 1, for the last iteration's alone, to
-      ``iterations``. Default is 10.
+      ``iterations``. Default is 1.
 
   Returns
   -------
@@ -173,11 +174,36 @@ def calibrate(
   Raises
   ------
   TypeError
-      If ``n_items``, ``iterations`` or ``averaged`` is not an integer, or ``proposal_rates`` returns values that are
-      not real numbers.
+      If ``n_items``, ``iterations`` or ``averaged`` is not an integer, ``r_max`` is not a real number, or
+      ``proposal_rates`` returns values that are not real numbers.
   ValueError
       If ``n_items`` or ``iterations`` is below 1, ``averaged`` is not between 1 and ``iterations``, ``r_max`` is not in
       (0, 1], or ``proposal_rates`` does not return one rate in [0, 1] per item.
+
+  Examples
+  --------
+  One-item tests from a bank of five items of the same difficulty, by maximum information: each
+  examinee is proposed the most discriminating item the control has not declined, so with
+  ``r_max = 0.3`` the three most discriminating items are capped.
+
+  >>> import numpy
+  >>> from irtlib import ItemBank
+  >>> from catsim import CatEngine, simulate
+  >>> from catsim.estimation import EAPEstimator
+  >>> from catsim.initialization import FixedPointInitializer
+  >>> from catsim.selection import MaxInfoSelector
+  >>> from catsim.stopping import MaxLengthStopper
+  >>> bank = ItemBank(numpy.array([[a, 0.0, 0.0, 1.0] for a in (2.0, 1.8, 1.6, 1.4, 1.2)]))
+  >>> rng = numpy.random.default_rng(0)
+  >>> def proposal_rates(k_values):
+  ...   engine = CatEngine(
+  ...     bank, FixedPointInitializer(0.0), MaxInfoSelector(), EAPEstimator(), MaxLengthStopper(1),
+  ...     exposure_control=SympsonHetterControl(k_values),
+  ...   )
+  ...   result = simulate(engine, true_thetas=rng.normal(size=1000), rng=rng)
+  ...   return result.proposal_rates().value
+  >>> calibrate(proposal_rates, bank.n_items, r_max=0.3, iterations=5).round(2)
+  array([0.3 , 0.42, 0.75, 1.  , 1.  ])
   """
   n_items = _integer("n_items", n_items)
   iterations = _integer("iterations", iterations)
@@ -206,7 +232,8 @@ def calibrate(
 
 
 def _check_r_max(r_max: float) -> float:
-  """Return ``r_max`` as a float, after checking that it is in (0, 1]."""
+  """Return ``r_max`` as a float, after checking that it is a real number in (0, 1]."""
+  _check_real("r_max", r_max, "the exposure cap must be a real number")
   if not 0 < r_max <= 1:
     msg = f"r_max must be in (0, 1], got {r_max}"
     raise ValueError(msg)

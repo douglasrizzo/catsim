@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
+from itertools import count
 
 import numpy as np
 import pytest
@@ -191,6 +193,15 @@ class TestSympsonHetterUpdate:
     with pytest.raises(ValueError, match=r"r_max must be in \(0, 1\]"):
       sympson_hetter_update([0.1, 0.5], r_max)
 
+  @pytest.mark.parametrize("r_max", [True, np.array([0.2, 0.3]), "0.2"])
+  def test_rejects_an_r_max_that_is_not_a_number(self, r_max: object) -> None:
+    """A flag, an array or a string passed as the cap is named in a TypeError, not compared as a number.
+
+    True would pass the interval check as 1 and cap nothing; an array raises NumPy's ambiguous truth-value error.
+    """
+    with pytest.raises(TypeError, match="the exposure cap must be a real number"):
+      sympson_hetter_update([0.1, 0.5], r_max)  # ty: ignore[invalid-argument-type]
+
   def test_rejects_rates_outside_the_unit_interval(self) -> None:
     """Proposal counts passed in place of rates are rejected, naming the first count."""
     with pytest.raises(ValueError, match=r"proposal_rates\[1\] is 12.0; proposal rates must be between 0 and 1"):
@@ -238,6 +249,21 @@ class TestCalibrate:
 
     assert two.tolist() == pytest.approx([0.7, 1.0, 0.9])
     assert one.tolist() == [1.0, 1.0, 1.0]
+
+  def test_returns_the_last_update_by_default(self) -> None:
+    """With the default settings the result is the last of the 20 updates, as Barrada et al. (2008, p. 500) keep it.
+
+    The calls' rates alternate between (0.4, 0.1) and (0.1, 0.8), whose updates are (0.5, 1) and (1, 0.25), worked by
+    hand: the 20th call gives (1, 0.25). Averaging the last 10 updates would give (0.75, 0.625). Five iterations, with
+    the default averaging, give the fifth update, (0.5, 1), and must not raise for averaging more than they run.
+    """
+
+    def alternating() -> Callable[[FloatArray], list[float]]:
+      calls = count(1)
+      return lambda _: [0.4, 0.1] if next(calls) % 2 else [0.1, 0.8]
+
+    assert calibrate(alternating(), 2, 0.2).tolist() == [1.0, 0.25]
+    assert calibrate(alternating(), 2, 0.2, iterations=5).tolist() == [0.5, 1.0]
 
   def test_reaches_the_table_that_gives_every_item_r_max(self) -> None:
     """On one-item tests that all start at the same estimate, the calibration reaches the hand-worked fixed point.

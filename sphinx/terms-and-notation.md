@@ -145,6 +145,10 @@ proposal rate $s_i$
   exposure control declined it. In the API: `proposal_rates()` of a simulation result. Without an
   exposure control it equals the exposure rate.
 
+acceptance probability $K_i$
+: The probability that an exposure control administers item $i$ when the selector proposes it, as
+  in Sympson and Hetter's method. In the API: the `k_values` of `SympsonHetterControl`.
+
 overlap rate
 : The expected share of items that two examinees have in common. In the API: `overlap_rate()` of a
   simulation result, `None` unless every session has the same test length.
@@ -193,6 +197,7 @@ decile
 | $r_i$ | exposure rate of item $i$ | `exposure_rates` |
 | $r_{\max}$ | exposure cap | `r_max` |
 | $s_i$ | proposal rate of item $i$ | `proposal_rates` |
+| $K_i$ | acceptance probability of item $i$ | `k_values` |
 
 A sum over $i$ runs over the administered items unless the text says otherwise. A set of items gets
 a letter of its own, such as $R$ for the items not yet administered: $I$ always denotes information.
