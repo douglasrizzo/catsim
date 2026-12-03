@@ -2,15 +2,26 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import override
 
+import numpy as np
+import pytest
 from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 from irtlib import ItemBank
 
-from catsim.stopping import BaseStopper, ConfidenceIntervalStopper, MaxLengthStopper, StopRule
+from catsim.stopping import (
+  BaseStopper,
+  Classification,
+  ConfidenceIntervalStopper,
+  MaxLengthStopper,
+  SPRTStopper,
+  StopRule,
+)
 from tests.contexts import make_context
+from tests.hypothesis_strategies import item_params_matrix
 
 STOP_SETTINGS = settings(max_examples=40)
 
@@ -122,3 +133,51 @@ def test_confidence_interval_stopper_never_stops_with_zero_items(
   assume(len(set(bounds)) == len(bounds))
   stopper = ConfidenceIntervalStopper(interval_bounds=bounds, confidence=confidence)
   assert stopper.stop(make_context(bank, [], theta=theta)) is False
+
+
+def response_probabilities(theta: float, row: np.ndarray) -> tuple[float, float]:
+  """Return a 4PL item's probabilities of a correct and of an incorrect response at theta, from its formula."""
+  a, b, c, d = (float(value) for value in row)
+  return c + (d - c) / (1 + math.exp(-a * (theta - b))), (1 - d) + (d - c) / (1 + math.exp(a * (theta - b)))
+
+
+@given(
+  params=item_params_matrix(min_items=1, max_items=12),
+  cut_score=st.floats(-2.0, 2.0, allow_nan=False, allow_infinity=False),
+  indifference=st.floats(0.05, 1.0, allow_nan=False, allow_infinity=False),
+  data=st.data(),
+)
+@STOP_SETTINGS
+def test_sprt_ratio_sums_each_responses_log_probability_ratio(
+  params: np.ndarray,
+  cut_score: float,
+  indifference: float,
+  data: st.DataObject,
+) -> None:
+  """A ratio that takes its two points in the wrong order, reads the items by position instead of by index, or leaves
+  out a 4PL item's guessing or upper asymptote fails; so does a stop or a classification that disagrees with it.
+
+  Reckase (1981, pp. 2-3, Equations 1-3) multiplies each response's probability at either point, so the log of the
+  ratio sums log[P_i(theta_c + delta) / P_i(theta_c - delta)] over the correct responses and the same ratio of the
+  Q_i over the incorrect ones, here from the 4PL formula. The items are administered in a drawn order.
+  """
+  n_items = params.shape[0]
+  order = data.draw(st.permutations(range(n_items)))
+  administered = order[: data.draw(st.integers(0, n_items))]
+  responses = data.draw(st.lists(st.booleans(), min_size=len(administered), max_size=len(administered)))
+  stopper = SPRTStopper(cut_score, indifference=indifference)
+  reference = 0.0
+  for item, correct in zip(administered, responses, strict=True):
+    at_lower = response_probabilities(cut_score - indifference, params[item])
+    at_upper = response_probabilities(cut_score + indifference, params[item])
+    side = 0 if correct else 1
+    reference += math.log(at_upper[side] / at_lower[side])
+
+  context = make_context(ItemBank(params), administered, responses)
+
+  assert stopper.log_likelihood_ratio(context) == pytest.approx(reference, rel=1e-9, abs=1e-12)
+  # a ratio within rounding of a bound or of 0 may fall either way
+  if min(abs(reference - stopper.upper), abs(reference - stopper.lower)) > 1e-9:
+    assert stopper.stop(context) is (reference >= stopper.upper or reference <= stopper.lower)
+  if abs(reference) > 1e-9:
+    assert stopper.classify(context) is (Classification.ABOVE_CUT if reference > 0 else Classification.BELOW_CUT)

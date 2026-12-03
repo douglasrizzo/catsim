@@ -78,7 +78,7 @@ The planned stopper departs from Bartroff et al. in four ways:
 - **Maximum length.** At `max_items`, the implementation guidance classifies by
   the side of $\theta_c$ on which $\hat{\theta}_n$ lies, instead of Equation 10.
 
-The SPRT spec compares the likelihood-ratio rules with catsim's
+The SPRT stopper's page compares the likelihood-ratio rules with catsim's
 confidence-interval stopper.
 
 ## Parameters
@@ -129,7 +129,7 @@ It is removed when the spec is promoted to a technique page.
 :::
 
 **Proposed location:** `src/catsim/stopping/classification.py`, next to `SPRTStopper` and the
-`Classification` enum its spec defines.
+`Classification` enum, in `catsim.stopping`.
 
 **Mock implementation:**
 

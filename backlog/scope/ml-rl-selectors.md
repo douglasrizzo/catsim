@@ -56,7 +56,7 @@ The last two (**EMC** and **uncertainty-aware**) are *not* learned — they are 
 For **any** learned policy:
 
 1. **Dependency**: torch (and possibly `transformers` for some architectures) as an optional extra. Core install stays lean.
-2. **`BaseSelector` extension**: the learned selector needs to see not just `est_theta` but the full `response_vector` (already partially addressed by the API change in [sprt-stopper](../stopping/sprt-stopper.md)) and possibly a history tensor of `(item_id, response)` pairs.
+2. **`BaseSelector` extension**: the learned selector needs to see not just `est_theta` but the full `response_vector` (the `StepContext` of ADR-0007 already carries the `responses`) and possibly a history tensor of `(item_id, response)` pairs.
 3. **Checkpoint loader**: policies are trained once, distributed as weights. Need a `load_policy(path)` / `from_pretrained(url)` pattern.
 4. **Training entry point**: separate from runtime. Either ship a `catsim.training` subpackage (big scope) or document that users must train their own policies with third-party tools and load the result.
 5. **Benchmarks**: classical and learned selectors should be comparable on a shared task. This requires a small curated response-data fixture and a consistent evaluation loop.

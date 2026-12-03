@@ -188,7 +188,6 @@ redirects = {
   "api/techniques/selection/sympson-hetter-exposure": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/exposure/sympson-hetter.md",
   "api/techniques/stopping/glr-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/glr-stopper.md",
   "api/techniques/stopping/predicted-sem-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/predicted-sem-stopper.md",
-  "api/techniques/stopping/sprt-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/sprt-stopper.md",
   "api/techniques/stopping/stochastic-curtailment-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/stochastic-curtailment-stopper.md",
   # ADRs of earlier numberings, mapped to their successors in the current set, and the two whose
   # content is in the contributing guide.
@@ -278,6 +277,7 @@ numpydoc_validation_exclude = {
   # numpydoc reads the call signature of an Enum's metaclass as the class's
   # parameters, and that of an array alias as the alias's.
   r"^catsim\.StopReason$",
+  r"^catsim\.stopping\.Classification$",
   r"^catsim\.selection\.(CapFallback|ClusterMethod)$",
   # Autodoc reads the docstrings of the names a module imports before it leaves them off the page.
   r"^catsim\.metrics\.NamedTuple$",

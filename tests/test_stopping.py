@@ -8,12 +8,17 @@ import numpy as np
 import pytest
 from irtlib import ItemBank
 
-from catsim import StepContext, stopping
+from catsim import CatEngine, StepContext, simulate, stopping
+from catsim.estimation import EAPEstimator
+from catsim.initialization import FixedPointInitializer
+from catsim.selection import LinearSelector
 from catsim.stopping import (
   BaseStopper,
+  Classification,
   ConfidenceIntervalStopper,
   MaxLengthStopper,
   MinInfoInBankStopper,
+  SPRTStopper,
   StandardErrorStopper,
   StopRule,
 )
@@ -231,6 +236,186 @@ class TestMinInfoInBankStopper:
     assert [stopper.stop(make_context(bank, theta=theta)) for theta in (0.0, 2.0)] == [False, True]
 
 
+class TestSPRTStopper:
+  """Tests for SPRTStopper.
+
+  On items of discrimination a at the cut score, a correct response adds log[sigma(a delta) / sigma(-a delta)] = a delta
+  to the log-likelihood ratio and an incorrect one subtracts it, so the ratio is a delta times the number of correct
+  responses minus the number of incorrect ones.
+  """
+
+  @pytest.mark.parametrize("cut_score", [math.nan, math.inf, -math.inf])
+  def test_rejects_a_cut_score_that_is_not_finite(self, cut_score: float) -> None:
+    """An infinite or NaN cut score, whose log-likelihood ratio is NaN and so never stops a test, is accepted."""
+    with pytest.raises(ValueError, match="cut_score must be finite"):
+      SPRTStopper(cut_score)
+
+  @pytest.mark.parametrize("indifference", [0.0, -0.2, math.nan, math.inf])
+  def test_rejects_an_indifference_that_is_not_positive_and_finite(self, indifference: float) -> None:
+    """A region of no width, whose two points coincide and never part the responses, or a NaN or infinite one, is
+    accepted instead of raising."""
+    with pytest.raises(ValueError, match="indifference must be positive and finite"):
+      SPRTStopper(0.0, indifference=indifference)
+
+  @pytest.mark.parametrize(
+    ("alpha", "beta"),
+    [(0.0, 0.05), (0.05, 0.0), (-0.1, 0.05), (math.nan, 0.05), (0.05, math.nan), (0.5, 0.5), (0.7, 0.4)],
+  )
+  def test_rejects_error_rates_that_are_not_positive_with_a_sum_below_one(self, alpha: float, beta: float) -> None:
+    """A zero rate gives an infinite bound, and a sum of 1 or more puts both bounds on one side of 0, where a ratio of
+    0, before any response, already stops the test; either is accepted instead of raising."""
+    with pytest.raises(ValueError, match="alpha and beta must be positive with a sum below 1"):
+      SPRTStopper(0.0, alpha=alpha, beta=beta)
+
+  def test_bounds_are_walds_decision_points(self) -> None:
+    """Bounds built with alpha and beta in each other's place, or from another formula, fail.
+
+    Reckase (1981, p. 6) set alpha = .02 and beta = .10, which gave the decision points A = 45 and B = .102 for the
+    likelihood ratio, before its logarithm.
+    """
+    stopper = SPRTStopper(0.0, alpha=0.02, beta=0.1)
+
+    assert (math.exp(stopper.upper), round(math.exp(stopper.lower), 3)) == (pytest.approx(45.0), 0.102)
+
+  @pytest.mark.parametrize(
+    ("alpha", "beta", "correct", "first_stop", "expected"),
+    [
+      (0.05, 0.05, True, 15, Classification.ABOVE_CUT),
+      (0.05, 0.05, False, 15, Classification.BELOW_CUT),
+      (0.02, 0.1, True, 20, Classification.ABOVE_CUT),
+      (0.02, 0.1, False, 12, Classification.BELOW_CUT),
+    ],
+  )
+  def test_first_stops_when_the_ratio_reaches_a_bound(
+    self, alpha: float, beta: float, correct: bool, first_stop: int, expected: Classification
+  ) -> None:
+    """A stopper that misplaces a bound, uses the wrong one for a side, or takes its two points around 0 instead of
+    the cut score fails.
+
+    Each response moves the ratio by 0.2. At alpha = beta = .05 the bounds are +-log 19 = +-2.944, reached at the 15th
+    response (14 give 2.8). At alpha = .02 and beta = .10 they are log 45 = 3.807, reached at the 20th correct
+    response (19 give 3.8), and log(.1 / .98) = -2.282, reached at the 12th incorrect one (11 give -2.2).
+    """
+    item_bank = identical_1pl_bank(20, difficulty=0.5)
+    stopper = SPRTStopper(0.5, alpha=alpha, beta=beta)
+
+    contexts = [make_context(item_bank, range(n), [correct] * n) for n in range(21)]
+
+    assert [stopper.stop(context) for context in contexts] == [n >= first_stop for n in range(21)]
+    assert stopper.classify(contexts[first_stop]) is expected
+
+  def test_counts_correct_responses_net_of_incorrect_ones(self) -> None:
+    """A stopper that counts only the correct responses, or sums the ratio's terms without their sign, fails.
+
+    Two incorrect responses and then correct ones give a ratio of 0.2 (n - 4) after n responses, which first reaches
+    log 19 = 2.944 at n = 19.
+    """
+    item_bank = identical_1pl_bank(20, difficulty=0.0)
+    stopper = SPRTStopper(0.0)
+    responses = [False, False] + [True] * 18
+
+    stops = [stopper.stop(make_context(item_bank, range(n), responses[:n])) for n in range(21)]
+
+    assert stops == [n >= 19 for n in range(21)]
+
+  @pytest.mark.parametrize(
+    ("correct", "theta", "expected"),
+    [(11, -1.0, Classification.ABOVE_CUT), (9, 1.0, Classification.BELOW_CUT)],
+  )
+  def test_classifies_a_test_the_cap_ended_by_the_sign_of_the_ratio(
+    self, correct: int, theta: float, expected: Classification
+  ) -> None:
+    """A stopper that cannot classify a test it did not end, or classifies it by the estimate, fails.
+
+    Of 20 responses, 11 correct give a ratio of 0.4 and 9 correct give -0.4, inside the bounds +-2.944, so the length
+    cap ends the test. The estimate lies on the other side of the cut score.
+    """
+    item_bank = identical_1pl_bank(20, difficulty=0.0)
+    sprt, cap = SPRTStopper(0.0), MaxLengthStopper(20)
+    rule = StopRule(sprt, cap)
+    responses = [True] * correct + [False] * (20 - correct)
+
+    context = make_context(item_bank, range(20), responses, theta=theta, se=0.4)
+
+    assert (rule.satisfied(context), sprt.classify(context)) == ((cap,), expected)
+
+  @pytest.mark.parametrize(("administered", "responses"), [((), ()), ((0, 1), (True, False))])
+  def test_classifies_a_ratio_of_exactly_zero_below_the_cut(
+    self, administered: tuple[int, ...], responses: tuple[bool, ...]
+  ) -> None:
+    """A stopper that puts a tie, a log-likelihood ratio of exactly 0, above the cut fails.
+
+    Before any response the ratio is 0. On two items of discrimination 1 at the cut score, a correct response moves it
+    by log sigma(0.2) - log sigma(-0.2) and an incorrect one by log sigma(-0.2) - log sigma(0.2), so one of each gives
+    exactly 0. Bartroff et al. (2008, Equations 6 and 7) classify that tie below the cut when alpha equals beta.
+    """
+    item_bank = identical_1pl_bank(2, difficulty=0.0)
+    stopper = SPRTStopper(0.0)
+    context = make_context(item_bank, administered, responses, theta=0.5)
+
+    assert (stopper.log_likelihood_ratio(context), stopper.classify(context)) == (0.0, Classification.BELOW_CUT)
+
+  def test_reads_neither_the_estimate_nor_its_standard_error(self) -> None:
+    """A stopper that takes the estimate as a point of its ratio, or stops on a small standard error, fails.
+
+    Fourteen correct responses give a ratio of 2.8, short of log 19 = 2.944, whatever the estimate and its error.
+    """
+    item_bank = identical_1pl_bank(20, difficulty=0.0)
+    stopper = SPRTStopper(0.0)
+
+    contexts = [
+      make_context(item_bank, range(14), theta=theta, se=se) for theta in (-3.0, 0.0, 3.0) for se in (math.inf, 0.05)
+    ]
+    outcomes = [
+      (stopper.log_likelihood_ratio(context), stopper.stop(context), stopper.classify(context)) for context in contexts
+    ]
+
+    assert outcomes == [(pytest.approx(2.8), False, Classification.ABOVE_CUT)] * 6
+
+  def test_classifies_interleaved_sessions_as_each_alone(self) -> None:
+    """A stopper that keeps the last session's ratio or classification gives the second session the first one's.
+
+    Fifteen correct responses give a ratio of 3.0 and fifteen incorrect ones -3.0, beyond the bounds +-2.944.
+    """
+    item_bank = identical_1pl_bank(20, difficulty=0.0)
+    stopper = SPRTStopper(0.0)
+    above = make_context(item_bank, range(15), [True] * 15)
+    below = make_context(item_bank, range(15), [False] * 15)
+
+    classifications = [stopper.classify(context) for context in (above, below, above, below)]
+
+    assert classifications == [Classification.ABOVE_CUT, Classification.BELOW_CUT] * 2
+
+  @pytest.mark.integration
+  def test_misclassifies_at_the_ends_of_the_region_at_the_random_walks_rates(self) -> None:
+    """A run whose classifications swap alpha and beta, or invert the sides, misclassifies at other rates.
+
+    On items of discrimination 4 at the cut score, each response moves the ratio by 0.8. With alpha = .02 and
+    beta = .10 the bounds 3.807 and -2.282 are reached 5 steps up or 3 steps down, a gambler's ruin with
+    q / p = exp(+-0.8). An examinee at the lower end is classified above with probability
+    (1 - e^2.4) / (1 - e^6.4) = .01668, at most alpha; one at the upper end below with probability
+    1 - (1 - e^-2.4) / (1 - e^-6.4) = .08920, at most beta. Swapped rates give .0892 and .0167. The cap of 61 items
+    leaves fewer than 1 in 10,000 examinees undecided. The tolerance is four Monte Carlo standard errors.
+    """
+    n_items, n_examinees = 61, 1000
+    sprt = SPRTStopper(0.0, alpha=0.02, beta=0.1)
+    engine = CatEngine(
+      two_pl_bank([4.0] * n_items, [0.0] * n_items),
+      FixedPointInitializer(0.0),
+      LinearSelector(list(range(n_items))),
+      EAPEstimator(),
+      StopRule(sprt, MaxLengthStopper(n_items)),
+    )
+
+    result = simulate(engine, true_thetas=[-0.2] * n_examinees + [0.2] * n_examinees, rng=7)
+    above = [sprt.classify(engine.context(session)) is Classification.ABOVE_CUT for session in result.sessions]
+    rates = (np.mean(above[:n_examinees]), 1 - np.mean(above[n_examinees:]))
+
+    expected = ((1 - math.exp(2.4)) / (1 - math.exp(6.4)), 1 - (1 - math.exp(-2.4)) / (1 - math.exp(-6.4)))
+    tolerances = [4 * math.sqrt(rate * (1 - rate) / n_examinees) for rate in expected]
+    assert rates == (pytest.approx(expected[0], abs=tolerances[0]), pytest.approx(expected[1], abs=tolerances[1]))
+
+
 class TestStopRule:
   """Tests for StopRule."""
 
@@ -275,6 +460,7 @@ class TestStopRule:
     StandardErrorStopper(0.5),
     ConfidenceIntervalStopper([0.0]),
     MinInfoInBankStopper(0.2),
+    SPRTStopper(0.0),
     StopRule(StandardErrorStopper(0.5), MaxLengthStopper(1)),
   ],
   ids=repr,
@@ -283,8 +469,9 @@ def test_stop_takes_a_minimal_context(stopper: BaseStopper) -> None:
   """Given only an item bank and a generator, every stopper returns False, as a builtin bool.
 
   With no item administered, no length cap of at least one item is reached, the standard error and the confidence
-  interval are infinite, and every item of the bank gives 1/4 at the default estimate, above 0.2. A stopper that still
-  took the old arguments, or that needs a field the minimal context leaves at its default, fails here.
+  interval are infinite, every item of the bank gives 1/4 at the default estimate, above 0.2, and the log-likelihood
+  ratio is 0, between its bounds. A stopper that still took the old arguments, or that needs a field the minimal
+  context leaves at its default, fails here.
   """
   context = StepContext(item_bank=identical_1pl_bank(5, difficulty=0.0), rng=np.random.default_rng(0))
 
