@@ -21,6 +21,7 @@ from catsim.selection import (
   MaxInfoSelector,
   MaxInfoStratSelector,
   MEISelector,
+  MEPVSelector,
   MLWISelector,
   MPWISelector,
   ProgressiveSelector,
@@ -81,6 +82,7 @@ CAPPED_SELECTORS: dict[str, Callable[[float], BaseSelector]] = {
   "MEISelector": lambda r_max: MEISelector(r_max=r_max),
   "MLWISelector": lambda r_max: MLWISelector(r_max=r_max),
   "MPWISelector": lambda r_max: MPWISelector(r_max=r_max),
+  "MEPVSelector": lambda r_max: MEPVSelector(r_max=r_max),
   "ProgressiveSelector": lambda r_max: ProgressiveSelector(test_size=10, r_max=r_max),
   "ProportionalSelector": lambda r_max: ProportionalSelector(test_size=10, r_max=r_max),
   "ClusterSelector": lambda r_max: ClusterSelector(clusters=[0, 1], r_max=r_max),
@@ -193,6 +195,7 @@ SELECTOR_REPRS = {
   "MEISelector-default-estimator": ("MEISelector(estimator=MLEstimator(tol=1e-06, bounds=(-6.0, 6.0)), r_max=1.0)"),
   "MLWISelector": "MLWISelector(n_nodes=21, bounds=(-4.0, 4.0), r_max=0.5)",
   "MPWISelector": "MPWISelector(grid=None, log_prior=None, r_max=0.5)",
+  "MEPVSelector": "MEPVSelector(grid=None, log_prior=None, r_max=0.5)",
 }
 
 

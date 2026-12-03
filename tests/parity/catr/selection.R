@@ -34,8 +34,8 @@ KL_CONTEXTS <- list(
 
 # catR's settings for the criteria that estimate or integrate: catsim's MLWISelector(n_nodes = 33,
 # bounds = (-4, 4)) and MEISelector(MAPEstimator(bounds = (-4, 4))) match them, and so do
-# KLPSelector and MPWISelector on these nodes with the trapezoid rule's weights and nextItem's
-# default prior, the standard normal
+# KLPSelector, MPWISelector and MEPVSelector on these nodes with the trapezoid rule's weights and
+# nextItem's default prior, the standard normal
 GRID <- c(-4, 4, 33)
 MEI_SETTINGS <- list(method = "BM", priorDist = "norm", priorPar = c(0, 1), range = c(-4, 4), infoType = "Fisher")
 # Chang and Ying's window constant, catsim's KLSelector default
@@ -100,6 +100,9 @@ criterion_values <- function(criterion, context) {
         theta = context$theta, lower = GRID[1], upper = GRID[2], nqp = GRID[3], type = "KLP"
       )
     }),
+    MEPV = sapply(candidates, function(i) {
+      EPV(SELECTION_BANK, i, x_of(context), context$theta, given_of(context), parInt = GRID)
+    }),
     NULL
   )
 }
@@ -118,6 +121,36 @@ mlwi_node_sums <- function(context) {
     catR::MWI(SELECTION_BANK, i, x_of(context), given_of(context), lower = GRID[1], upper = GRID[2], nqp = GRID[3])
     sum(captured$crit.value)
   })
+}
+
+# Each candidate's posterior variance after an incorrect and after a correct response, from catR's
+# eapEst and eapSem as its EPV computes them, and the probability of a correct response that the
+# posterior of the responses so far predicts: the trapezoid rule's quotient of integrals on catR's
+# grid, with catR's response function and nextItem's standard normal prior
+mepv_branches <- function(context) {
+  X <- seq(GRID[1], GRID[2], length.out = GRID[3])
+  given <- given_of(context)
+  x <- x_of(context)
+  likelihood <- if (length(x)) {
+    sapply(X, function(t) prod(Pi(t, given)$Pi^x * (1 - Pi(t, given)$Pi)^(1 - x)))
+  } else {
+    rep(1, length(X))
+  }
+  posterior <- likelihood * dnorm(X)
+  branches <- sapply(candidates_of(context) + 1L, function(i) {
+    it <- rbind(given, SELECTION_BANK[i, ])
+    variance <- function(response) {
+      estimate <- eapEst(it, c(x, response), lower = GRID[1], upper = GRID[2], nqp = GRID[3])
+      eapSem(estimate, it, c(x, response), lower = GRID[1], upper = GRID[2], nqp = GRID[3])^2
+    }
+    predicted <- integrate.catR(X, Pi(X, SELECTION_BANK[i, , drop = FALSE])$Pi * posterior) / integrate.catR(X, posterior)
+    c(variance(0), variance(1), predicted)
+  })
+  list(
+    variances_incorrect = as_array(branches[1, ]),
+    variances_correct = as_array(branches[2, ]),
+    predicted = as_array(branches[3, ])
+  )
 }
 
 # A ranking is only well defined, in either package, if no two candidates nearly tie
@@ -148,6 +181,7 @@ ranked_case <- function(name, context_name, criterion = NULL, values_of = NULL, 
     if (is.null(criterion)) case$ranking <- as_array(candidates_of(context)[order(-values)])
     if (values_of == "MEI") case$value_slopes <- as_array(information_slopes(context))
     if (values_of == "MLWI") case$node_sums <- as_array(mlwi_node_sums(context))
+    if (values_of == "MEPV") case <- c(case, mepv_branches(context))
     if (values_of == "KL") case$half_width <- KL_WINDOW / sqrt(max(1, length(context$administered)))
   }
   case
@@ -243,6 +277,9 @@ selection_cases <- function() {
     add(ranked_case("kl_window", context_name, values_of = "KL"))
     # Chang and Ying's posterior-weighted KL index, which catR integrates unnormalized
     add(ranked_case("klp", context_name, criterion = "KLP", values_of = "KLP"))
+    # the minimum expected posterior variance, whose two responses catR weights by their
+    # probabilities at the estimate
+    add(ranked_case("mepv", context_name, criterion = "MEPV", values_of = "MEPV"))
     for (name in names(BIN_SIZES)) add(pool_case(name, context_name))
   }
   sensitive <- KL_CONTEXTS$window_sensitive

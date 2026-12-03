@@ -15,7 +15,7 @@ from .stratified import (
   MaxInfoStratSelector,
   StratifiedSelector,
 )
-from .weighted_info import MLWISelector, MPWISelector
+from .weighted_info import MEPVSelector, MLWISelector, MPWISelector
 
 __all__ = [
   "AStratBBlockSelector",
@@ -29,6 +29,7 @@ __all__ = [
   "KLSelector",
   "LinearSelector",
   "MEISelector",
+  "MEPVSelector",
   "MLWISelector",
   "MPWISelector",
   "MaxInfoBBlockSelector",

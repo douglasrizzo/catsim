@@ -406,6 +406,9 @@ SELECTION_EXEMPT = {
   "MPWISelector": (
     "added after adda72dc; tested against scipy and catR in test_selection_weighted_info.py and test_parity_catr.py"
   ),
+  "MEPVSelector": (
+    "added after adda72dc; tested against scipy and catR in test_selection_weighted_info.py and test_parity_catr.py"
+  ),
 }
 
 # The stopping family.
