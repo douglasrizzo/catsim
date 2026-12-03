@@ -180,13 +180,13 @@ redirects = {
   "api/techniques/stopping/min-error-stopper": "standard-error-stopper.html",
   "api/techniques/stopping/test-length-stopper": "max-length-stopper.html",
   "api/techniques/selection/sympson-hetter-exposure": "../exposure/sympson-hetter.html",
+  "api/techniques/stopping/predicted-sem-stopper": "pser-stopper.html",
   # A planned technique that is not in the backlog: the stopping techniques it would have joined.
   "api/techniques/stopping/kl-stopper": "index.html",
   "api/techniques/estimation/numerical-search-estimator": "ml-estimator.html",
   # Planned work, including the planned techniques, is a card in backlog/ on GitHub.
   "planned-techniques": "https://github.com/douglasrizzo/catsim/tree/dev/backlog",
   "api/techniques/estimation/bayesian-infrastructure": "eap-estimator.html",
-  "api/techniques/stopping/predicted-sem-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/predicted-sem-stopper.md",
   # ADRs of earlier numberings, mapped to their successors in the current set, and the two whose
   # content is in the contributing guide.
   "adr/0001-explicit-cat-engine": "0006-steps-from-explicit-inputs.html",

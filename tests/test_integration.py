@@ -32,6 +32,7 @@ from catsim.stopping import (
   ConfidenceIntervalStopper,
   MaxLengthStopper,
   MinInfoInBankStopper,
+  PSERStopper,
   StandardErrorStopper,
   StopRule,
 )
@@ -152,6 +153,7 @@ def test_cluster_selector_completes_runs(method: str) -> None:
       id="confidence_interval",
     ),
     pytest.param(StopRule(MinInfoInBankStopper(0.7), MaxLengthStopper(9), min_items=3), 3, 9, id="min_info"),
+    pytest.param(StopRule(PSERStopper(0.3, hypo=0.08), MaxLengthStopper(9), min_items=3), 3, 9, id="pser"),
   ],
 )
 def test_stoppers_complete_runs(stopper: BaseStopper, expected_min: int, expected_max: int) -> None:
@@ -168,14 +170,16 @@ def test_stoppers_complete_runs(stopper: BaseStopper, expected_min: int, expecte
   [
     pytest.param(StandardErrorStopper(0.001), id="standard_error"),
     pytest.param(MinInfoInBankStopper(1e-12), id="min_info"),
+    pytest.param(PSERStopper(1e-9, hyper=0.0, hypo=0.0), id="pser"),
   ],
 )
 def test_a_session_whose_stopper_never_holds_ends_when_the_bank_runs_out(stopper: BaseStopper) -> None:
   """No stopper checks bank exhaustion, so an engine that mishandles an exhausted selector raises or ends early.
 
-  A standard error of 0.001 needs an information of a million, which five items cannot give, and every item gives more
-  than 1e-12 at any estimate of these sessions. A minimum-information stopper that held once no item was left would
-  end the sessions as STOPPER instead of NO_ITEMS (ADR-0010).
+  A standard error of 0.001 needs an information of a million, which five items cannot give, every item gives more
+  than 1e-12 at any estimate of these sessions, and every item left reduces the posterior standard deviation by more
+  than 0. A minimum-information or PSER stopper that held once no item was left would end the sessions as STOPPER
+  instead of NO_ITEMS (ADR-0010).
   """
   item_bank = ItemBank.generate(5, rng=42)
   result = run_simulation(item_bank, MaxInfoSelector(), stopper)

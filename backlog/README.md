@@ -38,7 +38,7 @@ gives the better design (`AGENTS.md`).
 
 <!-- backlog-index:start -->
 
-32 cards: 14 ready, 5 needs-research, 7 needs-decision, 2 blocked, 4 parked.
+31 cards: 13 ready, 5 needs-research, 7 needs-decision, 2 blocked, 4 parked.
 
 ## Waiting for the maintainer
 
@@ -92,7 +92,6 @@ gives the better design (`AGENTS.md`).
 | [When to delete the rescoping's reference baseline?](maintenance/reference-baseline-removal.md) | maintenance | decision | needs-decision | XS |  | reference baseline (#218) |
 | [Check a-stratified selection's test size against the stopper](selection/astrat-test-length.md) | selection | feature | ready | S |  | Chang & Ying (1999) walkthrough |
 | [thOpt selection (catR `criterion = "thOpt"`)](selection/thopt-selector.md) | selection | technique | needs-research | S |  | catR comparison |
-| [Predicted-SEM Stopper](stopping/predicted-sem-stopper.md) | stopping | technique | ready | M |  |  |
 
 ## Priority 4
 

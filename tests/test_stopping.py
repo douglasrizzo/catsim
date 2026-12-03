@@ -6,7 +6,8 @@ import math
 
 import numpy as np
 import pytest
-from irtlib import ItemBank
+from irtlib import ItemBank, irt
+from irtlib.quadrature import QuadratureGrid, uniform_log_prior
 
 from catsim import CatEngine, StepContext, simulate, stopping
 from catsim.estimation import EAPEstimator
@@ -19,6 +20,7 @@ from catsim.stopping import (
   GLRStopper,
   MaxLengthStopper,
   MinInfoInBankStopper,
+  PSERStopper,
   SPRTStopper,
   StandardErrorStopper,
   StochasticCurtailmentStopper,
@@ -776,6 +778,206 @@ class TestStochasticCurtailmentStopper:
     assert classifications == [Classification.ABOVE_CUT, Classification.BELOW_CUT] * 2
 
 
+def _pser_reference(
+  item_bank: ItemBank, administered: list[int], responses: list[bool], candidates: list[int]
+) -> tuple[float, float]:
+  """Return the posterior standard deviation and the largest predicted reduction, by Bayes' rule on EAP's default grid.
+
+  The posterior is the standard normal density times the probability of each response, node by node, normalized; each
+  candidate's two updated posteriors are normalized the same way and weighted by their predicted probabilities.
+  """
+  nodes = np.linspace(-6.0, 6.0, 121)
+  post = np.exp(-(nodes**2) / 2)
+  for item, correct in zip(administered, responses, strict=True):
+    p = irt.icc(nodes, item_bank.get_items([item]))[:, 0]
+    post *= p if correct else 1.0 - p
+  post /= post.sum()
+
+  def variance(masses: np.ndarray) -> float:
+    mean = np.sum(masses * nodes)
+    return float(np.sum(masses * (nodes - mean) ** 2))
+
+  current = math.sqrt(variance(post))
+  expected = []
+  for item in candidates:
+    p = irt.icc(nodes, item_bank.get_items([item]))[:, 0]
+    right, wrong = post * p, post * (1.0 - p)
+    expected.append(right.sum() * variance(right / right.sum()) + wrong.sum() * variance(wrong / wrong.sum()))
+  return current, current - math.sqrt(min(expected))
+
+
+class TestPSERStopper:
+  """Tests for PSERStopper."""
+
+  # Two nodes at -1 and 1 under a flat prior. An item with a = ln 4 and b = 0 is answered correctly with probability
+  # 0.2 at -1 and 0.8 at 1.
+  GRID = QuadratureGrid.uniform(2, -1.0, 1.0)
+  PRIOR = uniform_log_prior(-2.0, 2.0)
+  BANK = two_pl_bank([math.log(4.0)] * 2, [0.0, 0.0])
+
+  @pytest.mark.parametrize(
+    ("max_se", "hyper", "hypo", "message"),
+    [
+      pytest.param(0.0, 0.03, 0.01, "max_se must be positive", id="max_se_zero"),
+      pytest.param(-0.3, 0.03, 0.01, "max_se must be positive", id="max_se_negative"),
+      pytest.param(math.nan, 0.03, 0.01, "max_se must be positive", id="max_se_nan"),
+      pytest.param(0.3, -0.01, 0.01, "hyper and hypo must be finite", id="hyper_negative"),
+      pytest.param(0.3, math.nan, 0.01, "hyper and hypo must be finite", id="hyper_nan"),
+      pytest.param(0.3, math.inf, 0.01, "hyper and hypo must be finite", id="hyper_infinite"),
+      pytest.param(0.3, 0.03, -0.01, "hyper and hypo must be finite", id="hypo_negative"),
+      pytest.param(0.3, 0.03, math.nan, "hyper and hypo must be finite", id="hypo_nan"),
+      pytest.param(0.3, 0.03, math.inf, "hyper and hypo must be finite", id="hypo_infinite"),
+    ],
+  )
+  def test_rejects_invalid_thresholds(self, max_se: float, hyper: float, hypo: float, message: str) -> None:
+    """A target that no standard error is below, a negative or NaN reduction, or an infinite one is accepted.
+
+    No standard error is below zero, a negative target or NaN, and no reduction is below a negative one or NaN, so
+    those thresholds never let the test stop on their branch. An infinite hypo ends every test at its start, and an
+    infinite hyper makes the rule the standard-error stopper.
+    """
+    with pytest.raises(ValueError, match=message):
+      PSERStopper(max_se, hyper=hyper, hypo=hypo)
+
+  @pytest.mark.parametrize(
+    ("max_se", "hyper", "hypo", "expected"),
+    [
+      pytest.param(0.5, 0.0, 0.12, True, id="target_not_met_reduction_below_hypo"),
+      pytest.param(0.5, 1.0, 0.11, False, id="target_not_met_reduction_above_hypo"),
+      pytest.param(0.9, 0.12, 1.0, True, id="target_met_reduction_below_hyper"),
+      pytest.param(0.9, 0.11, 0.0, False, id="target_met_reduction_above_hyper"),
+    ],
+  )
+  def test_compares_the_predicted_reduction_with_the_threshold_of_its_branch(
+    self, max_se: float, hyper: float, hypo: float, expected: bool
+  ) -> None:
+    """A stopper that predicts the standard error wrongly, or compares with the other branch's threshold, fails.
+
+    After one correct response the posterior is (0.2, 0.8), with standard deviation 0.8. The other item is answered
+    correctly with predicted probability 0.68, giving a posterior of (1/17, 16/17) with variance 64/289, and
+    incorrectly with probability 0.32, giving (0.5, 0.5) with variance 1. The expected posterior variance is
+    0.68 * 64/289 + 0.32 = 8/17, so the predicted reduction is 0.8 - sqrt(8/17) = 0.11401. The threshold of the
+    branch not taken is set to flip the decision.
+    """
+    stopper = PSERStopper(max_se, hyper=hyper, hypo=hypo, grid=self.GRID, log_prior=self.PRIOR)
+
+    assert stopper.stop(make_context(self.BANK, [0], [True])) is expected
+
+  @pytest.mark.parametrize(
+    ("max_se", "hyper", "hypo"),
+    [
+      pytest.param(2.0, 1.0 - math.sqrt(0.75), 1.0, id="reduction_equals_hyper"),
+      pytest.param(0.5, 1.0, 1.0 - math.sqrt(0.75), id="reduction_equals_hypo"),
+      pytest.param(1.0, 1.0, 0.0, id="standard_error_equals_the_target"),
+    ],
+  )
+  def test_goes_on_at_each_threshold(self, max_se: float, hyper: float, hypo: float) -> None:
+    """A stopper that stops at a reduction equal to its threshold, or meets the target at a standard error equal to it.
+
+    Choi et al. (2011) go on when an item reduces the standard error "by 0.03 or more" or "by at least 0.01", and meet
+    the target when the standard error "falls below" it. Before any response the posterior is (0.5, 0.5), with
+    standard deviation 1. The one item, a step from 0.25 to 0.75 between the nodes, splits it into (0.25, 0.75) or
+    (0.75, 0.25), each with variance 0.75, so the predicted reduction is 1 - sqrt(0.75); every value is exact in
+    floating point.
+    """
+    bank = ItemBank(np.array([[50.0, 0.0, 0.25, 0.75]]))
+    stopper = PSERStopper(max_se, hyper=hyper, hypo=hypo, grid=self.GRID, log_prior=self.PRIOR)
+
+    assert stopper.stop(make_context(bank)) is False
+
+  @pytest.mark.parametrize(
+    ("administered", "responses", "excluded"),
+    [
+      pytest.param([], [], [], id="no_response"),
+      pytest.param([3, 7], [True, False], [], id="two_responses"),
+      pytest.param([3, 7, 1, 12, 5], [True, True, False, True, False], [9, 0], id="five_responses_and_exclusions"),
+    ],
+  )
+  @pytest.mark.parametrize("branch", ["target_met", "target_not_met"])
+  @pytest.mark.parametrize("offset", [-1e-9, 1e-9])
+  def test_matches_a_brute_force_reference(
+    self, administered: list[int], responses: list[bool], excluded: list[int], branch: str, offset: float
+  ) -> None:
+    """A stopper whose posterior, predicted standard errors or set of candidate items differ from Bayes' rule fails.
+
+    The reference updates the standard normal prior on EAP's default grid by hand. The threshold of the branch taken
+    lies 1e-9 above or below the reference's largest reduction, and the other threshold flips the decision.
+    """
+    item_bank = ItemBank.generate(15, "3PL", rng=7)
+    candidates = [item for item in range(15) if item not in administered and item not in excluded]
+    current, reduction = _pser_reference(item_bank, administered, responses, candidates)
+    threshold = reduction + offset
+    if branch == "target_met":
+      stopper = PSERStopper(current + 0.01, hyper=threshold, hypo=0.0)
+    else:
+      stopper = PSERStopper(current - 0.01, hyper=0.0, hypo=threshold)
+
+    context = make_context(item_bank, administered, responses, excluded_items=excluded)
+
+    assert stopper.stop(context) is (offset > 0)
+
+  def test_judges_the_posterior_not_the_context_estimate(self) -> None:
+    """A stopper that reads the context's theta or se gives different decisions for the same items and responses.
+
+    The posterior's standard deviation, 0.8, meets a target of 0.9 whatever the context says, so the reduction of
+    0.114 is compared with hyper, 0.12, and the test stops; a stopper reading an se of 2 would compare it with hypo,
+    0.0, and go on.
+    """
+    stopper = PSERStopper(0.9, hyper=0.12, hypo=0.0, grid=self.GRID, log_prior=self.PRIOR)
+    contexts = [
+      make_context(self.BANK, [0], [True], theta=theta, se=se)
+      for theta, se in [(0.0, math.inf), (-3.0, 2.0), (3.0, 0.1)]
+    ]
+
+    assert [stopper.stop(context) for context in contexts] == [True, True, True]
+
+  def test_standard_error_is_the_eap_estimate(self) -> None:
+    """A stopper whose standard error differs from EAPEstimator's on the same grid and prior meets the target elsewhere.
+
+    The decision flips exactly at EAP's standard error: equal to the target, the target is not met and the reduction is
+    compared with hypo, 0, so the test goes on; one floating-point step above it, the target is met and the reduction
+    is compared with hyper, 1, so the test stops.
+    """
+    item_bank = ItemBank.generate(20, rng=3)
+    context = make_context(item_bank, [4, 11, 2], [True, False, True])
+    se = EAPEstimator().estimate(context).se
+
+    decisions = [PSERStopper(max_se, hyper=1.0, hypo=0.0).stop(context) for max_se in (se, math.nextafter(se, 2.0))]
+
+    assert decisions == [False, True]
+
+  def test_excluded_items_are_not_candidates(self) -> None:
+    """A stopper that counts an excluded item, which the session can no longer be given, keeps the test going.
+
+    After a correct response to the item at 0, the item that would reduce the standard error most is excluded, and the
+    one left, far from the posterior, reduces it by less than hypo.
+    """
+    bank = two_pl_bank([2.0, 2.0, 2.0], [0.0, 0.5, 5.0])
+    current, reduction_with_all = _pser_reference(bank, [0], [True], [1, 2])
+    _, reduction_left = _pser_reference(bank, [0], [True], [2])
+    hypo = (reduction_with_all + reduction_left) / 2
+    stopper = PSERStopper(current / 2, hyper=0.0, hypo=hypo)
+
+    decisions = [stopper.stop(make_context(bank, [0], [True], excluded_items=excluded)) for excluded in ([], [1])]
+
+    assert decisions == [False, True]
+
+  @pytest.mark.parametrize(
+    ("administered", "excluded"),
+    [pytest.param([0, 1], [], id="all_administered"), pytest.param([0], [1], id="the_rest_excluded")],
+  )
+  def test_does_not_stop_when_no_item_remains(self, administered: list[int], excluded: list[int]) -> None:
+    """A stopper that holds when no item is left ends the session as STOPPER, where the engine reports NO_ITEMS.
+
+    ADR-0010 leaves an exhausted bank to the engine. The thresholds are above any reduction, so a stopper that judged
+    the empty set as "no item reduces the standard error enough" would return True here.
+    """
+    stopper = PSERStopper(0.9, hyper=10.0, hypo=10.0, grid=self.GRID, log_prior=self.PRIOR)
+    context = make_context(self.BANK, administered, excluded_items=excluded)
+
+    assert stopper.stop(context) is False
+
+
 class TestStopRule:
   """Tests for StopRule."""
 
@@ -820,6 +1022,7 @@ class TestStopRule:
     StandardErrorStopper(0.5),
     ConfidenceIntervalStopper([0.0]),
     MinInfoInBankStopper(0.2),
+    PSERStopper(0.3),
     SPRTStopper(0.0),
     GLRStopper(0.0),
     StochasticCurtailmentStopper(0.0, max_items=3),
@@ -831,9 +1034,10 @@ def test_stop_takes_a_minimal_context(stopper: BaseStopper) -> None:
   """Given only an item bank and a generator, every stopper returns False, as a builtin bool.
 
   With no item administered, no length cap of at least one item is reached, the standard error and the confidence
-  interval are infinite, every item of the bank gives 1/4 at the default estimate, above 0.2, and the likelihood
-  ratios are 0, below their bounds. A stopper that still took the old arguments, or that needs a field the minimal
-  context leaves at its default, fails here.
+  interval are infinite, every item of the bank gives 1/4 at the default estimate, above 0.2, the likelihood ratios
+  are 0, below their bounds, and every item is predicted to reduce the prior's standard deviation of 1 by 0.089,
+  above PSER's 0.01. A stopper that still took the old arguments, or that needs a field the minimal context leaves at
+  its default, fails here.
   """
   context = StepContext(item_bank=identical_1pl_bank(5, difficulty=0.0), rng=np.random.default_rng(0))
 

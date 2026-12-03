@@ -1,6 +1,6 @@
 """Stopping criteria components for CAT."""
 
-from .bank import MinInfoInBankStopper
+from .bank import MinInfoInBankStopper, PSERStopper
 from .base import BaseStopper
 from .classification import Classification, GLRStopper, SPRTStopper, StochasticCurtailmentStopper
 from .length import MaxLengthStopper
@@ -14,6 +14,7 @@ __all__ = [
   "GLRStopper",
   "MaxLengthStopper",
   "MinInfoInBankStopper",
+  "PSERStopper",
   "SPRTStopper",
   "StandardErrorStopper",
   "StochasticCurtailmentStopper",
