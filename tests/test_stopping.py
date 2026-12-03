@@ -21,6 +21,7 @@ from catsim.stopping import (
   MinInfoInBankStopper,
   SPRTStopper,
   StandardErrorStopper,
+  StochasticCurtailmentStopper,
   StopRule,
 )
 from tests.banks import two_pl_bank
@@ -561,6 +562,220 @@ class TestGLRStopper:
     assert classifications == [Classification.ABOVE_CUT, Classification.BELOW_CUT] * 2
 
 
+class TestStochasticCurtailmentStopper:
+  """Tests for StochasticCurtailmentStopper.
+
+  On items of discrimination 1 and difficulty 0, with the cut score 0 and the default half-width 0.2, a correct
+  response adds log sigma(0.2) - log sigma(-0.2) = 0.2 to the log-likelihood ratio and an incorrect one takes 0.2 away.
+  At theta = -0.2 an item to come adds 0.2 (2 sigma(-0.2) - 1) = -0.019934 on average, with variance 0.039603; at
+  theta = 0.2 the mean is +0.019934. With the default error rates the midpoint of the bounds is 0 and the upper bound
+  log 19 = 2.944. Expected agreement probabilities are 1 - Phi((0 - m) / s) from these, by hand.
+  """
+
+  @staticmethod
+  def session(correct: int, incorrect: int, n_items: int = 40, theta: float = 0.0) -> StepContext:
+    """Return a session of `correct` then `incorrect` responses on a bank of `n_items` items at the cut score."""
+    item_bank = identical_1pl_bank(n_items, difficulty=0.0)
+    responses = [True] * correct + [False] * incorrect
+    return make_context(item_bank, range(len(responses)), responses, theta=theta)
+
+  @pytest.mark.parametrize("max_items", [0, -1])
+  def test_rejects_a_max_items_below_one(self, max_items: int) -> None:
+    """A maximum length of 0 or less, at which the decision would be forced before any response, is accepted."""
+    with pytest.raises(ValueError, match="max_items must be at least 1"):
+      StochasticCurtailmentStopper(0.0, max_items=max_items)
+
+  @pytest.mark.parametrize(
+    ("gamma_above", "gamma_below"), [(0.5, 0.975), (0.975, 0.4), (1.01, 0.975), (0.975, math.nan), (math.nan, 0.9)]
+  )
+  def test_rejects_thresholds_outside_half_and_one(self, gamma_above: float, gamma_below: float) -> None:
+    """A threshold of one half or less, which curtails a decision the opposite one is as likely as, one above 1,
+    which no probability reaches, or NaN is accepted."""
+    with pytest.raises(ValueError, match=r"must be in \(0.5, 1\]"):
+      StochasticCurtailmentStopper(0.0, max_items=20, gamma_above=gamma_above, gamma_below=gamma_below)
+
+  @pytest.mark.parametrize(
+    ("alpha", "beta", "expected"), [(0.1, 0.1, 0.0), (0.02, 0.1, (math.log(45) + math.log(0.1 / 0.98)) / 2)]
+  )
+  def test_midpoint_is_the_mean_of_the_bounds(self, alpha: float, beta: float, expected: float) -> None:
+    """A midpoint other than (log A + log B) / 2 (Finkelman, 2008, p. 446), or one that rounds away from 0 when the
+    error rates are equal, fails.
+
+    Reckase's (1981, p. 6) rates of .02 and .10 give the bounds 45 and .102, so the midpoint is 0.7621. With equal
+    rates it is exactly 0, which the mean of the two rounded bounds misses at .10 by 2.2e-16.
+    """
+    stopper = StochasticCurtailmentStopper(0.0, alpha=alpha, beta=beta, max_items=20)
+
+    assert stopper.midpoint == pytest.approx(expected, abs=0.0, rel=1e-12)
+
+  @pytest.mark.parametrize(
+    ("correct", "incorrect", "gamma_above", "agreement", "stops"),
+    [
+      (6, 1, 0.975, 0.898366, False),
+      (8, 0, 0.975, 0.986984, True),
+      (7, 0, 0.975, 0.971799, False),
+      (7, 0, 0.97, 0.971799, True),
+    ],
+  )
+  def test_stops_once_the_agreement_probability_reaches_the_threshold(
+    self, correct: int, incorrect: int, gamma_above: float, agreement: float, stops: bool
+  ) -> None:
+    """A probability taken at one end of the region only, or at the more favorable end, a wrong mean or variance, or
+    a stop compared with the wrong threshold fails.
+
+    Ten items to come. Ratios of 1.0, 1.6 and 1.4 give means of 0.80066, 1.40066 and 1.20066 and a standard deviation
+    of 0.62931 at -0.2, so the agreement probabilities there are 0.89837, 0.98698 and 0.97180; at 0.2 they are
+    larger (0.97166 for 1.0). None is curtailed, since ten incorrect responses would bring each below 0.
+    """
+    stopper = StochasticCurtailmentStopper(0.0, max_items=correct + incorrect + 10, gamma_above=gamma_above)
+    context = self.session(correct, incorrect)
+
+    outcome = (stopper.agreement_probability(context), stopper.stop(context), stopper.classify(context))
+
+    assert outcome == (pytest.approx(agreement, abs=1e-6), stops, Classification.ABOVE_CUT)
+
+  @pytest.mark.parametrize(("gamma_above", "gamma_below", "stops"), [(0.95, 0.85, True), (0.85, 0.95, False)])
+  def test_compares_a_decision_below_the_cut_with_gamma_below(
+    self, gamma_above: float, gamma_below: float, stops: bool
+  ) -> None:
+    """A stopper that compares a decision below the cut with `gamma_above`, or takes its probability at the end of
+    the region favorable to it, fails.
+
+    One correct and six incorrect responses put the ratio at -1.0 with ten items to come. At 0.2 the mean is
+    -1.0 + 0.19934 = -0.80066 and the standard deviation 0.62931, so the probability of staying below 0 is 0.89837,
+    between the two thresholds; ten correct responses would bring the ratio to 1.0, so nothing is settled.
+    """
+    stopper = StochasticCurtailmentStopper(0.0, max_items=17, gamma_above=gamma_above, gamma_below=gamma_below)
+    context = self.session(1, 6)
+
+    outcome = (stopper.agreement_probability(context), stopper.stop(context), stopper.classify(context))
+
+    assert outcome == (pytest.approx(0.898366, abs=1e-6), stops, Classification.BELOW_CUT)
+
+  @pytest.mark.parametrize(
+    ("correct", "incorrect", "max_items", "stops", "expected"),
+    [
+      (1, 0, 2, True, Classification.ABOVE_CUT),
+      (10, 0, 20, True, Classification.ABOVE_CUT),
+      (0, 1, 2, False, Classification.BELOW_CUT),
+      (0, 2, 3, True, Classification.BELOW_CUT),
+    ],
+  )
+  def test_stops_once_no_responses_to_come_could_change_the_forced_decision(
+    self, correct: int, incorrect: int, max_items: int, stops: bool, expected: Classification
+  ) -> None:
+    """A curtailment that ignores the responses least favorable to the interim decision, or puts a forced statistic
+    exactly at the midpoint below the cut, fails.
+
+    At 0.2 with one item to come, an incorrect response leaves the ratio at the midpoint, a decision above the cut,
+    so the test stops though the agreement probability is only 0.81722; so it does at 2.0 with ten to come. At -0.2
+    a correct response would move the decision above the cut, and 0.81722 is short of .975; at -0.4 it cannot.
+    """
+    stopper = StochasticCurtailmentStopper(0.0, max_items=max_items)
+    context = self.session(correct, incorrect)
+
+    assert (stopper.stop(context), stopper.classify(context)) == (stops, expected)
+
+  def test_never_curtails_a_ratio_at_the_midpoint(self) -> None:
+    """A stopper that curtails a ratio exactly at the midpoint, which Finkelman's (2008, p. 448) Equations 11 and 12
+    exclude, fails.
+
+    One correct and one incorrect response put the ratio at exactly 0. The three items to come have difficulty 50
+    and guessing .25: their probabilities round to .25 at both ends of the region, so no response to them moves the
+    ratio, the agreement probability is 1, and only the exclusion keeps the test going.
+    """
+    item_bank = ItemBank(np.array([[1.0, 0.0, 0.0, 1.0]] * 2 + [[1.0, 50.0, 0.25, 1.0]] * 3))
+    stopper = StochasticCurtailmentStopper(0.0, max_items=5, gamma_above=0.51, gamma_below=0.51)
+    context = make_context(item_bank, [0, 1], [True, False])
+
+    assert (stopper.log_likelihood_ratio(context), stopper.agreement_probability(context), stopper.stop(context)) == (
+      0.0,
+      1.0,
+      False,
+    )
+
+  def test_stops_at_a_bound_whatever_the_agreement_probability(self) -> None:
+    """A stopper that does not stop when the SPRT does fails.
+
+    Fifteen correct responses put the ratio at 3.0, past log 19 = 2.944; with 40 items to come the agreement
+    probability is only 0.95995 at -0.2, short of .975, and 40 incorrect responses would bring the ratio below 0.
+    """
+    stopper = StochasticCurtailmentStopper(0.0, max_items=55)
+    context = self.session(15, 0, n_items=60)
+
+    outcome = (stopper.agreement_probability(context), stopper.stop(context))
+
+    assert outcome == (pytest.approx(0.959947, abs=1e-6), True)
+
+  @pytest.mark.parametrize(
+    ("alpha", "beta", "correct", "expected"),
+    [(0.05, 0.05, 1, Classification.ABOVE_CUT), (0.02, 0.1, 2, Classification.BELOW_CUT)],
+  )
+  def test_forces_the_decision_at_max_items_by_the_midpoint(
+    self, alpha: float, beta: float, correct: int, expected: Classification
+  ) -> None:
+    """A stopper that goes on past `max_items`, classifies by the sign of the ratio as the SPRT stopper does, or puts
+    a ratio exactly at the midpoint below the cut fails.
+
+    Finkelman (2008, p. 446, Equation 10) classifies above the cut at the maximum length if and only if the ratio is
+    at least the midpoint. One correct and one incorrect response give exactly 0, the midpoint for equal rates: above.
+    Two correct give 0.4, below the midpoint of 0.7621 for the rates .02 and .10, though positive.
+    """
+    stopper = StochasticCurtailmentStopper(0.0, alpha=alpha, beta=beta, max_items=2)
+    context = self.session(correct, 2 - correct)
+
+    assert (stopper.stop(context), stopper.classify(context)) == (True, expected)
+
+  @pytest.mark.parametrize(
+    ("n_items", "excluded", "stops"),
+    [(4, (), False), (6, (4, 5), False), (5, (), True)],
+    ids=["out", "excluded", "one"],
+  )
+  def test_looks_ahead_only_over_the_items_left(self, n_items: int, excluded: tuple[int, ...], stops: bool) -> None:
+    """A stopper that stops a session whose bank ran out before `max_items`, which the engine ends itself
+    (ADR-0010), or that looks ahead over more items than the bank has left, fails.
+
+    Three correct and one incorrect response put the ratio at 0.4, with `max_items` 10. With no item left, or only
+    excluded ones, the stopper does not hold. With one item left, an incorrect response would leave 0.2, still above
+    the cut, so the decision is settled.
+    """
+    stopper = StochasticCurtailmentStopper(0.0, max_items=10)
+    item_bank = identical_1pl_bank(n_items, difficulty=0.0)
+    context = make_context(item_bank, range(4), [True, True, True, False], excluded_items=excluded)
+
+    assert stopper.stop(context) is stops
+
+  @pytest.mark.parametrize(("theta", "agreement", "stops"), [(0.0, 0.8695729965, False), (3.0, 0.9999999879, True)])
+  def test_chooses_the_items_to_come_by_their_information_at_the_estimate(
+    self, theta: float, agreement: float, stops: bool
+  ) -> None:
+    """A stopper that takes the items to come in bank order, or the least informative ones, or classifies by the
+    estimate fails.
+
+    Five correct and two incorrect responses put the ratio at 0.6 with five items to come. The bank holds five more
+    items of discrimination 1 at difficulty 0 and five of discrimination 2 at difficulty 3. At an estimate of 0 the
+    first five are the more informative (0.25 against 0.0099): their agreement probability is 0.86957, and five
+    incorrect responses would bring the ratio below 0. At 3 the second five are (1 against 0.045): an incorrect
+    response to one moves the ratio by only -0.00203, so the decision is settled, with an agreement of 0.99999999.
+    """
+    params = [[1.0, 0.0, 0.0, 1.0]] * 12 + [[2.0, 3.0, 0.0, 1.0]] * 5
+    stopper = StochasticCurtailmentStopper(0.0, max_items=12)
+    context = make_context(ItemBank(np.array(params)), range(7), [True] * 5 + [False] * 2, theta=theta)
+
+    outcome = (stopper.agreement_probability(context), stopper.stop(context), stopper.classify(context))
+
+    assert outcome == (pytest.approx(agreement, abs=1e-9), stops, Classification.ABOVE_CUT)
+
+  def test_classifies_interleaved_sessions_as_each_alone(self) -> None:
+    """A stopper that keeps the last session's classification gives the second session the first one's."""
+    stopper = StochasticCurtailmentStopper(0.0, max_items=20)
+    above, below = self.session(3, 1), self.session(1, 3)
+
+    classifications = [stopper.classify(context) for context in (above, below, above, below)]
+
+    assert classifications == [Classification.ABOVE_CUT, Classification.BELOW_CUT] * 2
+
+
 class TestStopRule:
   """Tests for StopRule."""
 
@@ -607,6 +822,7 @@ class TestStopRule:
     MinInfoInBankStopper(0.2),
     SPRTStopper(0.0),
     GLRStopper(0.0),
+    StochasticCurtailmentStopper(0.0, max_items=3),
     StopRule(StandardErrorStopper(0.5), MaxLengthStopper(1)),
   ],
   ids=repr,

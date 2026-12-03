@@ -8,35 +8,10 @@ from typing import TYPE_CHECKING, override
 
 import numpy
 
-from .base import BaseStopper
+from .base import BaseStopper, _remaining
 
 if TYPE_CHECKING:
-  from irtlib.typing import IntArray
-
   from ..context import StepContext
-
-
-def _remaining(context: StepContext) -> IntArray:
-  """Return the indices of the items neither administered nor excluded, in ascending order.
-
-  ``catsim.selection.base.remaining`` does the same for selectors, but the stopping layer may not
-  import the selection layer, and a stopper needs an empty result where a selector raises.
-
-  Parameters
-  ----------
-  context : StepContext
-      The session to check.
-
-  Returns
-  -------
-  numpy.ndarray
-      The candidate item indices, possibly none.
-  """
-  mask = numpy.ones(context.item_bank.n_items, dtype=bool)
-  # numpy reads a tuple index as one index per axis, so the tuples go in as arrays
-  mask[numpy.asarray(context.administered_items, dtype=numpy.intp)] = False
-  mask[numpy.asarray(context.excluded_items, dtype=numpy.intp)] = False
-  return numpy.flatnonzero(mask)
 
 
 @dataclass(frozen=True)

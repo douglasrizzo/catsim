@@ -187,7 +187,6 @@ redirects = {
   "api/techniques/selection/mepv-selector": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/selection/mepv-selector.md",
   "api/techniques/selection/sympson-hetter-exposure": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/exposure/sympson-hetter.md",
   "api/techniques/stopping/predicted-sem-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/predicted-sem-stopper.md",
-  "api/techniques/stopping/stochastic-curtailment-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/stochastic-curtailment-stopper.md",
   # ADRs of earlier numberings, mapped to their successors in the current set, and the two whose
   # content is in the contributing guide.
   "adr/0001-explicit-cat-engine": "0006-steps-from-explicit-inputs.html",

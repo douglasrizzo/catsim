@@ -19,6 +19,7 @@ confidence-interval-stopper
 min-info-bank-stopper
 sprt-stopper
 glr-stopper
+stochastic-curtailment-stopper
 ```
 
 (combining-stopping-rules)=
@@ -77,9 +78,11 @@ item left to give, the engine ends the session itself.
 ## Classifying examinees
 
 A classification stopper, the
-{doc}`SPRT </api/techniques/stopping/sprt-stopper>` or the
-{doc}`GLR stopper </api/techniques/stopping/glr-stopper>`, ends the test once the
-responses place the examinee on one side of a cut score. Its `classify` method
+{doc}`SPRT </api/techniques/stopping/sprt-stopper>`, the
+{doc}`GLR </api/techniques/stopping/glr-stopper>` or the
+{doc}`stochastic curtailment stopper </api/techniques/stopping/stochastic-curtailment-stopper>`,
+ends the test once the responses place the examinee on one side of a cut score.
+Its `classify` method
 returns that side as a {class}`~catsim.stopping.Classification`. Asked with a
 finished session's context, which carries the session's items, responses and final
 estimate, it classifies the session whichever stopper ended it, the length cap

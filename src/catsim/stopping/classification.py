@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, override
 
 import numpy
 from irtlib import irt
+from scipy.special import ndtr
 
-from .base import BaseStopper
+from .base import BaseStopper, _remaining
 
 if TYPE_CHECKING:
   from irtlib.typing import FloatArray
@@ -33,6 +34,11 @@ class Classification(StrEnum):
 
   BELOW_CUT = "below_cut"
   ABOVE_CUT = "above_cut"
+
+
+# Finkelman's (2008) thresholds lie in (0.5, 1]: at one half or below, a decision could be curtailed
+# while the opposite one is as likely.
+_MIN_GAMMA = 0.5
 
 
 def _check_region(cut_score: float, indifference: float) -> None:
@@ -339,3 +345,212 @@ class GLRStopper(BaseStopper):
     if decision is not None:
       return decision
     return Classification.ABOVE_CUT if context.theta > self.cut_score else Classification.BELOW_CUT
+
+
+@dataclass(frozen=True)
+class StochasticCurtailmentStopper(BaseStopper):
+  r"""Stop the truncated SPRT early once its decision at the maximum length is settled or likely enough.
+
+  The stopper holds where the SPRT with the same settings does, at `max_items` items, and before
+  that once the decision the midpoint of the SPRT's bounds forces there is likely enough to agree
+  with the interim one. The items to come are the most informative remaining ones at the estimate
+  ``theta``.
+
+  Parameters
+  ----------
+  cut_score, indifference, alpha, beta
+      As for :class:`SPRTStopper`.
+  max_items : int
+      Maximum test length, at which the decision is forced. Keyword-only and required; must be at
+      least 1.
+  gamma_above : float, optional
+      Agreement probability at which an interim decision above the cut stops the test, in (0.5, 1].
+      Default is 0.975.
+  gamma_below : float, optional
+      Agreement probability at which an interim decision below the cut stops the test, in (0.5, 1].
+      Default is 0.975.
+
+  Raises
+  ------
+  ValueError
+      If `max_items` is below 1, a threshold is not in (0.5, 1], or as for :class:`SPRTStopper`.
+
+  Notes
+  -----
+  For full algorithmic details, see :doc:`/api/techniques/stopping/stochastic-curtailment-stopper`.
+
+  Examples
+  --------
+  On items of discrimination 1 at the cut score, each correct response adds 0.2 to the
+  log-likelihood ratio and each incorrect one takes 0.2 away. Six correct responses and one
+  incorrect one put it at 1.0, short of the SPRT's bound, with ten items to come:
+
+  >>> import numpy
+  >>> from catsim import StepContext
+  >>> from irtlib import ItemBank
+  >>> from catsim.stopping import StochasticCurtailmentStopper
+  >>> stopper = StochasticCurtailmentStopper(cut_score=0.0, max_items=17)
+  >>> bank = ItemBank(numpy.tile([1.0, 0.0, 0.0, 1.0], (30, 1)))
+  >>> context = StepContext(
+  ...   item_bank=bank,
+  ...   rng=numpy.random.default_rng(0),
+  ...   administered_items=tuple(range(7)),
+  ...   responses=(True,) * 6 + (False,),
+  ... )
+  >>> round(stopper.agreement_probability(context), 4), stopper.stop(context), stopper.classify(context)
+  (0.8984, False, <Classification.ABOVE_CUT: 'above_cut'>)
+  """
+
+  cut_score: float
+  indifference: float = 0.2
+  alpha: float = 0.05
+  beta: float = 0.05
+  _: KW_ONLY
+  max_items: int
+  gamma_above: float = 0.975
+  gamma_below: float = 0.975
+  # the SPRT with the same settings, derived from them: it checks them and decides at its bounds
+  _sprt: SPRTStopper = field(init=False, repr=False, compare=False)
+
+  def __post_init__(self) -> None:
+    """Validate the SPRT's parameters, the maximum length and the thresholds."""
+    object.__setattr__(self, "_sprt", SPRTStopper(self.cut_score, self.indifference, self.alpha, self.beta))
+    if self.max_items < 1:
+      msg = f"max_items must be at least 1, got {self.max_items}"
+      raise ValueError(msg)
+    # written so that NaN fails the check too
+    if not (_MIN_GAMMA < self.gamma_above <= 1 and _MIN_GAMMA < self.gamma_below <= 1):
+      msg = f"gamma_above and gamma_below must be in (0.5, 1], got {self.gamma_above} and {self.gamma_below}"
+      raise ValueError(msg)
+
+  @property
+  def midpoint(self) -> float:
+    """Return the midpoint of the SPRT's bounds, which decides the interim and the forced classification."""
+    # the log of a ratio of products rather than the mean of the two bounds, so that it is exactly 0
+    # when alpha equals beta
+    return 0.5 * math.log((1 - self.beta) * self.beta / (self.alpha * (1 - self.alpha)))
+
+  def log_likelihood_ratio(self, context: StepContext) -> float:
+    r"""Return the SPRT's log-likelihood ratio of the responses, as :meth:`SPRTStopper.log_likelihood_ratio` does.
+
+    Parameters
+    ----------
+    context : StepContext
+        The session, of which only the administered items and the responses are read.
+
+    Returns
+    -------
+    float
+        The log-likelihood of the responses at :math:`\theta_c + \delta` minus that at
+        :math:`\theta_c - \delta`, 0 before any response.
+    """
+    return self._sprt.log_likelihood_ratio(context)
+
+  def classify(self, context: StepContext) -> Classification:
+    """Return the interim decision, which after `max_items` items is the forced one.
+
+    Parameters
+    ----------
+    context : StepContext
+        The session to classify, such as a finished session's ``engine.context(session)``.
+
+    Returns
+    -------
+    Classification
+        ``ABOVE_CUT`` if the log-likelihood ratio is at least :attr:`midpoint`, ``BELOW_CUT``
+        otherwise.
+    """
+    above = self.log_likelihood_ratio(context) >= self.midpoint
+    return Classification.ABOVE_CUT if above else Classification.BELOW_CUT
+
+  def agreement_probability(self, context: StepContext) -> float:
+    """Return the probability that the decision forced at `max_items` items agrees with the interim one.
+
+    It is the normal approximation over the items to come, the smaller of its values at the two ends
+    of the indifference region.
+
+    Parameters
+    ----------
+    context : StepContext
+        The session to check, with ``theta`` the estimate at which the items to come are chosen.
+
+    Returns
+    -------
+    float
+        The probability, 1 when no item is to come.
+    """
+    items = self._to_come(context)
+    return self._agreement(self.log_likelihood_ratio(context), items, self._increments(items))
+
+  def _to_come(self, context: StepContext) -> FloatArray:
+    """Return the items to come: the most informative remaining ones at the estimate, up to `max_items`."""
+    # Finkelman (2008) chose them so for selection by information at the current estimate
+    candidates = _remaining(context)
+    to_come = max(self.max_items - len(context.administered_items), 0)
+    item_bank = context.item_bank
+    information = irt.information(context.theta, item_bank.get_items(candidates))
+    return item_bank.get_items(candidates[numpy.argsort(-information, kind="stable")[:to_come]])
+
+  def _increments(self, items: FloatArray) -> tuple[FloatArray, FloatArray]:
+    """Return each item's change of the statistic after a correct and after an incorrect response."""
+    lower, upper = self.cut_score - self.indifference, self.cut_score + self.indifference
+    # from the logits, so an item whose probability rounds to 0 or 1 at both points gives finite ratios
+    log_p_upper, log_q_upper = irt.log_response_probabilities(upper, items)
+    log_p_lower, log_q_lower = irt.log_response_probabilities(lower, items)
+    return log_p_upper - log_p_lower, log_q_upper - log_q_lower
+
+  def _agreement(self, statistic: float, items: FloatArray, increments: tuple[FloatArray, FloatArray]) -> float:
+    """Return the agreement probability of the statistic over the items to come, the smaller at the two points."""
+    if len(items) == 0:
+      return 1.0
+    above = statistic >= self.midpoint
+    correct, incorrect = increments
+    probabilities = []
+    for theta in (self.cut_score - self.indifference, self.cut_score + self.indifference):
+      probability = irt.icc(theta, items)
+      means = probability * correct + (1 - probability) * incorrect
+      variances = probability * correct**2 + (1 - probability) * incorrect**2 - means**2
+      mean, sd = statistic + float(means.sum()), math.sqrt(max(float(variances.sum()), 0.0))
+      if sd == 0:
+        probabilities.append(1.0 if (mean >= self.midpoint) == above else 0.0)
+        continue
+      z = (self.midpoint - mean) / sd
+      probabilities.append(float(ndtr(-z) if above else ndtr(z)))
+    return min(probabilities)
+
+  @override
+  def stop(self, context: StepContext) -> bool:
+    """Return whether the SPRT stops, the test is at `max_items`, or the forced decision is settled or likely enough.
+
+    An empty bank does not by itself stop the test before `max_items` items: the engine ends such a
+    session.
+
+    Parameters
+    ----------
+    context : StepContext
+        The session to check.
+
+    Returns
+    -------
+    bool
+        True if the SPRT with the same settings stops, `max_items` items have been administered, or,
+        with the ratio off the midpoint and items left in the bank, no responses to the items to come
+        could change the forced decision or the agreement probability is at least the interim
+        decision's threshold; False otherwise.
+    """
+    if self._sprt.stop(context) or len(context.administered_items) >= self.max_items:
+      return True
+    statistic = self.log_likelihood_ratio(context)
+    items = self._to_come(context)
+    # Finkelman's Equations 11 and 12 never curtail a statistic at the midpoint
+    if len(items) == 0 or statistic == self.midpoint:
+      return False
+    above = statistic > self.midpoint
+    increments = self._increments(items)
+    correct, incorrect = increments
+    # a correct response raises the statistic and an incorrect one lowers it, so the forced decision
+    # is settled if the responses least favorable to the interim decision leave it unchanged
+    least_favorable = statistic + float(incorrect.sum() if above else correct.sum())
+    if (least_favorable >= self.midpoint) == above:
+      return True
+    return self._agreement(statistic, items, increments) >= (self.gamma_above if above else self.gamma_below)

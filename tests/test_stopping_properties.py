@@ -19,6 +19,7 @@ from catsim.stopping import (
   GLRStopper,
   MaxLengthStopper,
   SPRTStopper,
+  StochasticCurtailmentStopper,
   StopRule,
 )
 from tests.contexts import make_context
@@ -235,3 +236,111 @@ def test_glr_statistics_compare_the_estimate_with_the_far_end_of_the_region(
     if above >= threshold or below >= threshold:
       expected = Classification.ABOVE_CUT if above >= threshold else Classification.BELOW_CUT
       assert stopper.classify(context) is expected
+
+
+def normal_cdf(x: float) -> float:
+  """Return the standard normal distribution function at x, from the complementary error function."""
+  return 0.5 * math.erfc(-x / math.sqrt(2))
+
+
+def log_ratio_steps(row: np.ndarray, lower: float, upper: float) -> tuple[float, float]:
+  """Return how much a correct and an incorrect response to the item add to the SPRT's log-likelihood ratio."""
+  at_upper, at_lower = response_probabilities(upper, row), response_probabilities(lower, row)
+  return math.log(at_upper[0] / at_lower[0]), math.log(at_upper[1] / at_lower[1])
+
+
+def agreement_reference(ratio: float, to_come: list[np.ndarray], lower: float, upper: float, midpoint: float) -> float:
+  """Return Finkelman's (2008, Equations 13-15) agreement probability, the smaller at the two ends of the region."""
+  if not to_come:
+    return 1.0
+  above = ratio >= midpoint
+  agreements = []
+  for theta in (lower, upper):
+    mean, variance = ratio, 0.0
+    for row in to_come:
+      p, q = response_probabilities(theta, row)
+      correct, incorrect = log_ratio_steps(row, lower, upper)
+      step = p * correct + q * incorrect
+      mean, variance = mean + step, variance + p * correct**2 + q * incorrect**2 - step**2
+    sd = math.sqrt(max(variance, 0.0))
+    z = (midpoint - mean) / sd if sd > 0 else (-math.inf if mean >= midpoint else math.inf)
+    agreements.append(1 - normal_cdf(z) if above else normal_cdf(z))
+  return min(agreements)
+
+
+def curtailment_reference(
+  params: np.ndarray,
+  administered: list[int],
+  responses: list[bool],
+  region: tuple[float, float],
+  settings: dict[str, float],
+) -> tuple[float, float, bool | None]:
+  """Return the ratio's distance from the midpoint, the agreement probability, and whether the test stops.
+
+  The stop is None when a quantity lies within rounding of its threshold, where it may fall either way.
+  """
+  lower, upper = region
+  ratio = sum(
+    log_ratio_steps(params[item], lower, upper)[0 if correct else 1]
+    for item, correct in zip(administered, responses, strict=True)
+  )
+  alpha, beta = settings["alpha"], settings["beta"]
+  bounds = (math.log(beta / (1 - alpha)), math.log((1 - beta) / alpha))
+  midpoint = sum(bounds) / 2
+  above = ratio >= midpoint
+  to_come = [row for item, row in enumerate(params) if item not in administered]
+  agreement = agreement_reference(ratio, to_come, lower, upper, midpoint)
+  least_favorable = ratio + sum(log_ratio_steps(row, lower, upper)[1 if above else 0] for row in to_come)
+  gamma = settings["gamma_above"] if above else settings["gamma_below"]
+  margins = [ratio - bounds[0], ratio - bounds[1], least_favorable - midpoint, agreement - gamma]
+  if not to_come or min(abs(margin) for margin in margins) <= 1e-6:
+    return ratio - midpoint, agreement, None
+  stops = not bounds[0] < ratio < bounds[1] or (least_favorable >= midpoint) == above or agreement >= gamma
+  return ratio - midpoint, agreement, stops
+
+
+@given(
+  params=item_params_matrix(min_items=1, max_items=12),
+  cut_score=st.floats(-2.0, 2.0, allow_nan=False, allow_infinity=False),
+  indifference=st.floats(0.05, 1.0, allow_nan=False, allow_infinity=False),
+  settings=st.fixed_dictionaries({
+    "alpha": st.floats(0.01, 0.2, allow_nan=False, allow_infinity=False),
+    "beta": st.floats(0.01, 0.2, allow_nan=False, allow_infinity=False),
+    "gamma_above": st.floats(0.51, 1.0, allow_nan=False, allow_infinity=False),
+    "gamma_below": st.floats(0.51, 1.0, allow_nan=False, allow_infinity=False),
+  }),
+  data=st.data(),
+)
+@STOP_SETTINGS
+def test_curtailment_follows_finkelmans_normal_approximation(
+  params: np.ndarray,
+  cut_score: float,
+  indifference: float,
+  settings: dict[str, float],
+  data: st.DataObject,
+) -> None:
+  """An agreement probability with a wrong mean or variance, taken at one end of the region only, a wrong midpoint
+  or threshold, or a stop or classification that disagrees with the curtailment rule fails.
+
+  The maximum length is the bank size, so the items to come are all those left, whatever their order. The reference
+  follows Finkelman (2008, pp. 446-449, Equations 10-15) with the 4PL formula: the midpoint C is the mean of the
+  SPRT's log bounds; each item to come adds log[P(theta_c + delta) / P(theta_c - delta)] if answered correctly and
+  the same ratio of Q if not; the agreement probability is the smaller of 1 - Phi((C - m) / s) for an interim
+  decision at or above C (Phi((C - m) / s) below it) at the two ends of the region.
+  """
+  n_items = params.shape[0]
+  administered = data.draw(st.permutations(range(n_items)))[: data.draw(st.integers(0, n_items))]
+  responses = data.draw(st.lists(st.booleans(), min_size=len(administered), max_size=len(administered)))
+  gap, agreement, stops = curtailment_reference(
+    params, administered, responses, (cut_score - indifference, cut_score + indifference), settings
+  )
+  # a ratio within rounding of the midpoint may take either side, and the probability with it
+  assume(abs(gap) > 1e-9)
+  stopper = StochasticCurtailmentStopper(cut_score, indifference=indifference, max_items=n_items, **settings)
+
+  context = make_context(ItemBank(params), administered, responses, theta=cut_score)
+
+  assert stopper.agreement_probability(context) == pytest.approx(agreement, abs=1e-7)
+  assert stopper.classify(context) is (Classification.ABOVE_CUT if gap > 0 else Classification.BELOW_CUT)
+  if stops is not None:
+    assert stopper.stop(context) is stops
