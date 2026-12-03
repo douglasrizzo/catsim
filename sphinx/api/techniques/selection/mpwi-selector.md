@@ -15,8 +15,10 @@ advantage {cite:t}`vanderLinden1996{p. 10}` gives for the criterion.
 
 {cite:t}`Choi2009{Equation 5 and Appendix}` prove that the maximum expected
 posterior weighted information criterion, which also averages over the
-candidate's possible responses, selects the same item as MPWI for any
-parametric IRT model, so the simpler criterion gives the same tests.
+candidate item's possible responses, selects the same item as MPWI for any
+parametric IRT model whose log-likelihood has a second derivative, as long as
+the items are locally independent given $\theta$, so the simpler criterion
+gives the same tests.
 
 ## Definition
 
@@ -62,7 +64,8 @@ $$
 
 where $p_q$, the posterior probability of node $\theta_q$, is the node's
 weight times the prior density and the likelihood there, divided by their sum
-over the grid.
+over the grid. Each item's information at the nodes is computed at the first
+selection and reused while the item bank stays the same.
 
 ## Parameters
 
@@ -100,8 +103,9 @@ the prior, so under the default standard normal prior it prefers items that
 are informative near the prior's center. As responses accumulate, the
 likelihood takes over the weight, and the prior's influence fades.
 
-Two sessions with the same responses get the same item from MPWI, whatever
-their estimates, since the estimate does not enter the criterion. The
+Two sessions with the same administered items and responses get the same item
+from MPWI, ties aside, whatever their estimates, since the estimate does not
+enter the criterion. The
 {doc}`KLP selector <klp-selector>` also weights by the posterior, but it
 weights the divergence from the current estimate, so its choice depends on the
 estimator the test uses.

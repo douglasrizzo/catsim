@@ -132,8 +132,8 @@ It is removed when the spec is promoted to a technique page.
 **Mock implementation:**
 
 ```python
-# src/catsim/selection/weighted_info.py (added to the existing module, after MPWISelector and the
-# _table_at_nodes helper its spec defines)
+# src/catsim/selection/weighted_info.py (added to the existing module, after MPWISelector, with the
+# _table_at_nodes helper that this card's work factors out of MPWISelector._information)
 
 from typing import override
 
@@ -245,8 +245,10 @@ class MEPVSelector(BaseSelector):
 **Implementation notes:**
 
 - The response-probability table depends only on the item bank and the grid's nodes, so the
-  selector computes it once per bank through MPWI's `_table_at_nodes`, with `irt.icc`, and caches
-  it with that bank, as MPWI caches its information table.
+  selector computes it once per bank and caches it with that bank, as MPWI caches its information
+  table. This card's work factors the table's computation out of `MPWISelector._information` into
+  a module helper, `_table_at_nodes(item_bank, nodes, function)`, which returns `function` of every
+  item at every node, read-only; MPWI calls it with `irt.information` and MEPV with `irt.icc`.
 - The branch weights are the posterior-predictive probabilities, as the definition requires, so
   the selector does not read the context's `theta`. catR's weights, $P_i(\hat\theta)$ and
   $1 - P_i(\hat\theta)$ at the current estimate, would be

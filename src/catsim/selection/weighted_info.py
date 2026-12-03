@@ -118,9 +118,8 @@ class MPWISelector(BaseSelector):
 
   Scores each candidate item by its information averaged over a quadrature grid, weighted by the
   posterior of the responses so far, and selects the highest score. The posterior is computed from
-  the context's items and responses at each call; the context's ``theta`` is not used. Each item's
-  information at the grid's nodes is computed once per item bank. For full algorithmic details, see
-  :doc:`/api/techniques/selection/mpwi-selector`.
+  the context's items and responses at each call; the context's ``theta`` is not used. For full
+  algorithmic details, see :doc:`/api/techniques/selection/mpwi-selector`.
 
   Parameters
   ----------
@@ -181,7 +180,7 @@ class MPWISelector(BaseSelector):
     return self._r_max
 
   def _information(self, item_bank: ItemBank) -> FloatArray:
-    """Return every item's information at every node of the grid, one row per node, computed once per item bank."""
+    """Return every item's information at every node, one row per node, reused while the item bank stays the same."""
     # the bank and its table are one value, assigned at once, so a selector shared by threads on two banks never
     # pairs one bank's table with the other bank
     cache = self._information_cache
@@ -199,7 +198,7 @@ class MPWISelector(BaseSelector):
     nodes = self._grid_prior.nodes
     posterior = self._grid_prior.posterior(irt.log_likelihood(nodes, [context.responses], administered))[0]
     # a sum over the node axis adds each column in the same order, so identical items tie exactly
-    # (ADR-0017); a matrix product may round columns differently
+    # (ADR-0017); whether a matrix product does depends on the BLAS and on the table's memory layout
     return (posterior[:, None] * self._information(item_bank)[:, candidates]).sum(axis=0)
 
   @override
