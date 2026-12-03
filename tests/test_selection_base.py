@@ -15,6 +15,7 @@ from catsim.selection import (
   AStratSelector,
   BaseSelector,
   ClusterSelector,
+  KLPSelector,
   KLSelector,
   MaxInfoBBlockSelector,
   MaxInfoSelector,
@@ -75,6 +76,7 @@ class TestBelowCap:
 CAPPED_SELECTORS: dict[str, Callable[[float], BaseSelector]] = {
   "MaxInfoSelector": lambda r_max: MaxInfoSelector(r_max=r_max),
   "KLSelector": lambda r_max: KLSelector(r_max=r_max),
+  "KLPSelector": lambda r_max: KLPSelector(r_max=r_max),
   "MEISelector": lambda r_max: MEISelector(r_max=r_max),
   "MLWISelector": lambda r_max: MLWISelector(r_max=r_max),
   "ProgressiveSelector": lambda r_max: ProgressiveSelector(test_size=10, r_max=r_max),
@@ -169,6 +171,7 @@ SELECTOR_REPRS = {
   "MaxInfoSelector": "MaxInfoSelector(r_max=0.5)",
   "UrrySelector": "UrrySelector()",
   "KLSelector": "KLSelector(window=2.0, r_max=0.5)",
+  "KLPSelector": "KLPSelector(grid=None, log_prior=None, r_max=0.5)",
   "IntervalInfoSelector": "IntervalInfoSelector(interval=0.5, confidence=0.9)",
   "RandomSelector": "RandomSelector()",
   "RandomesqueSelector": "RandomesqueSelector(bin_size=4)",

@@ -51,7 +51,7 @@ into cards.
 - **GDI and GDIP selection.** `criterion = "GDI"`/`"GDIP"` in `nextItem`, from Kaplan, de la Torre &
   Barrada (2015), proposed for cognitive diagnosis. The gap is in scope only if catR applies it to
   unidimensional IRT banks; otherwise it belongs to [cd-cat](../scope/cd-cat.md). GDIP may share a
-  posterior grid with the planned MPWI and KLP selectors.
+  posterior grid with `KLPSelector` and the planned MPWI selector.
 
 ## How
 
