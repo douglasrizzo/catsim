@@ -506,6 +506,9 @@ it off.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">EAPEstimator</span></code>, <code class="docutils literal notranslate"><span class="pre">MAPEstimator</span></code> and <code class="docutils literal notranslate"><span class="pre">WarmLikelihoodEstimator</span></code> return irtlib’s estimates, which are
 finite for these patterns within their grid or bounds. irtlib’s ADR-0010 and its method pages give
 what each returns.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">OwenEstimator</span></code> returns the mean of its normal approximation of the posterior, which is finite
+for these patterns but has no bounds of its own, so the estimate is that mean clipped to
+[-6, 6].</p></li>
 </ul>
 <p><code class="docutils literal notranslate"><span class="pre">THETA_MIN_TYPICAL</span></code> and <code class="docutils literal notranslate"><span class="pre">THETA_MAX_TYPICAL</span></code> do not bound any estimate.</p>
 </section>

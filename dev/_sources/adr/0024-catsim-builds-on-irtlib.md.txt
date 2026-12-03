@@ -26,8 +26,10 @@ and it has not been released.
   the posterior and the plots of items (ADR-0022) are irtlib's, and callers import them from
   irtlib. catsim does not re-export them.
 - catsim's ability estimators are strategies over irtlib's estimators. catsim keeps what only an
-  adaptive test needs: the step context, the estimate before any response, and the rules for an
-  estimate that does not exist yet, such as Dodd's step toward the bank's hardest item.
+  adaptive test needs: the step context, the estimate before any response, the rules for an
+  estimate that does not exist yet, such as Dodd's step toward the bank's hardest item, and the
+  order of the responses, which Owen's sequential estimator follows by taking irtlib's EAP estimate
+  of one response at a time.
 - Quantities that only adaptive testing uses, such as information over an interval for a selector,
   are irtlib's too when they are functions of the model alone: one package validates each formula.
 - catsim requires the Python versions irtlib supports, from 3.12.
@@ -61,3 +63,7 @@ and it has not been released.
   public path per name rules out.
 - Asking irtlib to support Python 3.11: irtlib's ADR-0002 sets 3.12, and its code uses the type
   statement and `typing.override`, which 3.11 lacks.
+- Owen's sequential estimator in irtlib: its estimate depends on the order in which the items were
+  given, which only a test that gives them one at a time has, while irtlib estimates the responses
+  of a fixed form for many examinees at once. catsim keeps the order and takes irtlib's EAP
+  estimate of each response.

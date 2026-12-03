@@ -744,6 +744,7 @@ window.runMermaid = runMermaid;</script>
 <li class="toctree-l2"><a class="reference internal" href="eap-estimator.html">Expected A Posteriori Estimator</a></li>
 <li class="toctree-l2"><a class="reference internal" href="map-estimator.html">Maximum A Posteriori Estimator</a></li>
 <li class="toctree-l2"><a class="reference internal" href="warm-wle.html">Warm Weighted Likelihood Estimator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="owen-estimator.html">Owen Sequential Bayesian Estimator</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="../stopping/index.html">Stopping Criteria</a></li>
@@ -825,21 +826,24 @@ per step.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="ml-estimator.html#catsim.estimation.MLEstimator" title="catsim.estimation.MLEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">MLEstimator</span></code></a></p></td>
-<td><p><span class="math notranslate nohighlight">\(1/\sqrt{I(\hat\theta)}\)</span>, the Fisher standard error <span class="bibtex-citation" id="id1">[<a class="reference internal" href="#id16" title="D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. Journal of Statistical Software, 48(8):1–31, 2012. Open access. doi:10.18637/jss.v048.i08.">Magis and Raîche, 2012</a>, Eq. 3, p. 4]</span></p></td>
+<td><p><span class="math notranslate nohighlight">\(1/\sqrt{I(\hat\theta)}\)</span>, the Fisher standard error <span class="bibtex-citation" id="id1">[<a class="reference internal" href="#id17" title="D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. Journal of Statistical Software, 48(8):1–31, 2012. Open access. doi:10.18637/jss.v048.i08.">Magis and Raîche, 2012</a>, Eq. 3, p. 4]</span></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="eap-estimator.html#catsim.estimation.EAPEstimator" title="catsim.estimation.EAPEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAPEstimator</span></code></a></p></td>
-<td><p>the posterior standard deviation <span class="bibtex-citation" id="id2">[<a class="reference internal" href="#id16" title="D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. Journal of Statistical Software, 48(8):1–31, 2012. Open access. doi:10.18637/jss.v048.i08.">Magis and Raîche, 2012</a>, Eq. 11, p. 6]</span></p></td>
+<td><p>the posterior standard deviation <span class="bibtex-citation" id="id2">[<a class="reference internal" href="#id17" title="D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. Journal of Statistical Software, 48(8):1–31, 2012. Open access. doi:10.18637/jss.v048.i08.">Magis and Raîche, 2012</a>, Eq. 11, p. 6]</span></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="map-estimator.html#catsim.estimation.MAPEstimator" title="catsim.estimation.MAPEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">MAPEstimator</span></code></a></p></td>
-<td><p><span class="math notranslate nohighlight">\(1/\sqrt{I(\hat\theta) - (\log p)''(\hat\theta)}\)</span>, where <span class="math notranslate nohighlight">\(\log p\)</span> is the prior’s log-density; <span class="math notranslate nohighlight">\(1/\sqrt{I(\hat\theta) + 1/\sigma^2}\)</span> for a normal prior of variance <span class="math notranslate nohighlight">\(\sigma^2\)</span> <span class="bibtex-citation" id="id3">[<a class="reference internal" href="#id16" title="D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. Journal of Statistical Software, 48(8):1–31, 2012. Open access. doi:10.18637/jss.v048.i08.">Magis and Raîche, 2012</a>, Eq. 6, p. 5]</span></p></td>
+<td><p><span class="math notranslate nohighlight">\(1/\sqrt{I(\hat\theta) - (\log p)''(\hat\theta)}\)</span>, where <span class="math notranslate nohighlight">\(\log p\)</span> is the prior’s log-density; <span class="math notranslate nohighlight">\(1/\sqrt{I(\hat\theta) + 1/\sigma^2}\)</span> for a normal prior of variance <span class="math notranslate nohighlight">\(\sigma^2\)</span> <span class="bibtex-citation" id="id3">[<a class="reference internal" href="#id17" title="D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. Journal of Statistical Software, 48(8):1–31, 2012. Open access. doi:10.18637/jss.v048.i08.">Magis and Raîche, 2012</a>, Eq. 6, p. 5]</span></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="warm-wle.html#catsim.estimation.WarmLikelihoodEstimator" title="catsim.estimation.WarmLikelihoodEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">WarmLikelihoodEstimator</span></code></a></p></td>
 <td><p><span class="math notranslate nohighlight">\(1/\sqrt{I(\hat\theta)}\)</span>, the Fisher standard error at the estimate</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="owen-estimator.html#catsim.estimation.OwenEstimator" title="catsim.estimation.OwenEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">OwenEstimator</span></code></a></p></td>
+<td><p>the standard deviation of the normal approximation of the posterior after the last response <span class="bibtex-citation" id="id4">[<a class="reference internal" href="#id22" title="C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. Applied Psychological Measurement, 1(1):111–120, 1977. Open copy: https://hdl.handle.net/11299/98433. doi:10.1177/014662167700100117.">Jensema, 1977</a>, p. 113]</span></p></td>
+</tr>
 </tbody>
 </table>
 </div>
-<p>The two Bayesian standard errors are usually below the Fisher one at the same
+<p>EAP’s and MAP’s standard errors are usually below the Fisher one at the same
 estimate, and with a normal prior MAP’s always is, so a precision stopper ends
 their tests sooner than the Fisher standard error would. On 200 simulated EAP
 sessions, the Fisher standard error at the estimate was a median 26% above the
@@ -850,9 +854,9 @@ threshold the stopping decision after 20 items differed in 47 sessions.</p>
 <p>Once an item has been administered, every estimator returns a finite estimate
 inside its range, whatever the responses
 (<a class="reference internal" href="../../../adr/0018-ability-scale-and-extreme-patterns.html"><span class="doc">ADR-0018</span></a>). The range is
-<code class="docutils literal notranslate"><span class="pre">bounds</span></code> for the estimators that search the scale, and the quadrature grid for
-EAP; both span <span class="math notranslate nohighlight">\([-6, 6]\)</span> by default, six standard deviations either side of the
-mean of a standard normal population. Narrower bounds restrict mixed responses
+<code class="docutils literal notranslate"><span class="pre">bounds</span></code> for the estimators that search the scale, the quadrature grid for EAP,
+and <span class="math notranslate nohighlight">\([-6, 6]\)</span> for Owen’s estimator; the first two span <span class="math notranslate nohighlight">\([-6, 6]\)</span> by default, six
+standard deviations either side of the mean of a standard normal population. Narrower bounds restrict mixed responses
 too: where the likelihood’s maximum, or the posterior’s mode, lies beyond a
 bound, the estimate is that bound.</p>
 <p>After all-correct or all-incorrect responses the maximum likelihood estimate is
@@ -867,16 +871,19 @@ which the prior draws toward its center; with
 the responses point to, the maximum likelihood estimate within the bounds;</p></li>
 <li><p><a class="reference internal" href="warm-wle.html#catsim.estimation.WarmLikelihoodEstimator" title="catsim.estimation.WarmLikelihoodEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">WarmLikelihoodEstimator</span></code></a> returns the root of
 Warm’s modified score, which is finite for these responses, or the bound it
-points to.</p></li>
+points to;</p></li>
+<li><p><a class="reference internal" href="owen-estimator.html#catsim.estimation.OwenEstimator" title="catsim.estimation.OwenEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">OwenEstimator</span></code></a> returns the mean of its normal
+approximation of the posterior, which the prior draws toward its center, kept
+within <span class="math notranslate nohighlight">\([-6, 6]\)</span>.</p></li>
 </ul>
 <p>The figure draws the likelihood of five responses to the same five items. Mixed
 responses peak inside the scale, and their EAP estimate lies near the peak. Five
 correct responses rise to the edge of the scale, with no peak, yet every
 estimator puts that examinee at a finite ability.</p>
-<figure class="align-default" id="id59">
+<figure class="align-default" id="id63">
 <img alt="../../../_images/estimation-likelihood.svg" class="plot-directive" src="../../../_images/estimation-likelihood.svg" />
 <figcaption>
-<p><span class="caption-number">Fig. 9 </span><span class="caption-text">The likelihood of two patterns of five responses, relative to its maximum. The dashed line in each curve’s colour marks its EAP estimate; the black lines mark the other estimators’ estimates after the five correct responses.</span><a class="headerlink" href="#id59" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 9 </span><span class="caption-text">The likelihood of two patterns of five responses, relative to its maximum. The dashed line in each curve’s colour marks its EAP estimate; the black lines mark the other estimators’ estimates after the five correct responses.</span><a class="headerlink" href="#id63" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
@@ -888,6 +895,7 @@ estimator puts that examinee at a finite ability.</p>
 <li class="toctree-l1"><a class="reference internal" href="eap-estimator.html">Expected A Posteriori Estimator</a></li>
 <li class="toctree-l1"><a class="reference internal" href="map-estimator.html">Maximum A Posteriori Estimator</a></li>
 <li class="toctree-l1"><a class="reference internal" href="warm-wle.html">Warm Weighted Likelihood Estimator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="owen-estimator.html">Owen Sequential Bayesian Estimator</a></li>
 </ul>
 </div>
 </section>
@@ -898,13 +906,18 @@ estimator puts that examinee at a finite ability.</p>
   BaseEstimator &lt;|-- EAPEstimator
   BaseEstimator &lt;|-- MAPEstimator
   BaseEstimator &lt;|-- MLEstimator
+  BaseEstimator &lt;|-- OwenEstimator
   BaseEstimator &lt;|-- WarmLikelihoodEstimator
     </pre></section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
-<div class="docutils container" id="id4">
+<div class="docutils container" id="id5">
 <div role="list" class="citation-list">
-<div class="citation" id="id16" role="doc-biblioentry">
+<div class="citation" id="id22" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id4">Jen77</a><span class="fn-bracket">]</span></span>
+<p>C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. <em>Applied Psychological Measurement</em>, 1(1):111–120, 1977. Open copy: <a class="reference external" href="https://hdl.handle.net/11299/98433">https://hdl.handle.net/11299/98433</a>. <a class="reference external" href="https://doi.org/10.1177/014662167700100117">doi:10.1177/014662167700100117</a>.</p>
+</div>
+<div class="citation" id="id17" role="doc-biblioentry">
 <span class="label"><span class="fn-bracket">[</span>MR12<span class="fn-bracket">]</span></span>
 <span class="backrefs">(<a role="doc-backlink" href="#id1">1</a>,<a role="doc-backlink" href="#id2">2</a>,<a role="doc-backlink" href="#id3">3</a>)</span>
 <p>D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. <em>Journal of Statistical Software</em>, 48(8):1–31, 2012. Open access. <a class="reference external" href="https://doi.org/10.18637/jss.v048.i08">doi:10.18637/jss.v048.i08</a>.</p>

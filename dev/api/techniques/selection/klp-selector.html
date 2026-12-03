@@ -472,7 +472,7 @@
 <dd class="field-odd"><p><a class="reference internal" href="#catsim.selection.KLPSelector" title="catsim.selection.KLPSelector"><code class="xref py py-class docutils literal notranslate"><span class="pre">catsim.selection.KLPSelector</span></code></a></p>
 </dd>
 <dt class="field-even">Sources<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="bibtex-citation" id="id1">Chang and Ying [<a class="reference internal" href="#id22" title="H.-H. Chang and Z. Ying. A global information approach to computerized adaptive testing. Applied Psychological Measurement, 20(3):213–229, 1996. Open copy: https://hdl.handle.net/11299/119092. doi:10.1177/014662169602000303.">1996</a>]</span></p>
+<dd class="field-even"><p><span class="bibtex-citation" id="id1">Chang and Ying [<a class="reference internal" href="#id25" title="H.-H. Chang and Z. Ying. A global information approach to computerized adaptive testing. Applied Psychological Measurement, 20(3):213–229, 1996. Open copy: https://hdl.handle.net/11299/119092. doi:10.1177/014662169602000303.">1996</a>]</span></p>
 </dd>
 </dl>
 <section id="motivation">
@@ -482,7 +482,7 @@ divergence from the current estimate over a window around it, whose width
 follows a schedule set in advance. KLP averages the same divergence under the
 posterior of the responses so far: the prior and the responses decide which
 abilities count, and how much. Chang and Ying allow any probability measure on
-the ability scale in place of the window <span class="bibtex-citation" id="id2">[<a class="reference internal" href="#id22" title="H.-H. Chang and Z. Ying. A global information approach to computerized adaptive testing. Applied Psychological Measurement, 20(3):213–229, 1996. Open copy: https://hdl.handle.net/11299/119092. doi:10.1177/014662169602000303.">Chang and Ying, 1996</a>, p. 221, Equation 21]</span>
+the ability scale in place of the window <span class="bibtex-citation" id="id2">[<a class="reference internal" href="#id25" title="H.-H. Chang and Z. Ying. A global information approach to computerized adaptive testing. Applied Psychological Measurement, 20(3):213–229, 1996. Open copy: https://hdl.handle.net/11299/119092. doi:10.1177/014662169602000303.">Chang and Ying, 1996</a>, p. 221, Equation 21]</span>
 and give the posterior as the Bayesian choice (p. 222).</p>
 <p>Chang and Ying argue that a short test calls for global information and a long
 one for local information (p. 219). While the posterior is wide, KLP rewards
@@ -494,7 +494,7 @@ the estimate. It moves from one to the other with no window constant to tune.</p
 <h2>Definition<a class="headerlink" href="#definition" title="Link to this heading">#</a></h2>
 <p>For a candidate item <span class="math notranslate nohighlight">\(i\)</span>, the divergence of its response at ability <span class="math notranslate nohighlight">\(\theta\)</span>
 from its response at the current estimate <span class="math notranslate nohighlight">\(\hat{\theta}\)</span> is
-<span class="bibtex-citation" id="id3">[<a class="reference internal" href="#id22" title="H.-H. Chang and Z. Ying. A global information approach to computerized adaptive testing. Applied Psychological Measurement, 20(3):213–229, 1996. Open copy: https://hdl.handle.net/11299/119092. doi:10.1177/014662169602000303.">Chang and Ying, 1996</a>, p. 217, Definition 2.1 and Equation 12]</span></p>
+<span class="bibtex-citation" id="id3">[<a class="reference internal" href="#id25" title="H.-H. Chang and Z. Ying. A global information approach to computerized adaptive testing. Applied Psychological Measurement, 20(3):213–229, 1996. Open copy: https://hdl.handle.net/11299/119092. doi:10.1177/014662169602000303.">Chang and Ying, 1996</a>, p. 217, Definition 2.1 and Equation 12]</span></p>
 <div class="math notranslate nohighlight">
 \[K_i(\theta \,\|\, \hat{\theta})
 =
@@ -601,7 +601,7 @@ divergence from an estimate.</p>
 <p class="sd-card-text">The selector is catR’s <code class="docutils literal notranslate"><span class="pre">nextItem</span></code> with <code class="docutils literal notranslate"><span class="pre">criterion</span> <span class="pre">=</span> <span class="pre">&quot;KLP&quot;</span></code>
 (<a class="reference external" href="https://github.com/cran/catR/blob/master/R/KL.R"><code class="docutils literal notranslate"><span class="pre">KL.R</span></code></a>, called from
 <a class="reference external" href="https://github.com/cran/catR/blob/master/R/nextItem.R"><code class="docutils literal notranslate"><span class="pre">nextItem.R</span></code></a>;
-<span class="bibtex-citation" id="id4">Magis and Barrada [<a class="reference internal" href="#id59" title="David Magis and Juan Ramon Barrada. Computerized adaptive testing with R: recent updates of the package catR. Journal of Statistical Software, 76(Code Snippet 1):1–19, 2017. Open access. doi:10.18637/jss.v076.c01.">2017</a>, p. 4, Equation 7]</span>), with the same divergence and reference
+<span class="bibtex-citation" id="id4">Magis and Barrada [<a class="reference internal" href="#id62" title="David Magis and Juan Ramon Barrada. Computerized adaptive testing with R: recent updates of the package catR. Journal of Statistical Software, 76(Code Snippet 1):1–19, 2017. Open access. doi:10.18637/jss.v076.c01.">2017</a>, p. 4, Equation 7]</span>), with the same divergence and reference
 point and, by default, the same prior, the standard normal. catR integrates the
 divergence times the likelihood times the prior density, without dividing by
 the posterior’s normalizing constant, by the trapezoid rule on its grid
@@ -632,12 +632,12 @@ remaining item with the largest KLP score.</p></li>
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
 <div class="docutils container" id="id5">
 <div role="list" class="citation-list">
-<div class="citation" id="id22" role="doc-biblioentry">
+<div class="citation" id="id25" role="doc-biblioentry">
 <span class="label"><span class="fn-bracket">[</span>CY96<span class="fn-bracket">]</span></span>
 <span class="backrefs">(<a role="doc-backlink" href="#id1">1</a>,<a role="doc-backlink" href="#id2">2</a>,<a role="doc-backlink" href="#id3">3</a>)</span>
 <p>H.-H. Chang and Z. Ying. A global information approach to computerized adaptive testing. <em>Applied Psychological Measurement</em>, 20(3):213–229, 1996. Open copy: <a class="reference external" href="https://hdl.handle.net/11299/119092">https://hdl.handle.net/11299/119092</a>. <a class="reference external" href="https://doi.org/10.1177/014662169602000303">doi:10.1177/014662169602000303</a>.</p>
 </div>
-<div class="citation" id="id59" role="doc-biblioentry">
+<div class="citation" id="id62" role="doc-biblioentry">
 <span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id4">MB17</a><span class="fn-bracket">]</span></span>
 <p>David Magis and Juan Ramon Barrada. Computerized adaptive testing with R: recent updates of the package catR. <em>Journal of Statistical Software</em>, 76(Code Snippet 1):1–19, 2017. Open access. <a class="reference external" href="https://doi.org/10.18637/jss.v076.c01">doi:10.18637/jss.v076.c01</a>.</p>
 </div>

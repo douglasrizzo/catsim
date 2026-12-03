@@ -773,22 +773,52 @@ window.runMermaid = runMermaid;</script>
                 <article class="bd-article">
                   
   <h1>Source code for catsim.estimation.bayesian</h1><div class="highlight"><pre>
-<span></span><span class="sd">"""The Bayesian ability estimators, EAP and MAP, which irtlib's estimators compute for a session."""</span>
+<span></span><span class="sd">"""The Bayesian ability estimators: EAP and MAP, which irtlib's estimators compute for a session, and Owen's."""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">override</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ability</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.irt</span><span class="w"> </span><span class="kn">import</span> <span class="n">THETA_MAX_EXTENDED</span><span class="p">,</span> <span class="n">THETA_MIN_EXTENDED</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.quadrature</span><span class="w"> </span><span class="kn">import</span> <span class="n">GridPrior</span><span class="p">,</span> <span class="n">LogPrior</span><span class="p">,</span> <span class="n">QuadratureGrid</span><span class="p">,</span> <span class="n">normal_log_prior</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">..checks</span><span class="w"> </span><span class="kn">import</span> <span class="n">_integer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..context</span><span class="w"> </span><span class="kn">import</span> <span class="n">Estimate</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseEstimator</span><span class="p">,</span> <span class="n">_session_estimate</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-  <span class="kn">from</span><span class="w"> </span><span class="nn">..context</span><span class="w"> </span><span class="kn">import</span> <span class="n">Estimate</span><span class="p">,</span> <span class="n">StepContext</span>
+  <span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">FloatArray</span>
 
-<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"EAPEstimator"</span><span class="p">,</span> <span class="s2">"MAPEstimator"</span><span class="p">]</span>
+  <span class="kn">from</span><span class="w"> </span><span class="nn">..context</span><span class="w"> </span><span class="kn">import</span> <span class="n">StepContext</span>
+
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"EAPEstimator"</span><span class="p">,</span> <span class="s2">"MAPEstimator"</span><span class="p">,</span> <span class="s2">"OwenEstimator"</span><span class="p">]</span>
+
+<span class="c1"># The fewest nodes of the local grid of an update of OwenEstimator, as MLWISelector's grid.</span>
+<span class="n">_MIN_LOCAL_NODES</span> <span class="o">=</span> <span class="mi">5</span>
+<span class="c1"># The smallest standard deviation of OwenEstimator's prior and of the approximation it carries to its next update. A</span>
+<span class="c1"># grid a few such SDs wide still has width at the extremes of the ability scale, where floating-point spacing is ~1e-15.</span>
+<span class="n">_MIN_SD</span> <span class="o">=</span> <span class="mf">1e-5</span>
+<span class="c1"># The most grids one update of OwenEstimator sums over; the last one gives the update when none passes its check.</span>
+<span class="n">_MAX_GRIDS</span> <span class="o">=</span> <span class="mi">30</span>
+<span class="c1"># How many times wider than half_width standard deviations either side of the update's mean a grid of an update of</span>
+<span class="c1"># OwenEstimator may be, so that its nodes resolve the update.</span>
+<span class="n">_MAX_WIDTH_RATIO</span> <span class="o">=</span> <span class="mf">1.5</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_first_grid</span><span class="p">(</span><span class="n">mean</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">sd</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">item</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">response</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">half_width</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">  </span><span class="sd">"""Return the ends of the first grid of an update of OwenEstimator."""</span>
+  <span class="c1"># The log-likelihood's slope lies between 0 and the discrimination, so the response moves the posterior by at most</span>
+  <span class="c1"># a * sd**2 its way; and the likelihood levels off past the difficulty, so the posterior's mode lies within about one</span>
+  <span class="c1"># sd past it. The grid reaches half_width standard deviations past the mean, and past the nearer of the two on the</span>
+  <span class="c1"># response's side.</span>
+  <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+  <span class="n">toward</span> <span class="o">=</span> <span class="n">b</span> <span class="o">-</span> <span class="n">mean</span> <span class="k">if</span> <span class="n">response</span> <span class="k">else</span> <span class="n">mean</span> <span class="o">-</span> <span class="n">b</span>
+  <span class="n">reach</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">a</span> <span class="o">*</span> <span class="n">sd</span> <span class="o">*</span> <span class="n">sd</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">toward</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">+</span> <span class="n">sd</span><span class="p">)</span>
+  <span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="n">mean</span> <span class="o">-</span> <span class="n">half_width</span> <span class="o">*</span> <span class="n">sd</span><span class="p">,</span> <span class="n">mean</span> <span class="o">+</span> <span class="n">half_width</span> <span class="o">*</span> <span class="n">sd</span>
+  <span class="k">return</span> <span class="p">(</span><span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">+</span> <span class="n">reach</span><span class="p">)</span> <span class="k">if</span> <span class="n">response</span> <span class="k">else</span> <span class="p">(</span><span class="n">low</span> <span class="o">-</span> <span class="n">reach</span><span class="p">,</span> <span class="n">high</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="EAPEstimator">
@@ -948,6 +978,139 @@ window.runMermaid = runMermaid;</script>
     <span class="p">)</span>
     <span class="k">return</span> <span class="n">_session_estimate</span><span class="p">(</span><span class="n">estimates</span><span class="p">)</span></div>
 </div>
+
+
+
+<div class="viewcode-block" id="OwenEstimator">
+<a class="viewcode-back" href="../../../api/techniques/estimation/owen-estimator.html#catsim.estimation.OwenEstimator">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">OwenEstimator</span><span class="p">(</span><span class="n">BaseEstimator</span><span class="p">):</span>
+<span class="w">  </span><span class="sa">r</span><span class="sd">"""Owen's sequential Bayesian estimator: a normal approximation of the posterior, updated one response at a time.</span>
+
+<span class="sd">  Each response, in administration order, turns the current normal approximation, at first the</span>
+<span class="sd">  prior, into the normal with the mean and standard deviation of that approximation times the</span>
+<span class="sd">  response's likelihood; see :doc:`/api/techniques/estimation/owen-estimator`. Each update is</span>
+<span class="sd">  irtlib's EAP estimate on grids of ``n_nodes`` nodes: the first reaches ``half_width`` standard</span>
+<span class="sd">  deviations of the approximation either side of its mean, and the next ones are recentred on the</span>
+<span class="sd">  update until its mean, ``half_width`` of its standard deviations either side, fits in one. The</span>
+<span class="sd">  estimator keeps nothing between calls: each call replays the context's responses from the prior.</span>
+
+<span class="sd">  Parameters</span>
+<span class="sd">  ----------</span>
+<span class="sd">  prior_mean : float, optional</span>
+<span class="sd">      Mean of the normal prior, in ``[THETA_MIN_EXTENDED, THETA_MAX_EXTENDED]``. Default is 0.</span>
+<span class="sd">  prior_sd : float, optional</span>
+<span class="sd">      Standard deviation of the normal prior, at least 1e-5. Default is 1.</span>
+<span class="sd">  n_nodes : int, optional</span>
+<span class="sd">      Number of nodes of each grid of an update, both ends included. Default is 21.</span>
+<span class="sd">  half_width : float, optional</span>
+<span class="sd">      How many standard deviations a grid reaches either side of the mean, at least 1. Default is 5.</span>
+
+<span class="sd">  Raises</span>
+<span class="sd">  ------</span>
+<span class="sd">  TypeError</span>
+<span class="sd">      If ``n_nodes`` is not an integer.</span>
+<span class="sd">  ValueError</span>
+<span class="sd">      If ``prior_mean`` is not on the ability scale, ``prior_sd`` is not finite and at least 1e-5,</span>
+<span class="sd">      ``half_width`` is not finite and at least 1, or ``n_nodes`` is below 5.</span>
+
+<span class="sd">  Examples</span>
+<span class="sd">  --------</span>
+<span class="sd">  The same two responses, given in the other order, give another estimate:</span>
+
+<span class="sd">  &gt;&gt;&gt; import numpy</span>
+<span class="sd">  &gt;&gt;&gt; from catsim import StepContext</span>
+<span class="sd">  &gt;&gt;&gt; from irtlib import ItemBank</span>
+<span class="sd">  &gt;&gt;&gt; bank = ItemBank(numpy.array([[1.0, 0.0, 0.0, 1.0], [1.5, 1.0, 0.0, 1.0]]))</span>
+<span class="sd">  &gt;&gt;&gt; def session(administered_items, responses):</span>
+<span class="sd">  ...   return StepContext(bank, numpy.random.default_rng(0), administered_items, responses)</span>
+<span class="sd">  &gt;&gt;&gt; first = OwenEstimator().estimate(session((0, 1), (True, False)))</span>
+<span class="sd">  &gt;&gt;&gt; second = OwenEstimator().estimate(session((1, 0), (False, True)))</span>
+<span class="sd">  &gt;&gt;&gt; round(first.theta, 4), round(first.se, 4), first.evaluations</span>
+<span class="sd">  (0.0943, 0.8046, 42)</span>
+<span class="sd">  &gt;&gt;&gt; round(second.theta, 4), round(second.se, 4)</span>
+<span class="sd">  (0.0972, 0.8213)</span>
+<span class="sd">  """</span>
+
+  <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+    <span class="bp">self</span><span class="p">,</span> <span class="n">prior_mean</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">prior_sd</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">n_nodes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">21</span><span class="p">,</span> <span class="n">half_width</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span>
+  <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">THETA_MIN_EXTENDED</span> <span class="o">&lt;=</span> <span class="n">prior_mean</span> <span class="o">&lt;=</span> <span class="n">THETA_MAX_EXTENDED</span><span class="p">:</span>
+      <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"prior_mean must be in [</span><span class="si">{</span><span class="n">THETA_MIN_EXTENDED</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">THETA_MAX_EXTENDED</span><span class="si">}</span><span class="s2">], got </span><span class="si">{</span><span class="n">prior_mean</span><span class="si">}</span><span class="s2">"</span>
+      <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">prior_sd</span><span class="p">)</span> <span class="ow">and</span> <span class="n">prior_sd</span> <span class="o">&gt;=</span> <span class="n">_MIN_SD</span><span class="p">):</span>
+      <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"prior_sd must be finite and at least </span><span class="si">{</span><span class="n">_MIN_SD</span><span class="si">}</span><span class="s2">, got </span><span class="si">{</span><span class="n">prior_sd</span><span class="si">}</span><span class="s2">"</span>
+      <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="n">n_nodes</span> <span class="o">=</span> <span class="n">_integer</span><span class="p">(</span><span class="s2">"n_nodes"</span><span class="p">,</span> <span class="n">n_nodes</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">n_nodes</span> <span class="o">&lt;</span> <span class="n">_MIN_LOCAL_NODES</span><span class="p">:</span>
+      <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"n_nodes must be at least </span><span class="si">{</span><span class="n">_MIN_LOCAL_NODES</span><span class="si">}</span><span class="s2">, got </span><span class="si">{</span><span class="n">n_nodes</span><span class="si">}</span><span class="s2">"</span>
+      <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">half_width</span><span class="p">)</span> <span class="ow">and</span> <span class="n">half_width</span> <span class="o">&gt;=</span> <span class="mi">1</span><span class="p">):</span>
+      <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"half_width must be finite and at least 1, got </span><span class="si">{</span><span class="n">half_width</span><span class="si">}</span><span class="s2">"</span>
+      <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_prior_mean</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">prior_mean</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_prior_sd</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">prior_sd</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_n_nodes</span> <span class="o">=</span> <span class="n">n_nodes</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_half_width</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">half_width</span><span class="p">)</span>
+
+  <span class="nd">@override</span>
+  <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the estimator as a constructor call that names every argument."""</span>
+    <span class="k">return</span> <span class="p">(</span>
+      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">(prior_mean=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_prior_mean</span><span class="si">!r}</span><span class="s2">, prior_sd=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_prior_sd</span><span class="si">!r}</span><span class="s2">, "</span>
+      <span class="sa">f</span><span class="s2">"n_nodes=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_nodes</span><span class="si">!r}</span><span class="s2">, half_width=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_half_width</span><span class="si">!r}</span><span class="s2">)"</span>
+    <span class="p">)</span>
+
+<div class="viewcode-block" id="OwenEstimator.estimate">
+<a class="viewcode-back" href="../../../api/techniques/estimation/owen-estimator.html#catsim.estimation.OwenEstimator.estimate">[docs]</a>
+  <span class="nd">@override</span>
+  <span class="k">def</span><span class="w"> </span><span class="nf">estimate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Estimate</span><span class="p">:</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Return the mean and the standard deviation of the normal approximation after the last response.</span>
+
+<span class="sd">    The estimate is the mean, kept within ``[THETA_MIN_EXTENDED, THETA_MAX_EXTENDED]``; the updates</span>
+<span class="sd">    carry the mean itself. With no administered item, the estimate and its standard error are the</span>
+<span class="sd">    prior's mean and standard deviation. The evaluation count adds up the nodes of every grid of</span>
+<span class="sd">    every update.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    context : StepContext</span>
+<span class="sd">        The session to estimate for. Its ``theta`` and ``se`` are not used.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Estimate</span>
+<span class="sd">        The mean of the last approximation, its standard deviation as the standard error, and the</span>
+<span class="sd">        number of nodes evaluated over all the updates.</span>
+<span class="sd">    """</span>
+    <span class="n">mean</span><span class="p">,</span> <span class="n">sd</span><span class="p">,</span> <span class="n">evaluations</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prior_mean</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prior_sd</span><span class="p">,</span> <span class="mi">0</span>
+    <span class="n">items</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">item_bank</span><span class="o">.</span><span class="n">get_items</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">administered_items</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">item</span><span class="p">,</span> <span class="n">response</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">items</span><span class="p">,</span> <span class="n">context</span><span class="o">.</span><span class="n">responses</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+      <span class="n">mean</span><span class="p">,</span> <span class="n">sd</span><span class="p">,</span> <span class="n">count</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_update</span><span class="p">(</span><span class="n">mean</span><span class="p">,</span> <span class="n">sd</span><span class="p">,</span> <span class="n">item</span><span class="p">,</span> <span class="n">response</span><span class="o">=</span><span class="n">response</span><span class="p">)</span>
+      <span class="n">evaluations</span> <span class="o">+=</span> <span class="n">count</span>
+    <span class="k">return</span> <span class="n">Estimate</span><span class="p">(</span><span class="n">theta</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">mean</span><span class="p">,</span> <span class="n">THETA_MIN_EXTENDED</span><span class="p">),</span> <span class="n">THETA_MAX_EXTENDED</span><span class="p">),</span> <span class="n">se</span><span class="o">=</span><span class="n">sd</span><span class="p">,</span> <span class="n">evaluations</span><span class="o">=</span><span class="n">evaluations</span><span class="p">)</span></div>
+
+
+  <span class="k">def</span><span class="w"> </span><span class="nf">_update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mean</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">sd</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">item</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">response</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the mean and SD of N(mean, sd^2) times one response's likelihood, and the nodes evaluated."""</span>
+    <span class="n">half_width</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_half_width</span>
+    <span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="n">_first_grid</span><span class="p">(</span><span class="n">mean</span><span class="p">,</span> <span class="n">sd</span><span class="p">,</span> <span class="n">item</span><span class="p">,</span> <span class="n">response</span><span class="o">=</span><span class="n">response</span><span class="p">,</span> <span class="n">half_width</span><span class="o">=</span><span class="n">half_width</span><span class="p">)</span>
+    <span class="n">evaluations</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">_MAX_GRIDS</span><span class="p">):</span>
+      <span class="n">update</span> <span class="o">=</span> <span class="n">ability</span><span class="o">.</span><span class="n">expected_a_posteriori</span><span class="p">(</span>
+        <span class="p">[[</span><span class="n">response</span><span class="p">]],</span>
+        <span class="n">item</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">newaxis</span><span class="p">],</span>
+        <span class="n">grid</span><span class="o">=</span><span class="n">QuadratureGrid</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_nodes</span><span class="p">,</span> <span class="n">low</span><span class="p">,</span> <span class="n">high</span><span class="p">),</span>
+        <span class="n">log_prior</span><span class="o">=</span><span class="n">normal_log_prior</span><span class="p">(</span><span class="n">mean</span><span class="p">,</span> <span class="n">sd</span><span class="p">),</span>
+      <span class="p">)</span>
+      <span class="n">evaluations</span> <span class="o">+=</span> <span class="nb">int</span><span class="p">(</span><span class="n">update</span><span class="o">.</span><span class="n">evaluations</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+      <span class="n">new_mean</span><span class="p">,</span> <span class="n">new_sd</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">update</span><span class="o">.</span><span class="n">theta</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">update</span><span class="o">.</span><span class="n">standard_errors</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+      <span class="n">width</span><span class="p">,</span> <span class="n">reach</span> <span class="o">=</span> <span class="n">high</span> <span class="o">-</span> <span class="n">low</span><span class="p">,</span> <span class="n">half_width</span> <span class="o">*</span> <span class="n">new_sd</span>
+      <span class="n">slack</span> <span class="o">=</span> <span class="n">width</span> <span class="o">/</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_nodes</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
+      <span class="k">if</span> <span class="n">low</span> <span class="o">-</span> <span class="n">slack</span> <span class="o">&lt;=</span> <span class="n">new_mean</span> <span class="o">-</span> <span class="n">reach</span> <span class="ow">and</span> <span class="n">new_mean</span> <span class="o">+</span> <span class="n">reach</span> <span class="o">&lt;=</span> <span class="n">high</span> <span class="o">+</span> <span class="n">slack</span> <span class="ow">and</span> <span class="n">width</span> <span class="o">&lt;=</span> <span class="n">_MAX_WIDTH_RATIO</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">reach</span><span class="p">:</span>
+        <span class="k">break</span>
+      <span class="n">half</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">reach</span><span class="p">,</span> <span class="n">width</span> <span class="o">/</span> <span class="mi">4</span><span class="p">)</span>
+      <span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="n">new_mean</span> <span class="o">-</span> <span class="n">half</span><span class="p">,</span> <span class="n">new_mean</span> <span class="o">+</span> <span class="n">half</span>
+    <span class="k">return</span> <span class="n">new_mean</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">new_sd</span><span class="p">,</span> <span class="n">_MIN_SD</span><span class="p">),</span> <span class="n">evaluations</span></div>
 
 </pre></div>
 

@@ -1,1 +1,845 @@
-<html><head><noscript><meta http-equiv="refresh" content="0; url=https://github.com/douglasrizzo/catsim/blob/dev/backlog/estimation/owen-estimator.md" /></noscript><script>var target = "https://github.com/douglasrizzo/catsim/blob/dev/backlog/estimation/owen-estimator.md";if (window.location.hash) {window.location.replace(target + window.location.hash);} else {window.location.replace(target);}</script></head></html>
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Owen Sequential Bayesian Estimator &#8212; catsim 0.21.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/catsim.css?v=9080ad15" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/mermaid.css?v=3d2a72d1" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+
+    <script src="../../../_static/documentation_options.js?v=c4f92b34"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'api/techniques/estimation/owen-estimator';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="icon" href="../../../_static/favicon.svg"/>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="Stopping Criteria" href="../stopping/index.html" />
+    <link rel="prev" title="Warm Weighted Likelihood Estimator" href="warm-wle.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.21.0" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../_static/horizontal-light.svg" class="logo__image only-light" alt="catsim 0.21.0 documentation - Home"/>
+    <img src="../../../_static/horizontal-dark.svg" class="logo__image only-dark pst-js-only" alt="catsim 0.21.0 documentation - Home"/>
+  
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../getting-started.html">
+    Getting started
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Techniques
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../architecture_decisions.html">
+    Architecture decisions
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../contributing.html">
+    Contributing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../references.html">
+    Bibliography
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/douglasrizzo/catsim" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../getting-started.html">
+    Getting started
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Techniques
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../architecture_decisions.html">
+    Architecture decisions
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../contributing.html">
+    Contributing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../references.html">
+    Bibliography
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/douglasrizzo/catsim" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../selection/index.html">Selection Techniques</a></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Estimation Techniques</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="ml-estimator.html">Maximum Likelihood Estimator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="eap-estimator.html">Expected A Posteriori Estimator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="map-estimator.html">Maximum A Posteriori Estimator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="warm-wle.html">Warm Weighted Likelihood Estimator</a></li>
+<li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">Owen Sequential Bayesian Estimator</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="../stopping/index.html">Stopping Criteria</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../initialization/index.html">Initialization Techniques</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Techniques</a></li>
+    
+    
+    <li class="breadcrumb-item"><a href="index.html" class="nav-link">Estimation Techniques</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Owen Sequential Bayesian Estimator</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="owen-sequential-bayesian-estimator">
+<h1>Owen Sequential Bayesian Estimator<a class="headerlink" href="#owen-sequential-bayesian-estimator" title="Link to this heading">#</a></h1>
+<dl class="myst field-list simple">
+<dt class="field-odd">Class<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#catsim.estimation.OwenEstimator" title="catsim.estimation.OwenEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">catsim.estimation.OwenEstimator</span></code></a></p>
+</dd>
+<dt class="field-even">Sources<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="bibtex-citation" id="id1">Owen [<a class="reference internal" href="#id31" title="R. J. Owen. A Bayesian sequential procedure for quantal response in the context of adaptive mental testing. Journal of the American Statistical Association, 70(350):351–356, 1975. Not openly available; Jensema (1977, pp. 111–113) and McBride (1977, p. 122) describe the method, which Jensema dates to Owen (1969). doi:10.1080/01621459.1975.10479871.">1975</a>]</span>; <span class="bibtex-citation" id="id2">Jensema [<a class="reference internal" href="#id32" title="C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. Applied Psychological Measurement, 1(1):111–120, 1977. Open copy: https://hdl.handle.net/11299/98433. doi:10.1177/014662167700100117.">1977</a>]</span>; <span class="bibtex-citation" id="id3">McBride [<a class="reference internal" href="#id33" title="J. R. McBride. Some properties of a Bayesian adaptive ability testing strategy. Applied Psychological Measurement, 1(1):121–140, 1977. Open copy: https://hdl.handle.net/11299/98434. doi:10.1177/014662167700100119.">1977</a>]</span>; <span class="bibtex-citation" id="id4">Weiss and McBride [<a class="reference internal" href="#id34" title="D. J. Weiss and J. R. McBride. Bias and information of Bayesian adaptive testing. Applied Psychological Measurement, 8(3):273–285, 1984. Open copy: https://hdl.handle.net/11299/107561. doi:10.1177/014662168400800303.">1984</a>]</span></p>
+</dd>
+</dl>
+<section id="motivation">
+<h2>Motivation<a class="headerlink" href="#motivation" title="Link to this heading">#</a></h2>
+<p>Owen’s sequential Bayesian procedure <span class="bibtex-citation" id="id5">[<a class="reference internal" href="#id31" title="R. J. Owen. A Bayesian sequential procedure for quantal response in the context of adaptive mental testing. Journal of the American Statistical Association, 70(350):351–356, 1975. Not openly available; Jensema (1977, pp. 111–113) and McBride (1977, p. 122) describe the method, which Jensema dates to Owen (1969). doi:10.1080/01621459.1975.10479871.">Owen, 1975</a>]</span> carries only two numbers from one
+response to the next, a mean and a variance: after each response the posterior is replaced by the
+normal distribution with its mean and variance, which serves as the prior for the next item
+<span class="bibtex-citation" id="id6">[<a class="reference internal" href="#id33" title="J. R. McBride. Some properties of a Bayesian adaptive ability testing strategy. Applied Psychological Measurement, 1(1):121–140, 1977. Open copy: https://hdl.handle.net/11299/98434. doi:10.1177/014662167700100119.">McBride, 1977</a>, p. 122]</span>. The EAP estimator, by contrast, computes the posterior of all the
+responses so far at every step.</p>
+<p>catsim reproduces Owen’s procedure to compare it with the full posterior, or to replicate the
+studies that used it. Its estimate depends on the order of the responses, and differs from the EAP
+estimate of the same responses under the same prior. It is no faster than EAP in catsim: each
+estimate repeats the updates from the prior.</p>
+</section>
+<section id="definition">
+<h2>Definition<a class="headerlink" href="#definition" title="Link to this heading">#</a></h2>
+<p>Write the approximation after <span class="math notranslate nohighlight">\(n\)</span> responses as the normal distribution
+<span class="math notranslate nohighlight">\(\mathcal{N}(\mu_n, \sigma_n^2)\)</span>, of mean <span class="math notranslate nohighlight">\(\mu_n\)</span> and standard deviation <span class="math notranslate nohighlight">\(\sigma_n\)</span>. It starts from
+the prior, <span class="math notranslate nohighlight">\(\mathcal{N}(\mu_0, \sigma_0^2)\)</span>; <span class="bibtex-citation" id="id7">Jensema [<a class="reference internal" href="#id32" title="C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. Applied Psychological Measurement, 1(1):111–120, 1977. Open copy: https://hdl.handle.net/11299/98433. doi:10.1177/014662167700100117.">1977</a>, p. 113]</span> starts from
+<span class="math notranslate nohighlight">\(\mathcal{N}(0, 1)\)</span>, the ability distribution assumed for the population. The next response, <span class="math notranslate nohighlight">\(u_i\)</span>
+to item <span class="math notranslate nohighlight">\(i\)</span>, updates the approximation by Bayes’ theorem
+<span class="bibtex-citation" id="id8">[<a class="reference internal" href="#id32" title="C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. Applied Psychological Measurement, 1(1):111–120, 1977. Open copy: https://hdl.handle.net/11299/98433. doi:10.1177/014662167700100117.">Jensema, 1977</a>, pp. 111–112, Equations 3 and 10]</span>:</p>
+<div class="math notranslate nohighlight">
+\[p(\theta \mid u_i)
+\propto
+\phi\left(\frac{\theta - \mu_n}{\sigma_n}\right)
+P_i(\theta)^{u_i}\, Q_i(\theta)^{1 - u_i},\]</div>
+<p>where <span class="math notranslate nohighlight">\(\phi\)</span> is the standard normal density, and the approximation after it is the normal
+distribution with the same mean and variance:</p>
+<div class="math notranslate nohighlight">
+\[\mu_{n+1} = \mathrm{E}[\theta \mid u_i],
+\qquad
+\sigma_{n+1}^2 = \mathrm{Var}[\theta \mid u_i].\]</div>
+<p>The responses enter in the order they were given. The estimate after <span class="math notranslate nohighlight">\(n\)</span> responses is
+<span class="math notranslate nohighlight">\(\hat{\theta} = \mu_n\)</span>, and its standard error is <span class="math notranslate nohighlight">\(\sigma_n\)</span> <span class="bibtex-citation" id="id9">[<a class="reference internal" href="#id32" title="C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. Applied Psychological Measurement, 1(1):111–120, 1977. Open copy: https://hdl.handle.net/11299/98433. doi:10.1177/014662167700100117.">Jensema, 1977</a>, p. 113]</span>.</p>
+<p>Owen’s procedure assumes normal-ogive item characteristic curves with a guessing parameter
+<span class="bibtex-citation" id="id10">[<a class="reference internal" href="#id32" title="C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. Applied Psychological Measurement, 1(1):111–120, 1977. Open copy: https://hdl.handle.net/11299/98433. doi:10.1177/014662167700100117.">Jensema, 1977</a>, p. 111, Equations 1 and 2]</span>, for which both moments have closed forms
+<span class="bibtex-citation" id="id11">[<a class="reference internal" href="#id32" title="C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. Applied Psychological Measurement, 1(1):111–120, 1977. Open copy: https://hdl.handle.net/11299/98433. doi:10.1177/014662167700100117.">Jensema, 1977</a>, p. 112, Equations 7 to 18]</span>. catsim keeps Owen’s update but not his model:
+<span class="math notranslate nohighlight">\(P_i(\theta)\)</span> is the four-parameter logistic of <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/item-response-functions.html#irtlib.irt.icc" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.irt.icc()</span></code></a>, whose moments have no
+closed form, so catsim computes them numerically.
+Owen’s procedure also selects the next item, the one of smallest expected posterior variance
+<span class="bibtex-citation" id="id12">[<a class="reference internal" href="#id32" title="C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. Applied Psychological Measurement, 1(1):111–120, 1977. Open copy: https://hdl.handle.net/11299/98433. doi:10.1177/014662167700100117.">Jensema, 1977</a>, pp. 112–113, Equations 19 to 22]</span>; this estimator can be paired with any
+selector.</p>
+<section id="computation">
+<h3>Computation<a class="headerlink" href="#computation" title="Link to this heading">#</a></h3>
+<p>Each update is irtlib’s EAP estimate of the one response,
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/ability/eap.html#irtlib.ability.expected_a_posteriori" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.ability.expected_a_posteriori()</span></code></a>, under the prior <span class="math notranslate nohighlight">\(\mathcal{N}(\mu_n, \sigma_n^2)\)</span>,
+on <code class="docutils literal notranslate"><span class="pre">n_nodes</span></code> equally spaced nodes; irtlib’s
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/ability/eap.html" title="(in irtlib v0.1.0)"><span class="xref std std-doc">Expected A Posteriori</span></a> page defines the sums. The
+log-likelihood’s slope lies between 0 and <span class="math notranslate nohighlight">\(a_i\)</span>, so the response moves the mean by at most
+<span class="math notranslate nohighlight">\(a_i\sigma_n^2\)</span>, and not much past <span class="math notranslate nohighlight">\(b_i\)</span>, where the likelihood levels off. The first grid, with <span class="math notranslate nohighlight">\(h\)</span>
+for <code class="docutils literal notranslate"><span class="pre">half_width</span></code>, runs <span class="math notranslate nohighlight">\(h\sigma_n\)</span> either side of <span class="math notranslate nohighlight">\(\mu_n\)</span>, and further on the response’s side (above
+after a correct response) by <span class="math notranslate nohighlight">\(\min(a_i\sigma_n^2, \delta + \sigma_n)\)</span>, where <span class="math notranslate nohighlight">\(\delta \ge 0\)</span> is how far
+<span class="math notranslate nohighlight">\(b_i\)</span> lies beyond <span class="math notranslate nohighlight">\(\mu_n\)</span> on that side. Until a grid holds the update’s mean <span class="math notranslate nohighlight">\(\pm h\)</span> of its standard
+deviations, to within half a node spacing, and is at most 1.5 times that wide, the update is computed again on a grid around its
+mean, <span class="math notranslate nohighlight">\(2h\)</span> of its standard deviations wide or half the last grid’s width if that is wider, up to 30
+grids.</p>
+<p>With the defaults, 21 nodes and <span class="math notranslate nohighlight">\(h = 5\)</span>, each update’s mean and standard deviation were within
+<span class="math notranslate nohighlight">\(2 \times 10^{-3}\,\sigma_n\)</span> of their values by numerical integration for items with
+<span class="math notranslate nohighlight">\(a_i\sigma_n \le 4\)</span>, <span class="math notranslate nohighlight">\(|b_i - \mu_n| \le 3\sigma_n\)</span>, <span class="math notranslate nohighlight">\(c_i \le 0.25\)</span> and <span class="math notranslate nohighlight">\(d_i\)</span> of 0.95 or 1, and within
+<span class="math notranslate nohighlight">\(10^{-3}\,\sigma_n\)</span> for <span class="math notranslate nohighlight">\(a_i\sigma_n\)</span> from 4 to 8 and <span class="math notranslate nohighlight">\(b_i\)</span> from 5 to <span class="math notranslate nohighlight">\(40\sigma_n\)</span> away. A nearly
+vertical curve, such as <span class="math notranslate nohighlight">\(a_i = 1000\)</span>, is a step that 21 nodes resolve to about <span class="math notranslate nohighlight">\(0.05\,\sigma_n\)</span>.
+More nodes reduce the error.</p>
+<p>The estimate is kept within <span class="math notranslate nohighlight">\([-6, 6]\)</span>, the ability scale of every catsim estimator
+(<a class="reference internal" href="index.html#estimation-scale"><span class="std std-ref">Ability scale and constant responses</span></a>), while the next update starts from the mean itself, which hard,
+discriminating items can carry past 6. Each estimate repeats the updates from the prior, so it does
+not depend on the estimates reported before it (<a class="reference internal" href="../../../adr/0007-strategy-contracts.html"><span class="doc">ADR-0007</span></a>).</p>
+</section>
+</section>
+<section id="parameters">
+<h2>Parameters<a class="headerlink" href="#parameters" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 15.0%" />
+<col style="width: 65.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">prior_mean</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.0</span></code></p></td>
+<td><p>Mean of the normal prior, <span class="math notranslate nohighlight">\(\mu_0\)</span>; within <span class="math notranslate nohighlight">\([-6, 6]\)</span>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">prior_sd</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1.0</span></code></p></td>
+<td><p>Standard deviation of the normal prior, <span class="math notranslate nohighlight">\(\sigma_0\)</span>; finite and at least
+<span class="math notranslate nohighlight">\(10^{-5}\)</span>, the least standard error an estimate reports.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">n_nodes</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">21</span></code></p></td>
+<td><p>Number of nodes of each grid, both ends included; at least 5.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">half_width</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">5.0</span></code></p></td>
+<td><p>How many standard deviations, <span class="math notranslate nohighlight">\(h\)</span>, a grid reaches either side of the mean; finite and
+at least 1.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="behavior-and-comparison">
+<h2>Behavior and Comparison<a class="headerlink" href="#behavior-and-comparison" title="Link to this heading">#</a></h2>
+<p>Because each update replaces the posterior by a normal distribution, the estimate depends on the
+order of the responses. A correct response to an item at <span class="math notranslate nohighlight">\(b = 1.5\)</span> and an incorrect one to an item
+at <span class="math notranslate nohighlight">\(b = -1.5\)</span>, both of <span class="math notranslate nohighlight">\(a = 2.5\)</span>, mirror each other about the mean of a <span class="math notranslate nohighlight">\(\mathcal{N}(0, 1)\)</span> prior,
+so their EAP estimate is 0 in either order. Owen’s estimate is 0.17 when the correct response comes
+first, and −0.17 when it comes second.</p>
+<p>The estimate parts from EAP’s where the posterior is far from normal, which guessing and upper
+asymptotes below 1 make more likely; where Owen’s standard error is the smaller, a precision
+stopper ends the test sooner than with EAP.</p>
+<p>With one prior for every examinee, the estimates are drawn toward its mean. In simulations of
+Owen’s strategy with a <span class="math notranslate nohighlight">\(\mathcal{N}(0, 1)\)</span> prior and tests ending at a posterior variance of 0.10,
+the bias at <span class="math notranslate nohighlight">\(\theta = -3\)</span> was about 0.6 to 1.45, more with more discriminating items; with each
+examinee’s true ability as the prior’s mean, no bias exceeded 0.10
+<span class="bibtex-citation" id="id13">[<a class="reference internal" href="#id34" title="D. J. Weiss and J. R. McBride. Bias and information of Bayesian adaptive testing. Applied Psychological Measurement, 8(3):273–285, 1984. Open copy: https://hdl.handle.net/11299/107561. doi:10.1177/014662168400800303.">Weiss and McBride, 1984</a>, pp. 278–282, Figures 1, 3 and 5]</span>. <span class="bibtex-citation" id="id14">Weiss and McBride [<a class="reference internal" href="#id34" title="D. J. Weiss and J. R. McBride. Bias and information of Bayesian adaptive testing. Applied Psychological Measurement, 8(3):273–285, 1984. Open copy: https://hdl.handle.net/11299/107561. doi:10.1177/014662168400800303.">1984</a>, p. 284]</span> attribute the
+bias to the incorrect prior, not to guessing or to the distribution of the <span class="math notranslate nohighlight">\(a\)</span> and <span class="math notranslate nohighlight">\(b\)</span> parameters,
+and, citing other studies, conclude that maximum likelihood estimation may be preferable when no
+prior information distinguishes the examinees, or when it might be inaccurate.</p>
+</section>
+<section id="guarantees">
+<h2>Guarantees<a class="headerlink" href="#guarantees" title="Link to this heading">#</a></h2>
+<ol class="arabic simple">
+<li><p>With no administered item, the estimate is the prior’s mean, kept within <span class="math notranslate nohighlight">\([-6, 6]\)</span>, and its
+standard error is the prior’s standard deviation.</p></li>
+<li><p>After each response, the estimate is the mean of one update of the approximation after the
+responses before it, kept within <span class="math notranslate nohighlight">\([-6, 6]\)</span>, and its standard error is that update’s standard
+deviation.</p></li>
+<li><p>The same responses in the same order always give the same estimate, whichever estimator produced
+the session’s earlier estimates; in another order they can give another.</p></li>
+<li><p>The estimate is finite and within <span class="math notranslate nohighlight">\([-6, 6]\)</span> for any responses, all-correct and all-incorrect
+included, and its standard error is finite and positive.</p></li>
+</ol>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
+<div class="docutils container" id="id15">
+<div role="list" class="citation-list">
+<div class="citation" id="id32" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>Jen77<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id2">1</a>,<a role="doc-backlink" href="#id7">2</a>,<a role="doc-backlink" href="#id8">3</a>,<a role="doc-backlink" href="#id9">4</a>,<a role="doc-backlink" href="#id10">5</a>,<a role="doc-backlink" href="#id11">6</a>,<a role="doc-backlink" href="#id12">7</a>)</span>
+<p>C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. <em>Applied Psychological Measurement</em>, 1(1):111–120, 1977. Open copy: <a class="reference external" href="https://hdl.handle.net/11299/98433">https://hdl.handle.net/11299/98433</a>. <a class="reference external" href="https://doi.org/10.1177/014662167700100117">doi:10.1177/014662167700100117</a>.</p>
+</div>
+<div class="citation" id="id33" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>McB77<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id3">1</a>,<a role="doc-backlink" href="#id6">2</a>)</span>
+<p>J. R. McBride. Some properties of a Bayesian adaptive ability testing strategy. <em>Applied Psychological Measurement</em>, 1(1):121–140, 1977. Open copy: <a class="reference external" href="https://hdl.handle.net/11299/98434">https://hdl.handle.net/11299/98434</a>. <a class="reference external" href="https://doi.org/10.1177/014662167700100119">doi:10.1177/014662167700100119</a>.</p>
+</div>
+<div class="citation" id="id31" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>Owe75<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id1">1</a>,<a role="doc-backlink" href="#id5">2</a>)</span>
+<p>R. J. Owen. A Bayesian sequential procedure for quantal response in the context of adaptive mental testing. <em>Journal of the American Statistical Association</em>, 70(350):351–356, 1975. Not openly available; Jensema (1977, pp. 111–113) and McBride (1977, p. 122) describe the method, which Jensema dates to Owen (1969). <a class="reference external" href="https://doi.org/10.1080/01621459.1975.10479871">doi:10.1080/01621459.1975.10479871</a>.</p>
+</div>
+<div class="citation" id="id34" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>WM84<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id4">1</a>,<a role="doc-backlink" href="#id13">2</a>,<a role="doc-backlink" href="#id14">3</a>)</span>
+<p>D. J. Weiss and J. R. McBride. Bias and information of Bayesian adaptive testing. <em>Applied Psychological Measurement</em>, 8(3):273–285, 1984. Open copy: <a class="reference external" href="https://hdl.handle.net/11299/107561">https://hdl.handle.net/11299/107561</a>. <a class="reference external" href="https://doi.org/10.1177/014662168400800303">doi:10.1177/014662168400800303</a>.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="api-reference">
+<h2>API Reference<a class="headerlink" href="#api-reference" title="Link to this heading">#</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="catsim.estimation.OwenEstimator">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">catsim.estimation.</span></span><span class="sig-name descname"><span class="pre">OwenEstimator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">prior_mean</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior_sd</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_nodes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">21</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">half_width</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">5.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/catsim/estimation/bayesian.html#OwenEstimator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.estimation.OwenEstimator" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference internal" href="index.html#catsim.estimation.BaseEstimator" title="catsim.estimation.base.BaseEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseEstimator</span></code></a></p>
+<p>Owen’s sequential Bayesian estimator: a normal approximation of the posterior, updated one response at a time.</p>
+<p>Each response, in administration order, turns the current normal approximation, at first the
+prior, into the normal with the mean and standard deviation of that approximation times the
+response’s likelihood; see <a class="reference internal" href="#"><span class="doc">Owen Sequential Bayesian Estimator</span></a>. Each update is
+irtlib’s EAP estimate on grids of <code class="docutils literal notranslate"><span class="pre">n_nodes</span></code> nodes: the first reaches <code class="docutils literal notranslate"><span class="pre">half_width</span></code> standard
+deviations of the approximation either side of its mean, and the next ones are recentred on the
+update until its mean, <code class="docutils literal notranslate"><span class="pre">half_width</span></code> of its standard deviations either side, fits in one. The
+estimator keeps nothing between calls: each call replays the context’s responses from the prior.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>prior_mean</strong><span class="classifier">float, optional</span></dt><dd><p>Mean of the normal prior, in <code class="docutils literal notranslate"><span class="pre">[THETA_MIN_EXTENDED,</span> <span class="pre">THETA_MAX_EXTENDED]</span></code>. Default is 0.</p>
+</dd>
+<dt><strong>prior_sd</strong><span class="classifier">float, optional</span></dt><dd><p>Standard deviation of the normal prior, at least 1e-5. Default is 1.</p>
+</dd>
+<dt><strong>n_nodes</strong><span class="classifier">int, optional</span></dt><dd><p>Number of nodes of each grid of an update, both ends included. Default is 21.</p>
+</dd>
+<dt><strong>half_width</strong><span class="classifier">float, optional</span></dt><dd><p>How many standard deviations a grid reaches either side of the mean, at least 1. Default is 5.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>TypeError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">n_nodes</span></code> is not an integer.</p>
+</dd>
+<dt>ValueError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">prior_mean</span></code> is not on the ability scale, <code class="docutils literal notranslate"><span class="pre">prior_sd</span></code> is not finite and at least 1e-5,
+<code class="docutils literal notranslate"><span class="pre">half_width</span></code> is not finite and at least 1, or <code class="docutils literal notranslate"><span class="pre">n_nodes</span></code> is below 5.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<p>The same two responses, given in the other order, give another estimate:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">catsim</span><span class="w"> </span><span class="kn">import</span> <span class="n">StepContext</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ItemBank</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">bank</span> <span class="o">=</span> <span class="n">ItemBank</span><span class="p">(</span><span class="n">numpy</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.5</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]]))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">def</span><span class="w"> </span><span class="nf">session</span><span class="p">(</span><span class="n">administered_items</span><span class="p">,</span> <span class="n">responses</span><span class="p">):</span>
+<span class="gp">... </span>  <span class="k">return</span> <span class="n">StepContext</span><span class="p">(</span><span class="n">bank</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="n">administered_items</span><span class="p">,</span> <span class="n">responses</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">first</span> <span class="o">=</span> <span class="n">OwenEstimator</span><span class="p">()</span><span class="o">.</span><span class="n">estimate</span><span class="p">(</span><span class="n">session</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">)))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">second</span> <span class="o">=</span> <span class="n">OwenEstimator</span><span class="p">()</span><span class="o">.</span><span class="n">estimate</span><span class="p">(</span><span class="n">session</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">)))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">first</span><span class="o">.</span><span class="n">theta</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">first</span><span class="o">.</span><span class="n">se</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="n">first</span><span class="o">.</span><span class="n">evaluations</span>
+<span class="go">(0.0943, 0.8046, 42)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">second</span><span class="o">.</span><span class="n">theta</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">second</span><span class="o">.</span><span class="n">se</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+<span class="go">(0.0972, 0.8213)</span>
+</pre></div>
+</div>
+<dl class="py method">
+<dt class="sig sig-object py" id="catsim.estimation.OwenEstimator.estimate">
+<span class="sig-name descname"><span class="pre">estimate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../context.html#catsim.StepContext" title="catsim.StepContext"><span class="pre">StepContext</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../../context.html#catsim.Estimate" title="catsim.Estimate"><span class="pre">Estimate</span></a></span></span><a class="reference internal" href="../../../_modules/catsim/estimation/bayesian.html#OwenEstimator.estimate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.estimation.OwenEstimator.estimate" title="Link to this definition">#</a></dt>
+<dd><p>Return the mean and the standard deviation of the normal approximation after the last response.</p>
+<p>The estimate is the mean, kept within <code class="docutils literal notranslate"><span class="pre">[THETA_MIN_EXTENDED,</span> <span class="pre">THETA_MAX_EXTENDED]</span></code>; the updates
+carry the mean itself. With no administered item, the estimate and its standard error are the
+prior’s mean and standard deviation. The evaluation count adds up the nodes of every grid of
+every update.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>context</strong><span class="classifier">StepContext</span></dt><dd><p>The session to estimate for. Its <code class="docutils literal notranslate"><span class="pre">theta</span></code> and <code class="docutils literal notranslate"><span class="pre">se</span></code> are not used.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>Estimate</dt><dd><p>The mean of the last approximation, its standard deviation as the standard error, and the
+number of nodes evaluated over all the updates.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="warm-wle.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Warm Weighted Likelihood Estimator</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../stopping/index.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Stopping Criteria</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#motivation">Motivation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#definition">Definition</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#computation">Computation</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#parameters">Parameters</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#behavior-and-comparison">Behavior and Comparison</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#guarantees">Guarantees</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#api-reference">API Reference</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.estimation.OwenEstimator"><code class="docutils literal notranslate"><span class="pre">OwenEstimator</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.estimation.OwenEstimator.estimate"><code class="docutils literal notranslate"><span class="pre">OwenEstimator.estimate()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/api/techniques/estimation/owen-estimator.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2015-2026, Douglas De Rizzo Meneghetti and the catsim contributors.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

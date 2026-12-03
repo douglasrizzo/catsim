@@ -386,6 +386,7 @@
 <li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">Expected A Posteriori Estimator</a></li>
 <li class="toctree-l2"><a class="reference internal" href="map-estimator.html">Maximum A Posteriori Estimator</a></li>
 <li class="toctree-l2"><a class="reference internal" href="warm-wle.html">Warm Weighted Likelihood Estimator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="owen-estimator.html">Owen Sequential Bayesian Estimator</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="../stopping/index.html">Stopping Criteria</a></li>
@@ -460,7 +461,7 @@
 <dd class="field-odd"><p><a class="reference internal" href="#catsim.estimation.EAPEstimator" title="catsim.estimation.EAPEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">catsim.estimation.EAPEstimator</span></code></a></p>
 </dd>
 <dt class="field-even">Sources<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="bibtex-citation" id="id1">Bock and Mislevy [<a class="reference internal" href="#id36" title="R. D. Bock and R. J. Mislevy. Adaptive EAP estimation of ability in a microcomputer environment. Applied Psychological Measurement, 6(4):431–444, 1982. Open copy: https://hdl.handle.net/11299/101546. doi:10.1177/014662168200600405.">1982</a>]</span></p>
+<dd class="field-even"><p><span class="bibtex-citation" id="id1">Bock and Mislevy [<a class="reference internal" href="#id39" title="R. D. Bock and R. J. Mislevy. Adaptive EAP estimation of ability in a microcomputer environment. Applied Psychological Measurement, 6(4):431–444, 1982. Open copy: https://hdl.handle.net/11299/101546. doi:10.1177/014662168200600405.">1982</a>]</span></p>
 </dd>
 </dl>
 <section id="motivation">
@@ -469,7 +470,7 @@
 than the maximizer of a likelihood. In CAT practice this is attractive because
 it always returns a finite value, even for all-correct or all-incorrect patterns
 where the MLE does not exist, so no heuristic such as Dodd’s is needed early in
-the test; <span class="bibtex-citation" id="id2">Bock and Mislevy [<a class="reference internal" href="#id36" title="R. D. Bock and R. J. Mislevy. Adaptive EAP estimation of ability in a microcomputer environment. Applied Psychological Measurement, 6(4):431–444, 1982. Open copy: https://hdl.handle.net/11299/101546. doi:10.1177/014662168200600405.">1982</a>, p. 443]</span> conclude that it is stable at all
+the test; <span class="bibtex-citation" id="id2">Bock and Mislevy [<a class="reference internal" href="#id39" title="R. D. Bock and R. J. Mislevy. Adaptive EAP estimation of ability in a microcomputer environment. Applied Psychological Measurement, 6(4):431–444, 1982. Open copy: https://hdl.handle.net/11299/101546. doi:10.1177/014662168200600405.">1982</a>, p. 443]</span> conclude that it is stable at all
 adaptive test lengths, including the first few items.</p>
 <p>The posterior also gives the estimate’s standard error, its standard deviation, at no extra cost,
 and the precision stoppers judge it.</p>
@@ -560,12 +561,12 @@ this estimator too. They find no departure.</p>
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
 <div class="docutils container" id="id3">
 <div role="list" class="citation-list">
-<div class="citation" id="id36" role="doc-biblioentry">
+<div class="citation" id="id39" role="doc-biblioentry">
 <span class="label"><span class="fn-bracket">[</span>BM82<span class="fn-bracket">]</span></span>
 <span class="backrefs">(<a role="doc-backlink" href="#id1">1</a>,<a role="doc-backlink" href="#id2">2</a>)</span>
 <p>R. D. Bock and R. J. Mislevy. Adaptive EAP estimation of ability in a microcomputer environment. <em>Applied Psychological Measurement</em>, 6(4):431–444, 1982. Open copy: <a class="reference external" href="https://hdl.handle.net/11299/101546">https://hdl.handle.net/11299/101546</a>. <a class="reference external" href="https://doi.org/10.1177/014662168200600405">doi:10.1177/014662168200600405</a>.</p>
 </div>
-<div class="citation" id="id37" role="doc-biblioentry">
+<div class="citation" id="id40" role="doc-biblioentry">
 <span class="label"><span class="fn-bracket">[</span>WV98<span class="fn-bracket">]</span></span>
 <p>T. Wang and W. P. Vispoel. Properties of ability estimation methods in computerized adaptive testing. <em>Journal of Educational Measurement</em>, 35(2):109–135, 1998. Not openly available. <a class="reference external" href="https://doi.org/10.1111/j.1745-3984.1998.tb00530.x">doi:10.1111/j.1745-3984.1998.tb00530.x</a>.</p>
 </div>

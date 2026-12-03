@@ -18,8 +18,9 @@ per step.
 | {py:class}`~catsim.estimation.EAPEstimator` | the posterior standard deviation {cite:p}`Magis12{Eq. 11, p. 6}` |
 | {py:class}`~catsim.estimation.MAPEstimator` | $1/\sqrt{I(\hat\theta) - (\log p)''(\hat\theta)}$, where $\log p$ is the prior's log-density; $1/\sqrt{I(\hat\theta) + 1/\sigma^2}$ for a normal prior of variance $\sigma^2$ {cite:p}`Magis12{Eq. 6, p. 5}` |
 | {py:class}`~catsim.estimation.WarmLikelihoodEstimator` | $1/\sqrt{I(\hat\theta)}$, the Fisher standard error at the estimate |
+| {py:class}`~catsim.estimation.OwenEstimator` | the standard deviation of the normal approximation of the posterior after the last response {cite:p}`Jensema1977{p. 113}` |
 
-The two Bayesian standard errors are usually below the Fisher one at the same
+EAP's and MAP's standard errors are usually below the Fisher one at the same
 estimate, and with a normal prior MAP's always is, so a precision stopper ends
 their tests sooner than the Fisher standard error would. On 200 simulated EAP
 sessions, the Fisher standard error at the estimate was a median 26% above the
@@ -33,9 +34,9 @@ threshold the stopping decision after 20 items differed in 47 sessions.
 Once an item has been administered, every estimator returns a finite estimate
 inside its range, whatever the responses
 ({doc}`ADR-0018 </adr/0018-ability-scale-and-extreme-patterns>`). The range is
-`bounds` for the estimators that search the scale, and the quadrature grid for
-EAP; both span $[-6, 6]$ by default, six standard deviations either side of the
-mean of a standard normal population. Narrower bounds restrict mixed responses
+`bounds` for the estimators that search the scale, the quadrature grid for EAP,
+and $[-6, 6]$ for Owen's estimator; the first two span $[-6, 6]$ by default, six
+standard deviations either side of the mean of a standard normal population. Narrower bounds restrict mixed responses
 too: where the likelihood's maximum, or the posterior's mode, lies beyond a
 bound, the estimate is that bound.
 
@@ -51,7 +52,10 @@ infinite, and each estimator handles them its own way:
   the responses point to, the maximum likelihood estimate within the bounds;
 - {py:class}`~catsim.estimation.WarmLikelihoodEstimator` returns the root of
   Warm's modified score, which is finite for these responses, or the bound it
-  points to.
+  points to;
+- {py:class}`~catsim.estimation.OwenEstimator` returns the mean of its normal
+  approximation of the posterior, which the prior draws toward its center, kept
+  within $[-6, 6]$.
 
 The figure draws the likelihood of five responses to the same five items. Mixed
 responses peak inside the scale, and their EAP estimate lies near the peak. Five
@@ -102,6 +106,7 @@ ml-estimator
 eap-estimator
 map-estimator
 warm-wle
+owen-estimator
 ```
 
 ## Class Hierarchy
