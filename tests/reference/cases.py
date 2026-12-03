@@ -470,7 +470,12 @@ def _stopping_cases() -> dict[str, Case]:
   return {label: functools.partial(_stops, make) for label, make in STOPPERS.items()}
 
 
-STOPPING_EXEMPT = {"BaseStopper": "abstract"}
+STOPPING_EXEMPT = {
+  "BaseStopper": "abstract",
+  "Classification": "an enum of results, checked by the SPRTStopper tests in test_stopping.py",
+  "MinInfoInBankStopper": "added after adda72dc; tested in test_stopping.py and against catR in test_parity_catr.py",
+  "SPRTStopper": "added after adda72dc; tested in test_stopping.py and test_stopping_properties.py",
+}
 
 # The initialization family.
 
