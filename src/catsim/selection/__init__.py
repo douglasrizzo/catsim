@@ -4,7 +4,7 @@ from .base import BaseSelector, below_cap, best_pool, check_r_max, check_test_si
 from .cluster import CapFallback, ClusterMethod, ClusterSelector
 from .expected_info import MEISelector
 from .information import IntervalInfoSelector, MaxInfoSelector, UrrySelector
-from .kl import KLSelector
+from .kl import KLPSelector, KLSelector
 from .linear import LinearSelector
 from .progressive import ProgressiveSelector, ProportionalSelector
 from .randomized import RandomesqueSelector, RandomSelector, The54321Selector
@@ -25,6 +25,7 @@ __all__ = [
   "ClusterMethod",
   "ClusterSelector",
   "IntervalInfoSelector",
+  "KLPSelector",
   "KLSelector",
   "LinearSelector",
   "MEISelector",

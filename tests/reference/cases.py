@@ -399,6 +399,8 @@ SELECTION_EXEMPT = {
   "ClusterMethod": "an enum of settings, used by the ClusterSelector cases",
   "check_r_max": "an input check that returns its argument",
   "check_test_size": "an input check that returns its argument",
+  # Added after adda72dc, and tested by tests/test_selection_kl.py and tests/test_parity_catr.py.
+  "KLPSelector": "a selector added after adda72dc",
 }
 
 # The stopping family.
@@ -875,7 +877,7 @@ def uncovered() -> list[str]:
   """Return every public strategy class, computational function and result member that no case exercises.
 
   Every concrete strategy class a strategy package exports must be the type of a strategy the cases
-  configure. Every other name a strategy package exports, and every public function of
+  configure, or be exempt with a reason. Every other name a strategy package exports, and every public function of
   ``catsim.metrics``, must name a case or be exempt with a reason. Every public member of
   ``SimulationResult`` must name an output of the whole tests, or be exempt with a reason.
 
@@ -887,7 +889,8 @@ def uncovered() -> list[str]:
   missing: set[str] = set()
   for package, (base, configured, family, exempt) in _STRATEGY_PACKAGES.items():
     strategies = configured()
-    missing |= {f"{package}.{cls.__name__}" for cls in _concrete_subclasses(package, base) - strategies}
+    unconfigured = _concrete_subclasses(package, base) - strategies
+    missing |= {f"{package}.{cls.__name__}" for cls in unconfigured if cls.__name__ not in exempt}
     names = {cls.__name__ for cls in strategies} | exempt.keys()
     exports = importlib.import_module(package).__all__
     missing |= {f"{package}.{name}" for name in exports if name not in names and not _named(family, name)}

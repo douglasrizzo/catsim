@@ -1,37 +1,43 @@
-"""Tests for KLSelector."""
+"""Tests for KLSelector and KLPSelector."""
+
+from collections.abc import Callable
 
 import numpy as np
 import pytest
 from irtlib import ItemBank
+from irtlib.quadrature import QuadratureGrid, normal_log_prior
 from scipy.integrate import quad
+from scipy.stats import norm
 
-from catsim.selection import KLSelector
+from catsim.selection import KLPSelector, KLSelector
 from tests.contexts import make_context
+
+
+def _response_probabilities(theta: float, item: np.ndarray) -> tuple[float, float]:
+  """Return an item's P and Q at theta, each written as a sum of positive terms, so they stay accurate at any logit."""
+  a, b, c, d = item
+  return c + (d - c) / (1 + np.exp(-a * (theta - b))), (1 - d) + (d - c) / (1 + np.exp(a * (theta - b)))
+
+
+def _divergence(theta: float, theta_hat: float, item: np.ndarray) -> float:
+  """Return the KL divergence of an item's response at theta from its response at theta_hat."""
+  p_hat, q_hat = _response_probabilities(theta_hat, item)
+  p, q = _response_probabilities(theta, item)
+  return p_hat * np.log(p_hat / p) + q_hat * np.log(q_hat / q)
 
 
 def _kl_reference(items: np.ndarray, theta_hat: float, half_width: float) -> list[float]:
   """Return each item's Bernoulli divergence from theta_hat integrated over theta_hat +- half_width by scipy's quad.
 
-  P and Q are written as sums of positive terms, so they stay accurate at any logit, and quad splits the window at
-  the difficulty, where a steep item's divergence turns.
+  quad splits the window at the difficulty, where a steep item's divergence turns.
   """
   lower, upper = theta_hat - half_width, theta_hat + half_width
-
-  def divergence(theta: float, item: np.ndarray) -> float:
-    a, b, c, d = item
-    p_hat, q_hat = (
-      c + (d - c) / (1 + np.exp(-a * (theta_hat - b))),
-      (1 - d) + (d - c) / (1 + np.exp(a * (theta_hat - b))),
-    )
-    p, q = c + (d - c) / (1 + np.exp(-a * (theta - b))), (1 - d) + (d - c) / (1 + np.exp(a * (theta - b)))
-    return p_hat * np.log(p_hat / p) + q_hat * np.log(q_hat / q)
-
   return [
     quad(
-      divergence,
+      _divergence,
       lower,
       upper,
-      args=(item,),
+      args=(theta_hat, item),
       epsabs=0.0,
       epsrel=1e-12,
       limit=200,
@@ -169,3 +175,115 @@ class TestKLSelector:
     )
 
     assert (uncapped, capped) == (1, 2)
+
+
+def _klp_reference(
+  items: np.ndarray, administered: np.ndarray, responses: list[bool], theta_hat: float, prior_sd: float = 1.0
+) -> np.ndarray:
+  """Return each item's divergence from theta_hat averaged under the posterior on [-6, 6], by scipy's quad.
+
+  The posterior is a normal prior of mean 0 and sd ``prior_sd`` times the likelihood of ``responses`` to
+  ``administered``, multiplied out item by item, and divided by its own integral.
+  """
+
+  def unnormalized_posterior(theta: float) -> float:
+    density = norm.pdf(theta, scale=prior_sd)
+    for item, correct in zip(administered, responses, strict=True):
+      density *= _response_probabilities(theta, item)[0 if correct else 1]
+    return density
+
+  def integral(integrand: Callable[[float], float]) -> float:
+    return quad(integrand, -6.0, 6.0, epsabs=0.0, epsrel=1e-12, limit=200)[0]
+
+  mass = integral(unnormalized_posterior)
+  return np.array([
+    integral(lambda theta, item=item: _divergence(theta, theta_hat, item) * unnormalized_posterior(theta)) / mass
+    for item in items
+  ])
+
+
+class TestKLPSelector:
+  """Tests for KLPSelector."""
+
+  # 1PL to 4PL items, so that every response function branch is integrated
+  ITEMS = np.array([
+    [1.2, -0.5, 0.0, 1.0],
+    [0.8, 0.3, 0.2, 1.0],
+    [1.6, 1.0, 0.1, 0.95],
+    [1.0, 0.0, 0.0, 1.0],
+    [2.0, -1.0, 0.0, 1.0],
+    [0.7, 1.5, 0.25, 1.0],
+    [1.4, 0.5, 0.15, 0.9],
+  ])
+
+  @pytest.mark.parametrize(
+    ("responses", "theta_hat"),
+    [
+      pytest.param([], 0.0, id="no_responses"),
+      pytest.param([True, False, True], 0.3, id="mixed"),
+      pytest.param([False, False, False], -1.2, id="all_incorrect"),
+    ],
+  )
+  def test_scores_match_adaptive_quadrature(self, responses: list[bool], theta_hat: float) -> None:
+    """Each candidate's score is its divergence from the estimate averaged under the posterior, to 1e-7 of quad's.
+
+    Weighting by the likelihood without the prior, reading the responses reversed, taking the divergence the other
+    way round or taking the posterior mean, not the context's estimate, as the reference point misses every context
+    that it changes.
+    """
+    administered = list(range(len(responses)))
+    candidates = np.arange(len(responses), len(self.ITEMS))
+    context = make_context(ItemBank(self.ITEMS), administered, responses, theta=theta_hat)
+    reference = _klp_reference(self.ITEMS[candidates], self.ITEMS[administered], responses, theta_hat)
+
+    scores = KLPSelector()._score(context, candidates)  # noqa: SLF001 - select shows only the largest
+
+    np.testing.assert_allclose(scores, reference, rtol=1e-7)
+
+  def test_select_is_global_before_any_response_and_local_after_many(self) -> None:
+    """Under a wide prior the pick is the item whose divergence grows faster away from the estimate, not the most
+    informative one; once the responses narrow the posterior, the pick is the most informative item at the estimate.
+
+    The two items are Chang and Ying's (1996) Figure 3 items, at an estimate of 0, where Item 1 has the larger Fisher
+    information and Item 2 the larger KL area over a wide interval. A selector that scored information at the estimate
+    would pick Item 1 first; one that ignored the responses would keep picking Item 2.
+    """
+    figure_3 = np.array([[2.0, -0.1, 0.1, 1.0], [1.5, 0.0, 0.0, 1.0]])
+    # twenty items at the estimate, answered alternately, leave the posterior's sd near 0.45
+    item_bank = ItemBank(np.vstack([figure_3, np.tile([1.0, 0.0, 0.0, 1.0], (20, 1))]))
+    administered = list(range(2, 22))
+    responses = [position % 2 == 0 for position in range(20)]
+    selector = KLPSelector(log_prior=normal_log_prior(0.0, 2.0))
+    reference = _klp_reference(figure_3, np.empty((0, 4)), [], 0.0, prior_sd=2.0)
+
+    early = selector.select(make_context(item_bank, theta=0.0, excluded_items=administered))
+    late = selector.select(make_context(item_bank, administered, responses, theta=0.0))
+
+    assert reference[1] > reference[0]
+    assert (early, late) == (1, 0)
+
+  def test_select_skips_items_at_the_exposure_cap(self) -> None:
+    """The best item is passed over while its exposure rate is at r_max, and chosen again once every item is.
+
+    A selector that ignored the cap would pick the best item in the second case; one with no fallback would raise in
+    the third.
+    """
+    items = np.array([[1.0, -2.0, 0.0, 1.0], [1.5, 0.0, 0.0, 1.0], [1.0, 1.5, 0.0, 1.0]])
+    item_bank = ItemBank(items)
+    selector = KLPSelector(r_max=0.5)
+    best, second, _ = np.argsort(-_klp_reference(items, np.empty((0, 4)), [], 0.0)).tolist()
+    capped = np.zeros(3)
+    capped[best] = 0.5
+
+    picks = [selector.select(make_context(item_bank, theta=0.0, exposure_rates=rates)) for rates in (None, capped)]
+    picks.append(selector.select(make_context(item_bank, theta=0.0, exposure_rates=np.full(3, 0.5))))
+
+    assert picks == [best, second, best]
+
+  def test_repr_names_the_grid_and_the_prior(self) -> None:
+    """A repr that showed the defaults resolved, or dropped an argument, would not rebuild the selector."""
+    grid, prior = QuadratureGrid.uniform(31, -4.0, 4.0), normal_log_prior(0.5, 2.0)
+
+    assert repr(KLPSelector(grid=grid, log_prior=prior, r_max=0.3)) == (
+      f"KLPSelector(grid={grid!r}, log_prior={prior!r}, r_max=0.3)"
+    )

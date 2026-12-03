@@ -13,6 +13,7 @@ from catsim.selection import (
   BaseSelector,
   ClusterSelector,
   IntervalInfoSelector,
+  KLPSelector,
   KLSelector,
   MaxInfoSelector,
   MEISelector,
@@ -129,6 +130,7 @@ class TestBestPool:
     pytest.param(MEISelector, id="MEISelector"),
     pytest.param(MLWISelector, id="MLWISelector"),
     pytest.param(KLSelector, id="KLSelector"),
+    pytest.param(KLPSelector, id="KLPSelector"),
     pytest.param(lambda: RandomesqueSelector(bin_size=1), id="RandomesqueSelector"),
   ],
 )
@@ -169,6 +171,7 @@ class _TieRecordingRng(np.random.Generator):
   ("make_selector", "administered_items", "responses", "theta"),
   [
     pytest.param(KLSelector, [0], [True], 1.0, id="KLSelector"),
+    pytest.param(KLPSelector, [0, 1, 2], [True, False, True], 0.4, id="KLPSelector"),
     pytest.param(MLWISelector, [0, 1, 2], [True, False, True], 0.0, id="MLWISelector"),
   ],
 )

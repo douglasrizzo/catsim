@@ -93,7 +93,6 @@ gives the better design (`AGENTS.md`).
 | [Check a-stratified selection's test size against the stopper](selection/astrat-test-length.md) | selection | feature | ready | S |  | Chang & Ying (1999) walkthrough |
 | [Maximum Posterior Weighted Information Selector](selection/mpwi-selector.md) | selection | technique | ready | M |  |  |
 | [Minimum Expected Posterior Variance Selector](selection/mepv-selector.md) | selection | technique | ready | M |  |  |
-| [Posterior Kullback-Leibler Selector](selection/klp-selector.md) | selection | technique | ready | M |  |  |
 | [thOpt selection (catR `criterion = "thOpt"`)](selection/thopt-selector.md) | selection | technique | needs-research | S |  | catR comparison |
 | [Generalized Likelihood Ratio Stopper](stopping/glr-stopper.md) | stopping | technique | ready | M |  |  |
 | [Predicted-SEM Stopper](stopping/predicted-sem-stopper.md) | stopping | technique | ready | M |  |  |
