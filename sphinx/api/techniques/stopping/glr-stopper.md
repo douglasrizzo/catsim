@@ -43,8 +43,8 @@ $$
 
 $\Lambda_n^{+}$ weighs the evidence against the abilities below the region, and
 $\Lambda_n^{-}$ the evidence against those above it. Before the maximum length
-$n_{\max}$, the test stops and classifies below the cut if $\Lambda_n^{-} \ge A$, and
-above the cut if $\Lambda_n^{+} \ge B$
+$n_{\max}$, the test stops and classifies below the cut if $\Lambda_n^{-} \ge A$,
+and above the cut if $\Lambda_n^{+} \ge B$
 {cite:p}`Bartroff2008{Equations 8 and 9}`; if both hold, which happens only when
 the thresholds are artificially small, it classifies above the cut
 {cite:p}`Bartroff2008{Section 2.1}`. At $n = n_{\max}$ it classifies below the
@@ -58,9 +58,8 @@ The stopper departs from {cite:t}`Bartroff2008` in four ways:
 - **Alternative.** Bartroff et al. compare with the *implied alternative*
   $\theta_-^{(N)}$, the ability below $\theta_+$ against which the fixed-length
   likelihood ratio test of their maximum length $N$ has both of their target
-  error rates, rather than with $\theta_-$
-  {cite:p}`Bartroff2008{Section 2.1}`; the stopper uses $\theta_c - \delta$, as
-  the SPRT does.
+  error rates, rather than with $\theta_-$ {cite:p}`Bartroff2008{Section 2.1}`;
+  the stopper uses $\theta_c - \delta$, as the SPRT does.
 - **Thresholds.** Wald's approximations do not apply to GLR statistics, so
   Bartroff et al. calibrate $A$, $B$ and $C$ to the target error rates by Monte
   Carlo simulation or by normal approximations
@@ -68,13 +67,15 @@ The stopper departs from {cite:t}`Bartroff2008` in four ways:
   $A = 3.7$, $B = 3.3$ and $C = 1.4$ for error rates of .05 and $N = 50$
   {cite:p}`Bartroff2008{Section 3.1}`. The stopper's default is one uncalibrated
   threshold for both decisions, $\log(1/\alpha)$ from the parameter `alpha`,
-  about 3.0 at $\alpha = .05$; `threshold` replaces it.
+  about 3.0 at $\alpha = .05$, whose error rates are unknown; `threshold`
+  replaces it.
 - **Minimum length.** Bartroff et al. allow stopping only from item $\rho N$, a
-  fraction $\rho$ of their maximum length, 5 in their example {cite:p}`Bartroff2008{Section 3.1}`; a
-  {class}`~catsim.stopping.StopRule`'s `min_items` plays that role.
-- **Maximum length.** The stopper does not know $n_{\max}$. A test that a length cap
-  ends with neither statistic at the threshold is classified by the side of the
-  cut score on which $\hat{\theta}_n$ lies, instead of by Equation 10; a
+  fraction $\rho$ of their maximum length, 5 in their example
+  {cite:p}`Bartroff2008{Section 3.1}`; a {class}`~catsim.stopping.StopRule`'s
+  `min_items` plays that role.
+- **Maximum length.** The stopper does not know $n_{\max}$. A test that a length
+  cap ends with neither statistic at the threshold is classified by the side of
+  the cut score on which $\hat{\theta}_n$ lies, instead of by Equation 10; a
   $\hat{\theta}_n$ exactly at the cut score classifies below it.
 
 ## Parameters
@@ -126,8 +127,7 @@ were 3.3 to 3.8 and their $C$ 1.4 to 1.47
 implied alternative rather than $\theta_c - \delta$, so they do not carry over to
 this stopper. For target error rates, find the threshold by simulation, as they
 did, and pass it as `threshold`. Combine the stopper with a length cap and a
-minimum length in a
-{class}`~catsim.stopping.StopRule`, such as
+minimum length in a {class}`~catsim.stopping.StopRule`, such as
 `StopRule(GLRStopper(cut_score=0.0), MaxLengthStopper(50), min_items=5)`, which
 gives Bartroff et al.'s lengths; `classify` then gives each session's
 classification, whichever stopper ended it ({ref}`classifying-examinees`).
