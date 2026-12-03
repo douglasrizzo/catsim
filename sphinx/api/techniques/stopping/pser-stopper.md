@@ -38,7 +38,8 @@ $$
 
 where $u_i$ is a response the examinee could give to candidate item $i$, not yet administered,
 $p(u_i \mid \mathbf{u})$ its posterior predictive probability, and
-$\mathrm{Var}(\theta \mid \mathbf{u}, u_i)$ the variance of the posterior after it. The largest predicted reduction is
+$\mathrm{Var}(\theta \mid \mathbf{u}, u_i)$ the variance of the posterior after it. The largest
+predicted reduction is
 
 $$
 \Delta = \max_{i \in C} \left( s - s_i^{+} \right).
