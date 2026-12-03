@@ -198,6 +198,10 @@ decile
 | $r_{\max}$ | exposure cap | `r_max` |
 | $s_i$ | proposal rate of item $i$ | `proposal_rates` |
 | $K_i$ | acceptance probability of item $i$ | `k_values` |
+| $\tau$ | target standard error | `max_se` |
+| $s$, $s_i^{+}$ | posterior standard deviation of $\theta$ given the responses, and its value predicted after a response to item $i$ | |
+| $\Delta$ | largest predicted reduction of $s$ over the candidate items | |
+| $H^{+}$, $H^{-}$ | hyper and hypo thresholds of the predicted standard error reduction | `hyper`, `hypo` |
 
 A sum over $i$ runs over the administered items unless the text says otherwise. A set of items gets
 a letter of its own, such as $R$ for the items not yet administered: $I$ always denotes information.

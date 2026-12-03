@@ -104,16 +104,11 @@ class MinInfoInBankStopper(BaseStopper):
 class PSERStopper(BaseStopper):
   r"""Stop once no candidate item is predicted to reduce the standard error by enough.
 
-  The predicted standard error reduction rule (PSER). The standard error is the standard deviation
-  of the posterior of the context's items and responses, on `grid` and under `log_prior`, and the
-  one predicted after a candidate item, one neither administered nor excluded, is the square root
-  of the item's expected posterior variance; the context's ``theta`` and ``se`` are not read. Until
-  the standard error is below `max_se`, the test stops once no candidate item is predicted to reduce
-  it by at least `hypo`; once it is below, the test stops unless one is predicted to reduce it by at
-  least `hyper`. With no candidate item left, the stopper does not hold: the engine ends the
-  session with ``StopReason.NO_ITEMS``. Before the first item the posterior is the prior, and the
-  stopper holds if no item would reduce the prior's standard deviation enough: a
-  :class:`~catsim.stopping.StopRule` with `min_items` of at least 1 prevents that.
+  Choi et al.'s "predicted standard error reduction stopping rule" (PSER). Its standard errors are
+  standard deviations of the posterior of the responses, on `grid` and under `log_prior`; the
+  context's ``theta`` and ``se`` are not read. With no candidate item left, the stopper does not
+  hold, and the engine ends the session with ``StopReason.NO_ITEMS``. It can hold before the first
+  item: a :class:`~catsim.stopping.StopRule` with `min_items` of at least 1 prevents that.
 
   Parameters
   ----------
@@ -212,6 +207,8 @@ class PSERStopper(BaseStopper):
     posterior = self._grid_prior.posterior(irt.log_likelihood(nodes, [context.responses], administered))
     current = math.sqrt(float(posterior_variance(posterior, nodes)[0]))
     expected = expected_posterior_variance(posterior, nodes, irt.icc(nodes, item_bank.get_items(candidates)))[0]
-    # the smallest expected posterior variance gives the largest predicted reduction
-    reduction = current - math.sqrt(float(expected.min()))
+    # The smallest expected posterior variance gives the largest predicted reduction. By the law of total variance
+    # the reduction is never negative, but rounding can make it about -1e-16 when no candidate is informative, which
+    # thresholds of 0 would read as a reason to stop.
+    reduction = max(current - math.sqrt(float(expected.min())), 0.0)
     return reduction < (self.hyper if current < self.max_se else self.hypo)

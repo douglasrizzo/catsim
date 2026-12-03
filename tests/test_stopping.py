@@ -885,6 +885,39 @@ class TestPSERStopper:
 
     assert stopper.stop(make_context(bank)) is False
 
+  @pytest.mark.parametrize(("hypo", "expected"), [(0.2, True), (0.1, False)])
+  def test_judges_the_prior_before_the_first_item(self, hypo: float, expected: bool) -> None:
+    """A stopper that never holds before the first item, or that skips the prior, decides otherwise here.
+
+    Choi et al. (2011) state the rule with no exception for the first item, whose posterior is the prior: (0.5, 0.5),
+    standard deviation 1, above a target of 0.5. The one item, a step from 0.25 to 0.75 between the nodes, is
+    predicted to reduce it by 1 - sqrt(0.75) = 0.134, below a hypo of 0.2 and above one of 0.1.
+    """
+    bank = ItemBank(np.array([[50.0, 0.0, 0.25, 0.75]]))
+    stopper = PSERStopper(0.5, hyper=0.0, hypo=hypo, grid=self.GRID, log_prior=self.PRIOR)
+
+    assert stopper.stop(make_context(bank)) is expected
+
+  def test_a_rounded_reduction_does_not_stop_the_test_at_thresholds_of_zero(self) -> None:
+    """A stopper that lets rounding make the predicted reduction negative stops a test that thresholds of 0 never stop.
+
+    By the law of total variance the expected posterior variance is at most the current one, so the reduction is never
+    negative. The only candidate here has a discrimination of 1e-8 and predicts almost no reduction, which rounds to
+    -1.1e-16 after these two responses.
+    """
+    bank = ItemBank(
+      np.array([
+        [1.5, -0.46, 0.0, 1.0],
+        [1.5, -0.2, 0.0, 1.0],
+        [1.5, 0.5, 0.0, 1.0],
+        [1.5, -0.5, 0.0, 1.0],
+        [1e-8, 5.0, 0.0, 1.0],
+      ])
+    )
+    context = make_context(bank, [0, 1], [True, False], excluded_items=[2, 3])
+
+    assert PSERStopper(1e-9, hyper=0.0, hypo=0.0).stop(context) is False
+
   @pytest.mark.parametrize(
     ("administered", "responses", "excluded"),
     [

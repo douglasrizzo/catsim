@@ -481,6 +481,9 @@ STOPPING_EXEMPT = {
   "Classification": "an enum of results, checked by the SPRTStopper tests in test_stopping.py",
   "MinInfoInBankStopper": "added after adda72dc; tested in test_stopping.py and against catR in test_parity_catr.py",
   "GLRStopper": "added after adda72dc; tested in test_stopping.py and test_stopping_properties.py",
+  "PSERStopper": (
+    "added after adda72dc; tested against hand-worked values and a brute-force posterior in test_stopping.py"
+  ),
   "SPRTStopper": "added after adda72dc; tested in test_stopping.py and test_stopping_properties.py",
   "StochasticCurtailmentStopper": "added after adda72dc; tested in test_stopping.py and test_stopping_properties.py",
 }
