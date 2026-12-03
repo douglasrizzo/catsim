@@ -18,8 +18,9 @@ score information, MEPV scores the posterior variance itself. The reciprocal
 of the information only approximates the posterior variance in large samples,
 so van der Linden offers MEPV as the small-sample alternative to MEI (p. 206).
 In his simulation with two-parameter logistic items, the mean squared errors
-of the final estimates under MEPV and MEI differed negligibly on tests of 5,
-10, 20 and 30 items (p. 209).
+of the final estimates under MEPV and under MEI, with MEI's two responses
+weighted as MEPV weights them, differed negligibly on tests of 5, 10, 20 and
+30 items (p. 209).
 
 ## Definition
 
@@ -122,12 +123,13 @@ The selector is catR's `nextItem` with `criterion = "MEPV"`
 other weights. catR takes each response's variance as the square of the
 posterior standard deviation from
 [`eapSem.R`](https://github.com/cran/catR/blob/master/R/eapSem.R), around the
-EAP estimate from [`eapEst.R`](https://github.com/cran/catR/blob/master/R/eapEst.R)
-after the response, as catsim does. It weights them by the response
-probabilities at the current estimate {cite:p}`Magis12{p. 9, Table 1}`, as
-van der Linden's research report does (see the Definition), where catsim, like
-the article, weights them by the probabilities the posterior predicts; no
-`MEPVSelector` setting weights them at the estimate. catR integrates by the trapezoid rule on its grid
+EAP estimate from
+[`eapEst.R`](https://github.com/cran/catR/blob/master/R/eapEst.R) after the
+response, as catsim does. It weights them by the response probabilities at the
+current estimate {cite:p}`Magis12{p. 9, Table 1}`, as van der Linden's research
+report does (see the Definition), where catsim, like the article, weights them
+by the probabilities the posterior predicts; no `MEPVSelector` setting weights
+them at the estimate. catR integrates by the trapezoid rule on its grid
 `parInt`, by default 33 nodes on $[-4, 4]$, with the standard normal prior by
 default.
 

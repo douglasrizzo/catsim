@@ -19,10 +19,11 @@ candidate item's possible responses, selects the same item as MPWI for any
 parametric IRT model whose log-likelihood has a second derivative, as long as
 the items are locally independent given $\theta$, so the simpler criterion
 gives the same tests. In van der Linden's simulation with two-parameter
-logistic items, the final estimates under MPWI still had twice the mean squared
-error of those under the expected criterion after 30 items
-{cite:p}`vanderLinden1998{p. 209}`. Since the two criteria select the same
-items, that difference does not come from the criteria.
+logistic items, the final estimates under MPWI had twice the mean squared error
+of those under that criterion after 30 items
+{cite:p}`vanderLinden1998{p. 209}`. Since, by Choi and Swartz's proof, the two
+criteria select the same items, that difference does not come from the
+criteria.
 
 ## Definition
 
