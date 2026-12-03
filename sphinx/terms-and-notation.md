@@ -171,7 +171,7 @@ decile
 | $\hat{\theta}$ | ability estimate | `theta`, `current_theta` |
 | $\theta_c$ | cut score | `cut_score` |
 | $\delta$ | half-width of an interval around an ability, such as the indifference region around $\theta_c$ | `indifference`; `interval` of the interval-information selector |
-| $\alpha$, $\beta$ | nominal error rates of a classification test, such as the SPRT's probabilities of classifying above the cut an examinee at $\theta_c - \delta$ and below it an examinee at $\theta_c + \delta$ | `alpha`, `beta` |
+| $\alpha$, $\beta$ | nominal error rates of the SPRT stopper: the probabilities of classifying above the cut an examinee at $\theta_c - \delta$ and below it an examinee at $\theta_c + \delta$ | `alpha`, `beta` of `SPRTStopper` |
 | $i$ | item index | `item`, an item's row in the `ItemBank` |
 | $a_i$, $b_i$, $c_i$, $d_i$ | discrimination, difficulty, guessing parameter and upper asymptote of item $i$ | `discrimination`, `difficulty`, `pseudo_guessing`, `upper_asymptote` |
 | $D$ | scaling constant, which some sources multiply each discrimination by; irtlib's models have none, $D = 1$ | the `D` argument of `ItemBank`, `ItemBank.from_csv` and `ItemBank.to_csv` |

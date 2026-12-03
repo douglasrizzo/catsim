@@ -86,8 +86,8 @@ $\alpha = \beta$, where the midpoint is 0; the stopper puts a statistic of exact
 
 {cite:t}`Reckase1981{p. 5}` assigned four grades by running one SPRT at each of
 three cut scores, and {cite:t}`Weissman2007` proposed selecting the items of
-such multiple-category tests by mutual information, which works efficiently with
-the SPRT. The stopper takes a single cut score.
+adaptive multiple-category classification tests by mutual information, and
+simulated a four-category test. The stopper takes a single cut score.
 
 ## Parameters
 
