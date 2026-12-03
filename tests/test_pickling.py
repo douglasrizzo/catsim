@@ -45,6 +45,7 @@ from catsim.selection import (
 from catsim.stopping import (
   BaseStopper,
   ConfidenceIntervalStopper,
+  GLRStopper,
   MaxLengthStopper,
   MinInfoInBankStopper,
   SPRTStopper,
@@ -132,6 +133,8 @@ STRATEGIES = [
   pytest.param(MinInfoInBankStopper(0.5), id="MinInfoInBankStopper"),
   pytest.param(SPRTStopper(0.0), id="SPRTStopper"),
   pytest.param(SPRTStopper(-0.5, indifference=0.4, alpha=0.02, beta=0.1), id="SPRTStopper-settings"),
+  pytest.param(GLRStopper(0.0), id="GLRStopper"),
+  pytest.param(GLRStopper(-0.5, indifference=0.4, alpha=0.01, threshold=3.7), id="GLRStopper-settings"),
   pytest.param(StopRule(MaxLengthStopper(5), StandardErrorStopper(0.5), min_items=2), id="StopRule"),
 ]
 

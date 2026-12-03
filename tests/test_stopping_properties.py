@@ -16,6 +16,7 @@ from catsim.stopping import (
   BaseStopper,
   Classification,
   ConfidenceIntervalStopper,
+  GLRStopper,
   MaxLengthStopper,
   SPRTStopper,
   StopRule,
@@ -181,3 +182,56 @@ def test_sprt_ratio_sums_each_responses_log_probability_ratio(
     assert stopper.stop(context) is (reference >= stopper.upper or reference <= stopper.lower)
   if abs(reference) > 1e-9:
     assert stopper.classify(context) is (Classification.ABOVE_CUT if reference > 0 else Classification.BELOW_CUT)
+
+
+def log_likelihood(theta: float, params: np.ndarray, administered: list[int], responses: list[bool]) -> float:
+  """Return the log-likelihood of the responses at theta, from the 4PL formula."""
+  return sum(
+    math.log(response_probabilities(theta, params[item])[0 if correct else 1])
+    for item, correct in zip(administered, responses, strict=True)
+  )
+
+
+@given(
+  params=item_params_matrix(min_items=1, max_items=12),
+  cut_score=st.floats(-2.0, 2.0, allow_nan=False, allow_infinity=False),
+  indifference=st.floats(0.05, 1.0, allow_nan=False, allow_infinity=False),
+  data=st.data(),
+)
+@STOP_SETTINGS
+def test_glr_statistics_compare_the_estimate_with_the_far_end_of_the_region(
+  params: np.ndarray,
+  cut_score: float,
+  indifference: float,
+  data: st.DataObject,
+) -> None:
+  """Statistics compared with the near end of the region instead of the far one, defined outside their side of it,
+  or computed from the items by position fail; so does a decision that disagrees with them.
+
+  Bartroff et al. (2008, Section 2.1, Equations 8 and 9) compare the log-likelihood at the estimate with that at the
+  lower end, while the estimate is above it, for classifying above the cut, and with that at the upper end, while
+  the estimate is below it, for classifying below; here from the 4PL formula, with the items in a drawn order.
+  """
+  n_items = params.shape[0]
+  administered = data.draw(st.permutations(range(n_items)))[: data.draw(st.integers(0, n_items))]
+  responses = data.draw(st.lists(st.booleans(), min_size=len(administered), max_size=len(administered)))
+  theta = data.draw(st.floats(-3.0, 3.0, allow_nan=False, allow_infinity=False))
+  threshold = data.draw(st.floats(0.01, 1.0, allow_nan=False, allow_infinity=False))
+  lower, upper = cut_score - indifference, cut_score + indifference
+  at_theta = log_likelihood(theta, params, administered, responses)
+  above = at_theta - log_likelihood(lower, params, administered, responses) if theta > lower else -math.inf
+  below = at_theta - log_likelihood(upper, params, administered, responses) if theta < upper else -math.inf
+  stopper = GLRStopper(cut_score, indifference=indifference, threshold=threshold)
+
+  context = make_context(ItemBank(params), administered, responses, theta=theta)
+
+  assert stopper.statistics(context) == (
+    pytest.approx(above, rel=1e-9, abs=1e-12),
+    pytest.approx(below, rel=1e-9, abs=1e-12),
+  )
+  # a statistic within rounding of the threshold may fall either way
+  if min(abs(above - threshold), abs(below - threshold)) > 1e-9:
+    assert stopper.stop(context) is (above >= threshold or below >= threshold)
+    if above >= threshold or below >= threshold:
+      expected = Classification.ABOVE_CUT if above >= threshold else Classification.BELOW_CUT
+      assert stopper.classify(context) is expected

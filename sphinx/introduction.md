@@ -210,7 +210,7 @@ threshold ({py:class}`catsim.stopping.StandardErrorStopper`), once a confidence 
 ability estimate falls within one ability band ({py:class}`catsim.stopping.ConfidenceIntervalStopper`),
 or once no remaining item is informative enough at the estimate
 ({py:class}`catsim.stopping.MinInfoInBankStopper`), or once the responses place the examinee on one
-side of a cut score ({py:class}`catsim.stopping.SPRTStopper`).
+side of a cut score ({py:class}`catsim.stopping.SPRTStopper`, {py:class}`catsim.stopping.GLRStopper`).
 A {py:class}`catsim.stopping.StopRule` combines several stoppers, ending the test as soon as any one
 holds, after an optional minimum number of items.
 
