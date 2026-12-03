@@ -25,13 +25,8 @@ Follow [the discovery README](README.md), with these changes:
   Reading `src/` is allowed only for the base classes and one sibling technique, as a contributor
   would.
 - **Choosing the technique:** pick one that exercises an extension point no built-in technique
-  uses yet:
-  - the [SPRT stopper](../stopping/sprt-stopper.md): a pure `classify(context)`, combined in a
-    `StopRule`;
-  - or the [MPWI selector](../selection/mpwi-selector.md): a posterior grid cached per item bank
-    (ADR-0008).
-
-  Running both, with two agents, compares a stopper with a selector.
+  uses yet, such as the [SPRT stopper](../stopping/sprt-stopper.md): a pure `classify(context)`,
+  combined in a `StopRule`.
 - **The output:** a PR-ready branch, or the point where the agent got stuck. Plus the findings
   report, which becomes cards.
 

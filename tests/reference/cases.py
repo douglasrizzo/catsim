@@ -400,6 +400,9 @@ SELECTION_EXEMPT = {
   "check_r_max": "an input check that returns its argument",
   "check_test_size": "an input check that returns its argument",
   "KLPSelector": "added after adda72dc; tested against scipy and catR in test_selection_kl.py and test_parity_catr.py",
+  "MPWISelector": (
+    "added after adda72dc; tested against scipy and catR in test_selection_weighted_info.py and test_parity_catr.py"
+  ),
 }
 
 # The stopping family.

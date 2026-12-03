@@ -1,11 +1,11 @@
-"""Likelihood-weighted information selector implementations."""
+"""Weighted information selectors: information weighted by the likelihood, and by the posterior."""
 
 import math
 from typing import override
 
-from irtlib import irt
+from irtlib import ItemBank, irt
 from irtlib.irt import THETA_MAX_EXTENDED, THETA_MIN_EXTENDED
-from irtlib.quadrature import GridPrior, QuadratureGrid, uniform_log_prior
+from irtlib.quadrature import GridPrior, LogPrior, QuadratureGrid, normal_log_prior, uniform_log_prior
 from irtlib.typing import FloatArray, IntArray
 
 from ..context import StepContext
@@ -98,6 +98,113 @@ class MLWISelector(BaseSelector):
   @override
   def select(self, context: StepContext) -> int:
     """Return the available item with the largest information integrated against the likelihood of the responses.
+
+    Parameters
+    ----------
+    context : StepContext
+        The session to select for.
+
+    Returns
+    -------
+    int
+        Index of the selected item.
+    """
+    candidates = below_cap(remaining(context), context.exposure_rates, self._r_max)
+    return pick_best(candidates, self._score(context, candidates), context.rng)
+
+
+class MPWISelector(BaseSelector):
+  r"""Maximum Posterior Weighted Information selector.
+
+  Scores each candidate item by its information averaged over a quadrature grid, weighted by the
+  posterior of the responses so far, and selects the highest score. The posterior is computed from
+  the context's items and responses at each call; the context's ``theta`` is not used. Each item's
+  information at the grid's nodes is computed once per item bank. For full algorithmic details, see
+  :doc:`/api/techniques/selection/mpwi-selector`.
+
+  Parameters
+  ----------
+  grid : QuadratureGrid or None, optional
+      irtlib's :class:`~irtlib.quadrature.QuadratureGrid` over which the posterior is computed.
+      Default is ``QuadratureGrid.uniform()``, 121 nodes on [-6, 6].
+  log_prior : LogPrior or None, optional
+      Vectorized log-density of the prior, such as irtlib's :func:`~irtlib.quadrature.normal_log_prior`.
+      Default is ``normal_log_prior()``, the standard normal.
+  r_max : float, optional
+      Maximum exposure rate for items. Items with exposure rates >= r_max are only selected when no
+      other item remains. Default is 1 (no restriction).
+
+  Raises
+  ------
+  ValueError
+      If r_max is not in (0, 1], or if the prior is NaN or :math:`+\infty` at a node of the grid, or
+      has no mass at any node.
+
+  Examples
+  --------
+  >>> from irtlib import ItemBank
+  >>> from catsim import StepContext
+  >>> import numpy
+  >>> bank = ItemBank(numpy.array([[1.0, -2.0, 0.0, 1.0], [1.5, 0.0, 0.0, 1.0], [1.0, 2.0, 0.0, 1.0]]))
+  >>> MPWISelector().select(StepContext(item_bank=bank, rng=numpy.random.default_rng(0)))
+  1
+  """
+
+  def __init__(self, grid: QuadratureGrid | None = None, log_prior: LogPrior | None = None, r_max: float = 1.0) -> None:
+    super().__init__()
+    # Kept as given for the repr, where a default shows as None: the default grid's repr would list every node.
+    self._grid_argument = grid
+    self._log_prior_argument = log_prior
+    self._grid_prior = GridPrior(
+      grid if grid is not None else QuadratureGrid.uniform(),
+      log_prior if log_prior is not None else normal_log_prior(),
+    )
+    self._r_max = check_r_max(r_max)
+    self._information_cache: tuple[ItemBank, FloatArray] | None = None
+
+  @override
+  def __repr__(self) -> str:
+    """Return the selector as a constructor call that names every argument, with None for a default."""
+    return (
+      f"{type(self).__name__}(grid={self._grid_argument!r}, log_prior={self._log_prior_argument!r}, "
+      f"r_max={self._r_max!r})"
+    )
+
+  @property
+  def grid(self) -> QuadratureGrid:
+    """Return the quadrature grid over which the posterior is computed."""
+    return self._grid_prior.grid
+
+  @property
+  def r_max(self) -> float:
+    """Return the maximum exposure rate accepted by the selector."""
+    return self._r_max
+
+  def _information(self, item_bank: ItemBank) -> FloatArray:
+    """Return every item's information at every node of the grid, one row per node, computed once per item bank."""
+    # the bank and its table are one value, assigned at once, so a selector shared by threads on two banks never
+    # pairs one bank's table with the other bank
+    cache = self._information_cache
+    if cache is None or cache[0] is not item_bank:
+      table = irt.information(self._grid_prior.nodes, item_bank.items)
+      table.flags.writeable = False
+      cache = (item_bank, table)
+      self._information_cache = cache
+    return cache[1]
+
+  def _score(self, context: StepContext, candidates: IntArray) -> FloatArray:
+    """Return each candidate's information averaged over the grid, weighted by the posterior of the responses."""
+    item_bank = context.item_bank
+    administered = item_bank.get_items(context.administered_items)
+    nodes = self._grid_prior.nodes
+    posterior = self._grid_prior.posterior(irt.log_likelihood(nodes, [context.responses], administered))[0]
+    # a sum over the node axis adds each column in the same order, so identical items tie exactly
+    # (ADR-0017); a matrix product may round columns differently
+    return (posterior[:, None] * self._information(item_bank)[:, candidates]).sum(axis=0)
+
+  @override
+  def select(self, context: StepContext) -> int:
+    """Return the available item with the largest information weighted by the posterior of the responses.
 
     Parameters
     ----------

@@ -33,9 +33,9 @@ KL_CONTEXTS <- list(
 )
 
 # catR's settings for the criteria that estimate or integrate: catsim's MLWISelector(n_nodes = 33,
-# bounds = (-4, 4)) and MEISelector(MAPEstimator(bounds = (-4, 4))) match them, and so does
-# KLPSelector on these nodes with the trapezoid rule's weights and nextItem's default prior, the
-# standard normal
+# bounds = (-4, 4)) and MEISelector(MAPEstimator(bounds = (-4, 4))) match them, and so do
+# KLPSelector and MPWISelector on these nodes with the trapezoid rule's weights and nextItem's
+# default prior, the standard normal
 GRID <- c(-4, 4, 33)
 MEI_SETTINGS <- list(method = "BM", priorDist = "norm", priorPar = c(0, 1), range = c(-4, 4), infoType = "Fisher")
 # Chang and Ying's window constant, catsim's KLSelector default
@@ -85,6 +85,11 @@ criterion_values <- function(criterion, context) {
   switch(criterion,
     MLWI = sapply(candidates, function(i) {
       MWI(SELECTION_BANK, i, x_of(context), given_of(context), lower = GRID[1], upper = GRID[2], nqp = GRID[3])
+    }),
+    MPWI = sapply(candidates, function(i) {
+      MWI(SELECTION_BANK, i, x_of(context), given_of(context),
+        lower = GRID[1], upper = GRID[2], nqp = GRID[3], type = "MPWI"
+      )
     }),
     MEI = sapply(candidates, function(i) {
       do.call(MEI, c(list(SELECTION_BANK, i, x_of(context), context$theta, given_of(context)), MEI_SETTINGS))
@@ -233,6 +238,8 @@ selection_cases <- function() {
     add(ranked_case("mfi", context_name, criterion = "MFI"))
     add(ranked_case("bopt", context_name, criterion = "bOpt"))
     add(ranked_case("mlwi", context_name, criterion = "MLWI", values_of = "MLWI"))
+    # the posterior-weighted information, which catR integrates unnormalized
+    add(ranked_case("mpwi", context_name, criterion = "MPWI", values_of = "MPWI"))
     add(ranked_case("kl_window", context_name, values_of = "KL"))
     # Chang and Ying's posterior-weighted KL index, which catR integrates unnormalized
     add(ranked_case("klp", context_name, criterion = "KLP", values_of = "KLP"))

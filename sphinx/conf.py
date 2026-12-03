@@ -185,7 +185,6 @@ redirects = {
   "api/techniques/estimation/bayesian-infrastructure": "eap-estimator.html",
   "api/techniques/estimation/owen-estimator": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/estimation/owen-estimator.md",
   "api/techniques/selection/mepv-selector": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/selection/mepv-selector.md",
-  "api/techniques/selection/mpwi-selector": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/selection/mpwi-selector.md",
   "api/techniques/selection/sympson-hetter-exposure": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/exposure/sympson-hetter.md",
   "api/techniques/stopping/glr-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/glr-stopper.md",
   "api/techniques/stopping/predicted-sem-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/predicted-sem-stopper.md",

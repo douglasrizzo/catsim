@@ -91,7 +91,6 @@ gives the better design (`AGENTS.md`).
 | [Tighter and wider catR parity tests](maintenance/parity-extensions.md) | maintenance | maintenance | ready | M |  | catR parity whole tests (#223); technique pages (#226) |
 | [When to delete the rescoping's reference baseline?](maintenance/reference-baseline-removal.md) | maintenance | decision | needs-decision | XS |  | reference baseline (#218) |
 | [Check a-stratified selection's test size against the stopper](selection/astrat-test-length.md) | selection | feature | ready | S |  | Chang & Ying (1999) walkthrough |
-| [Maximum Posterior Weighted Information Selector](selection/mpwi-selector.md) | selection | technique | ready | M |  |  |
 | [Minimum Expected Posterior Variance Selector](selection/mepv-selector.md) | selection | technique | ready | M |  |  |
 | [thOpt selection (catR `criterion = "thOpt"`)](selection/thopt-selector.md) | selection | technique | needs-research | S |  | catR comparison |
 | [Generalized Likelihood Ratio Stopper](stopping/glr-stopper.md) | stopping | technique | ready | M |  |  |
@@ -196,7 +195,7 @@ pages generate theirs from `sphinx/references.bib`:
    location not read is not cited. Pages are the printed ones, which can differ from the PDF's.
 3. **Definitions and formulas** match the cited equations. Every departure from the source, or from
    catR, is stated explicitly.
-4. **catR** is the reference implementation where it implements the method (MPWI, MEPV and the
+4. **catR** is the reference implementation where it implements the method (MEPV and the
    minimum-information stopper, among others). The card says where it agrees and where it
    departs, which the technique page puts in its closed "Comparison with catR" dropdown, and its
    tests name the parity cases the implementation adds (ADR-0020). A card never says what catR
