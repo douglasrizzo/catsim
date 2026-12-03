@@ -235,7 +235,7 @@ engine = CatEngine(
     MedianDifficultyInitializer(spread=0.5),
     selector,
     GridMAPEstimator(),
-    StopRule(MinInfoStopper(0.2), MaxLengthStopper(30), min_items=5),
+    StopRule(MinInfoStopper(0.5), MaxLengthStopper(30), min_items=5),
 )
 true_thetas = numpy.random.default_rng(2).normal(0, 1, 500)
 result = simulate(engine, true_thetas=true_thetas, rng=3)
@@ -248,14 +248,14 @@ print(f"{numpy.sum(lengths < 30)} tests end before 30 items; RMSE {result.rmse()
 
 ```text
 [0 1 2 0 1 2 0 1 2]
-26 first items, highest exposure rate 0.30
-8 tests end before 30 items; RMSE 0.358
+20 first items, highest exposure rate 0.30
+21 tests end before 30 items; RMSE 0.243
 ```
 
 Each test takes its items from the three areas in turn, as the first nine items of the first test
-show. The initializer spreads the first items over 26 items of the bank, and the selector's cap
-keeps every item's exposure rate at 0.3 or below. The 8 tests that end before the cap are all of
-examinees whose ability lies beyond ±1.9: the bank has few informative items there, and the stopper
+show. The initializer spreads the first items over 20 items of the bank, and the selector's cap
+keeps every item's exposure rate at 0.3 or below. The 21 tests that end before the cap are all of
+examinees whose ability lies beyond ±1.7: the bank has few informative items there, and the stopper
 ends the test once it has given them.
 
 An exposure control is written the same way: subclass

@@ -497,8 +497,8 @@ method returns a new one, <code class="docutils literal notranslate"><span class
 <span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">current_theta</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">current_se</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="n">session</span><span class="o">.</span><span class="n">stop_reason</span><span class="p">)</span>
 </pre></div>
 </div>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>51 item_051
-0.35 0.95 None
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>173 item_173
+0.45 0.9 None
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">select</span></code> returns a <a class="reference internal" href="api/engine.html#catsim.Selection" title="catsim.Selection"><code class="xref py py-class docutils literal notranslate"><span class="pre">Selection</span></code></a>: the item to show, the session to answer it in
@@ -528,7 +528,7 @@ the examinee:</p>
 <span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">administered_items</span><span class="p">),</span> <span class="n">session</span><span class="o">.</span><span class="n">stop_reason</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">current_theta</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
 </pre></div>
 </div>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>17 stopper 0.57
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>8 stopper 0.49
 </pre></div>
 </div>
 <p>In an application the loop is spread over requests: one calls <code class="docutils literal notranslate"><span class="pre">select</span></code> and shows the item, a later
@@ -626,7 +626,7 @@ uses. Here the item proposed first is passed over when its rate, 0.5, is above t
 <span class="nb">print</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">engine</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="n">rng</span><span class="p">,</span> <span class="n">exposure_rates</span><span class="o">=</span><span class="n">rates</span><span class="p">)</span><span class="o">.</span><span class="n">item</span><span class="p">)</span>
 </pre></div>
 </div>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>51 173
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>173 143
 </pre></div>
 </div>
 <p>An application that keeps proposal counts, for example to calibrate an exposure control, adds each

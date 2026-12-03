@@ -473,7 +473,7 @@ passing the same generator to a second run gives other tests.</p></li>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">item_bank</span> <span class="o">=</span> <span class="n">ItemBank</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="mi">500</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">stopper</span> <span class="o">=</span> <span class="n">StopRule</span><span class="p">(</span><span class="n">StandardErrorStopper</span><span class="p">(</span><span class="mf">0.4</span><span class="p">),</span> <span class="n">MaxLengthStopper</span><span class="p">(</span><span class="mi">20</span><span class="p">))</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">engine</span> <span class="o">=</span> <span class="n">CatEngine</span><span class="p">(</span><span class="n">item_bank</span><span class="p">,</span> <span class="n">UniformInitializer</span><span class="p">(),</span> <span class="n">MaxInfoSelector</span><span class="p">(),</span> <span class="n">MLEstimator</span><span class="p">(),</span> <span class="n">stopper</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">true_thetas</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">7</span><span class="p">)</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">true_thetas</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">7</span><span class="p">)</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">50</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">first</span> <span class="o">=</span> <span class="n">simulate</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">true_thetas</span><span class="o">=</span><span class="n">true_thetas</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">first</span><span class="o">.</span><span class="n">sessions</span> <span class="o">==</span> <span class="n">simulate</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">true_thetas</span><span class="o">=</span><span class="n">true_thetas</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span><span class="o">.</span><span class="n">sessions</span>
 <span class="go">True</span>
@@ -498,7 +498,7 @@ rules, so a generated bank depends on no run. A calibrated bank read from a file
 <h2>The Population Is an Input<a class="headerlink" href="#the-population-is-an-input" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">simulate</span></code> never draws the examinees: their true abilities, or their recorded responses, are an
 input. To simulate a population, draw the abilities with a generator of your own, as
-<code class="docutils literal notranslate"><span class="pre">numpy.random.default_rng(7).normal(0,</span> <span class="pre">1,</span> <span class="pre">10)</span></code> does above, and pass the same array to every engine
+<code class="docutils literal notranslate"><span class="pre">numpy.random.default_rng(7).normal(0,</span> <span class="pre">1,</span> <span class="pre">50)</span></code> does above, and pass the same array to every engine
 you compare, so that every strategy meets the same examinees. Seeding the population apart from the
 run also lets a study hold the examinees fixed while it varies the run’s seed, or the reverse.</p>
 </section>
@@ -518,7 +518,7 @@ draws. Reordering, adding or removing examinees changes the tests of those after
 population array identical to compare one examinee across runs.</p>
 <p>Two engines run on the same seed and examinees give every examinee the same answer to every item,
 whichever items each engine chooses. Here an engine with randomesque selection gives the first
-examinee 14 of the items the first engine gave, and the answers to them agree:</p>
+examinee 4 of the items the first engine gave, and the answers to them agree:</p>
 <div class="highlight-pycon notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">catsim.selection</span><span class="w"> </span><span class="kn">import</span> <span class="n">RandomesqueSelector</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">other</span> <span class="o">=</span> <span class="n">CatEngine</span><span class="p">(</span><span class="n">item_bank</span><span class="p">,</span> <span class="n">UniformInitializer</span><span class="p">(),</span> <span class="n">RandomesqueSelector</span><span class="p">(</span><span class="n">bin_size</span><span class="o">=</span><span class="mi">5</span><span class="p">),</span> <span class="n">MLEstimator</span><span class="p">(),</span> <span class="n">stopper</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">second</span> <span class="o">=</span> <span class="n">simulate</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">true_thetas</span><span class="o">=</span><span class="n">true_thetas</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
@@ -526,7 +526,7 @@ examinee 14 of the items the first engine gave, and the answers to them agree:</
 <span class="gp">&gt;&gt;&gt; </span><span class="n">others</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">second</span><span class="o">.</span><span class="n">sessions</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">administered_items</span><span class="p">,</span> <span class="n">second</span><span class="o">.</span><span class="n">sessions</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">responses</span><span class="p">))</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">shared</span> <span class="o">=</span> <span class="n">answers</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span> <span class="o">&amp;</span> <span class="n">others</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">shared</span><span class="p">),</span> <span class="nb">all</span><span class="p">(</span><span class="n">answers</span><span class="p">[</span><span class="n">item</span><span class="p">]</span> <span class="o">==</span> <span class="n">others</span><span class="p">[</span><span class="n">item</span><span class="p">]</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">shared</span><span class="p">)</span>
-<span class="go">(14, True)</span>
+<span class="go">(4, True)</span>
 </pre></div>
 </div>
 <p>These are <em>common random numbers</em>: the difference between two strategies run on the same seed is
@@ -548,13 +548,13 @@ several times, each replication with a seed of its own:</p>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Monte Carlo error of the first replication's RMSE </span><span class="si">{</span><span class="n">results</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">rmse</span><span class="p">()</span><span class="o">.</span><span class="n">mc_se</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </pre></div>
 </div>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>RMSE 0.472, standard deviation over replications 0.116
-Monte Carlo error of the first replication's RMSE 0.108
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>RMSE 0.508, standard deviation over replications 0.083
+Monte Carlo error of the first replication's RMSE 0.078
 </pre></div>
 </div>
 <p>The whole study repeats from its seeds. Give every configuration you compare the same seeds, so that
 the comparison uses common random numbers. Each run’s metrics come with Monte Carlo errors, which
-estimate this spread from the run alone: 0.108 for the first replication, against 0.116 over the
+estimate this spread from the run alone: 0.078 for the first replication, against 0.083 over the
 ten. Under exposure feedback the errors are approximations, and replications give the exact spread.</p>
 </section>
 <section id="parts-and-workers">

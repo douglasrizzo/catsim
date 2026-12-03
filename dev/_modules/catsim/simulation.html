@@ -1676,14 +1676,14 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">  &gt;&gt;&gt; result = simulate(engine, true_thetas=numpy.random.default_rng(1).normal(0, 1, 200), rng=0)</span>
 <span class="sd">  &gt;&gt;&gt; value, mc_se = result.rmse()</span>
 <span class="sd">  &gt;&gt;&gt; print(f"RMSE {value:.3f} ± {mc_se:.3f}, mean length {result.test_length().value:.1f}")</span>
-<span class="sd">  RMSE 0.472 ± 0.025, mean length 13.9</span>
+<span class="sd">  RMSE 0.478 ± 0.026, mean length 7.3</span>
 <span class="sd">  &gt;&gt;&gt; list(result.steps())</span>
 <span class="sd">  ['session', 'position', 'item', 'name', 'response', 'theta', 'se', 'evaluations', 'true_theta']</span>
 <span class="sd">  &gt;&gt;&gt; by_decile = result.deciles()</span>
 <span class="sd">  &gt;&gt;&gt; by_decile["n_sessions"].tolist()</span>
 <span class="sd">  [20, 20, 20, 20, 20, 20, 20, 20, 20, 20]</span>
 <span class="sd">  &gt;&gt;&gt; by_decile["test_length"].round(1).tolist()</span>
-<span class="sd">  [14.8, 13.4, 13.3, 14.0, 13.2, 13.2, 14.2, 14.1, 14.4, 14.8]</span>
+<span class="sd">  [6.6, 6.6, 6.7, 7.5, 7.2, 6.7, 7.8, 7.8, 7.9, 8.8]</span>
 
 <span class="sd">  The tests differ in length, so there is no overlap rate:</span>
 

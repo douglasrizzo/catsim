@@ -681,7 +681,7 @@ built-in stoppers:</p>
     <span class="n">MedianDifficultyInitializer</span><span class="p">(</span><span class="n">spread</span><span class="o">=</span><span class="mf">0.5</span><span class="p">),</span>
     <span class="n">selector</span><span class="p">,</span>
     <span class="n">GridMAPEstimator</span><span class="p">(),</span>
-    <span class="n">StopRule</span><span class="p">(</span><span class="n">MinInfoStopper</span><span class="p">(</span><span class="mf">0.2</span><span class="p">),</span> <span class="n">MaxLengthStopper</span><span class="p">(</span><span class="mi">30</span><span class="p">),</span> <span class="n">min_items</span><span class="o">=</span><span class="mi">5</span><span class="p">),</span>
+    <span class="n">StopRule</span><span class="p">(</span><span class="n">MinInfoStopper</span><span class="p">(</span><span class="mf">0.5</span><span class="p">),</span> <span class="n">MaxLengthStopper</span><span class="p">(</span><span class="mi">30</span><span class="p">),</span> <span class="n">min_items</span><span class="o">=</span><span class="mi">5</span><span class="p">),</span>
 <span class="p">)</span>
 <span class="n">true_thetas</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">500</span><span class="p">)</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">simulate</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">true_thetas</span><span class="o">=</span><span class="n">true_thetas</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
@@ -693,14 +693,14 @@ built-in stoppers:</p>
 </pre></div>
 </div>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>[0 1 2 0 1 2 0 1 2]
-26 first items, highest exposure rate 0.30
-8 tests end before 30 items; RMSE 0.358
+20 first items, highest exposure rate 0.30
+21 tests end before 30 items; RMSE 0.243
 </pre></div>
 </div>
 <p>Each test takes its items from the three areas in turn, as the first nine items of the first test
-show. The initializer spreads the first items over 26 items of the bank, and the selector’s cap
-keeps every item’s exposure rate at 0.3 or below. The 8 tests that end before the cap are all of
-examinees whose ability lies beyond ±1.9: the bank has few informative items there, and the stopper
+show. The initializer spreads the first items over 20 items of the bank, and the selector’s cap
+keeps every item’s exposure rate at 0.3 or below. The 21 tests that end before the cap are all of
+examinees whose ability lies beyond ±1.7: the bank has few informative items there, and the stopper
 ends the test once it has given them.</p>
 <p>An exposure control is written the same way: subclass
 <a class="reference internal" href="api/exposure.html#catsim.exposure.BaseExposureControl" title="catsim.exposure.BaseExposureControl"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseExposureControl</span></code></a> and implement <code class="docutils literal notranslate"><span class="pre">accept(context,</span> <span class="pre">item)</span></code>, which says

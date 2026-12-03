@@ -56,8 +56,8 @@ Each integral is computed with a Gauss-Legendre rule over the window, the same
 rule for every candidate. A steep item's divergence changes quickly near its
 difficulty, so the rule's number of nodes is four times the largest
 discrimination among the candidates times the half-width $\delta_n$, at least
-24 and at most 240. Banks drawn by `ItemBank.generate` with the default window
-need 24 to 28 nodes. Up to $a\,\delta_n = 60$, for example $a = 10$ over
+24 and at most 240. Banks of up to 1,000 items drawn by `ItemBank.generate` need
+24 to about 47 nodes with the default window. Up to $a\,\delta_n = 60$, for example $a = 10$ over
 $\hat{\theta} \pm 6$, every integral above $10^{-5}$ is within a relative
 $10^{-10}$ of adaptive quadrature: at most $7 \times 10^{-11}$ over 2PL and
 4PL items with $c \leq 0.3$ and $d \geq 0.85$. Beyond that the rule keeps 240

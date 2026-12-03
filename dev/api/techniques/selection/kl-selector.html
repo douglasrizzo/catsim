@@ -518,8 +518,8 @@ largest value of <span class="math notranslate nohighlight">\(K_i(\hat{\theta})\
 rule for every candidate. A steep item’s divergence changes quickly near its
 difficulty, so the rule’s number of nodes is four times the largest
 discrimination among the candidates times the half-width <span class="math notranslate nohighlight">\(\delta_n\)</span>, at least
-24 and at most 240. Banks drawn by <code class="docutils literal notranslate"><span class="pre">ItemBank.generate</span></code> with the default window
-need 24 to 28 nodes. Up to <span class="math notranslate nohighlight">\(a\,\delta_n = 60\)</span>, for example <span class="math notranslate nohighlight">\(a = 10\)</span> over
+24 and at most 240. Banks of up to 1,000 items drawn by <code class="docutils literal notranslate"><span class="pre">ItemBank.generate</span></code> need
+24 to about 47 nodes with the default window. Up to <span class="math notranslate nohighlight">\(a\,\delta_n = 60\)</span>, for example <span class="math notranslate nohighlight">\(a = 10\)</span> over
 <span class="math notranslate nohighlight">\(\hat{\theta} \pm 6\)</span>, every integral above <span class="math notranslate nohighlight">\(10^{-5}\)</span> is within a relative
 <span class="math notranslate nohighlight">\(10^{-10}\)</span> of adaptive quadrature: at most <span class="math notranslate nohighlight">\(7 \times 10^{-11}\)</span> over 2PL and
 4PL items with <span class="math notranslate nohighlight">\(c \leq 0.3\)</span> and <span class="math notranslate nohighlight">\(d \geq 0.85\)</span>. Beyond that the rule keeps 240

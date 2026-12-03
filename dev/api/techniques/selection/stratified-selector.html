@@ -564,8 +564,10 @@ information there:</p>
 I_i^{\max} = I_i(\theta_i^{\max}).\]</div>
 <p><a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/item-response-functions.html#irtlib.irt.max_info_theta" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.irt.max_info_theta()</span></code></a> computes <span class="math notranslate nohighlight">\(\theta_i^{\max}\)</span>.</p>
 <p><span class="bibtex-citation" id="id11">Barrada <em>et al.</em> [<a class="reference internal" href="#id34" title="Juan Ramón Barrada, Paloma Mazuela, and Julio Olea. Maximum information stratification method for controlling item exposure in computerized adaptive testing. Psicothema, 18(1):156–159, 2006. Open access. URL: https://www.psicothema.com/pdf/3191.pdf.">2006</a>, p. 157, Equations 1 and 2]</span> give <span class="math notranslate nohighlight">\(I_i^{\max}\)</span> and
-<span class="math notranslate nohighlight">\(\theta_i^{\max}\)</span> in closed form for the 3PL model, with the scaling constant
-<span class="math notranslate nohighlight">\(D = 1.7\)</span>; irtlib’s response functions use no scaling constant.</p>
+<span class="math notranslate nohighlight">\(\theta_i^{\max}\)</span> in closed form for the 3PL model with the scaling constant
+<span class="math notranslate nohighlight">\(D = 1.7\)</span>, which multiplies every discrimination. irtlib’s models have none, <span class="math notranslate nohighlight">\(D = 1\)</span>, and a bank
+built with <code class="docutils literal notranslate"><span class="pre">D=1.7</span></code> converts such discriminations
+(<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/terms-and-notation.html" title="(in irtlib v0.1.0)"><span class="xref std std-doc">Terms and Notation</span></a>).</p>
 <p><strong>Strata without blocking.</strong> Items are sorted by increasing <span class="math notranslate nohighlight">\(k_i\)</span> and split
 into <span class="math notranslate nohighlight">\(S\)</span> contiguous strata of <span class="math notranslate nohighlight">\(\lfloor M/S \rfloor\)</span> items, the first
 <span class="math notranslate nohighlight">\(M \bmod S\)</span> of them holding one item more. This is the a-stratified procedure

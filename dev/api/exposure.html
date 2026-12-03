@@ -476,10 +476,10 @@ one administers each proposed item with probability one half:</p>
 <span class="gp">... </span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">selection</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="n">rng</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">rng</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">selection</span><span class="o">.</span><span class="n">item</span><span class="p">,</span> <span class="n">selection</span><span class="o">.</span><span class="n">declined</span><span class="p">,</span> <span class="n">selection</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">excluded_items</span>
-<span class="go">(11, (10, 16), (10, 16))</span>
+<span class="go">(17, (10, 16), (10, 16))</span>
 </pre></div>
 </div>
-<p>The control declined the selector’s first two proposals, items 10 and 16, and accepted item 11.
+<p>The control declined the selector’s first two proposals, items 10 and 16, and accepted item 17.
 The <a class="reference internal" href="../extending.html"><span class="doc">Extending catsim</span></a> guide lists what each strategy receives and returns.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="catsim.exposure.BaseExposureControl.accept">
