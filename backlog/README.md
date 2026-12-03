@@ -38,7 +38,7 @@ gives the better design (`AGENTS.md`).
 
 <!-- backlog-index:start -->
 
-31 cards: 13 ready, 5 needs-research, 7 needs-decision, 2 blocked, 4 parked.
+34 cards: 15 ready, 5 needs-research, 7 needs-decision, 3 blocked, 4 parked.
 
 ## Waiting for the maintainer
 
@@ -72,6 +72,7 @@ gives the better design (`AGENTS.md`).
 | [Audit catsim against catR and mirtCAT](discovery/catr-mirtcat-audit.md) | discovery | research | ready | M |  |  |
 | [Build a live-testing package on catsim's public API](discovery/live-package.md) | discovery | research | needs-decision | XL |  |  |
 | [Method-author walkthrough - implement a planned technique from its card](discovery/method-author-walkthrough.md) | discovery | research | ready | M |  |  |
+| [Calibrate the GLR stopper's three thresholds and its implied alternative by simulation](stopping/glr-threshold-calibration.md) | stopping | feature | ready | L |  | technique-wave report on the GLR stopper PR |
 
 ## Priority 3
 
@@ -83,6 +84,8 @@ gives the better design (`AGENTS.md`).
 | [Reject Boolean and string true abilities in SimulationResult, as simulate does](analysis/result-true-thetas-types.md) | analysis | fix | ready | XS |  | simulation checks refactor (result-constructor-checks card) |
 | [Save and load simulation results, and the cost of unpickling them](analysis/saving-results.md) | analysis | decision | needs-decision | M |  | Wang & Vispoel (1998) walkthrough; Babcock & Weiss (2012) walkthrough; Chang & Ying (1999) walkthrough |
 | [Content-constrained selection (content balancing, WDM, Sympson-Hetter with content, shadow tests)](content/content-constrained-selection.md) | content | technique | needs-research | L |  | catR comparison; strategies literature review (April 2026) |
+| [Let WarmLikelihoodEstimator report irtlib's corrected and sandwich standard errors](estimation/wle-standard-error.md) | estimation | feature | ready | S |  | technique-wave report on the WLE standard error |
+| [Take Owen's sequential estimate from irtlib](estimation/owen-from-irtlib.md) | estimation | maintenance | blocked | S |  | technique-wave report on the Owen estimator |
 | [Starting rules (catR `randomCAT`'s `start` list)](initialization/starting-rules.md) | initialization | technique | needs-research | M |  | catR comparison |
 | [Editorial review of every document against the charter, and drift checks](maintenance/editorial-review.md) | maintenance | maintenance | ready | M |  | documentation charter |
 | [One annotation for responses across the package?](maintenance/responses-annotation.md) | maintenance | decision | needs-decision | S |  | ADR audit (#225) |
