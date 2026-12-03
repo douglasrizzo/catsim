@@ -830,10 +830,10 @@ class TestPSERStopper:
     ],
   )
   def test_rejects_invalid_thresholds(self, max_se: float, hyper: float, hypo: float, message: str) -> None:
-    """A target that no standard error is below, a negative or NaN reduction, or an infinite one is accepted.
+    """A stopper that accepts a target that is not positive, or a negative, NaN or infinite threshold, fails.
 
-    No standard error is below zero, a negative target or NaN, and no reduction is below a negative one or NaN, so
-    those thresholds never let the test stop on their branch. An infinite hypo ends every test at its start, and an
+    No standard error is below zero, a negative target or NaN, and no reduction is below a negative threshold or NaN,
+    so those values never let the test stop on their branch. An infinite hypo ends every test at its start, and an
     infinite hyper makes the rule the standard-error stopper.
     """
     with pytest.raises(ValueError, match=message):
@@ -872,7 +872,7 @@ class TestPSERStopper:
     ],
   )
   def test_goes_on_at_each_threshold(self, max_se: float, hyper: float, hypo: float) -> None:
-    """A stopper that stops at a reduction equal to its threshold, or meets the target at a standard error equal to it.
+    """A stopper that stops at a reduction equal to a threshold, or meets the target at an equal standard error, fails.
 
     Choi et al. (2011) go on when an item reduces the standard error "by 0.03 or more" or "by at least 0.01", and meet
     the target when the standard error "falls below" it. Before any response the posterior is (0.5, 0.5), with

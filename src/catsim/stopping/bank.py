@@ -10,6 +10,7 @@ import numpy
 from irtlib import irt
 from irtlib.quadrature import (
   GridPrior,
+  LogPrior,
   QuadratureGrid,
   expected_posterior_variance,
   normal_log_prior,
@@ -19,7 +20,6 @@ from irtlib.quadrature import (
 from .base import BaseStopper, _remaining
 
 if TYPE_CHECKING:
-  from irtlib.quadrature import LogPrior
   from irtlib.typing import IntArray
 
   from ..context import StepContext
@@ -208,9 +208,10 @@ class PSERStopper(BaseStopper):
       return False
     item_bank, nodes = context.item_bank, self._grid_prior.nodes
     administered = item_bank.get_items(context.administered_items)
-    post = self._grid_prior.posterior(irt.log_likelihood(nodes, [context.responses], administered))
-    current = math.sqrt(float(posterior_variance(post, nodes)[0]))
-    expected = expected_posterior_variance(post, nodes, irt.icc(nodes, item_bank.get_items(candidates)))[0]
+    # irtlib computes for a batch of examinees: this session is its one row, [0] below
+    posterior = self._grid_prior.posterior(irt.log_likelihood(nodes, [context.responses], administered))
+    current = math.sqrt(float(posterior_variance(posterior, nodes)[0]))
+    expected = expected_posterior_variance(posterior, nodes, irt.icc(nodes, item_bank.get_items(candidates)))[0]
     # the smallest expected posterior variance gives the largest predicted reduction
     reduction = current - math.sqrt(float(expected.min()))
     return reduction < (self.hyper if current < self.max_se else self.hypo)
