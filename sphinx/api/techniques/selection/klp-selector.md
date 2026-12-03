@@ -169,5 +169,6 @@ selector.
 ```{eval-rst}
 .. autoclass:: catsim.selection.KLPSelector
    :members:
+   :inherited-members:
    :show-inheritance:
 ```

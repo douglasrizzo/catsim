@@ -5,11 +5,10 @@ from typing import override
 
 import numpy
 from irtlib import irt
-from irtlib.quadrature import GridPrior, LogPrior, QuadratureGrid, normal_log_prior
 from irtlib.typing import FloatArray, IntArray
 
 from ..context import StepContext
-from .base import BaseSelector, below_cap, check_r_max, pick_best, remaining
+from .base import BaseSelector, _PosteriorSelector, below_cap, check_r_max, pick_best, remaining
 
 # The integrand's complex singularities lie about pi / a from the real axis, so the Gauss-Legendre
 # error falls like exp(-2 pi n / (a h)) for n nodes, discrimination a and half-width h. Four nodes
@@ -118,7 +117,7 @@ class KLSelector(BaseSelector):
     return pick_best(candidates, scores, context.rng)
 
 
-class KLPSelector(BaseSelector):
+class KLPSelector(_PosteriorSelector):
   r"""Select the item with the most Kullback-Leibler information, weighted by the posterior.
 
   Each candidate item's KL divergence between the response distributions at the current estimate and
@@ -155,45 +154,12 @@ class KLPSelector(BaseSelector):
   1
   """
 
-  def __init__(self, grid: QuadratureGrid | None = None, log_prior: LogPrior | None = None, r_max: float = 1.0) -> None:
-    super().__init__()
-    # Kept as given for the repr, where a default shows as None: the default grid's repr would list every node.
-    self._grid_argument = grid
-    self._log_prior_argument = log_prior
-    self._grid_prior = GridPrior(
-      grid if grid is not None else QuadratureGrid.uniform(),
-      log_prior if log_prior is not None else normal_log_prior(),
-    )
-    self._r_max = check_r_max(r_max)
-
-  @override
-  def __repr__(self) -> str:
-    """Return the selector as a constructor call that names every argument, with None for a default."""
-    return (
-      f"{type(self).__name__}(grid={self._grid_argument!r}, log_prior={self._log_prior_argument!r}, "
-      f"r_max={self._r_max!r})"
-    )
-
-  @property
-  def grid(self) -> QuadratureGrid:
-    """Return the quadrature grid over which the posterior is computed."""
-    return self._grid_prior.grid
-
-  @property
-  def r_max(self) -> float:
-    """Return the maximum exposure rate accepted by the selector."""
-    return self._r_max
-
   def _score(self, context: StepContext, candidates: IntArray) -> FloatArray:
     """Return each candidate's KL divergence from the current estimate, averaged over the grid under the posterior."""
-    item_bank = context.item_bank
-    nodes = self._grid_prior.nodes
-    administered = item_bank.get_items(context.administered_items)
-    posterior = self._grid_prior.posterior(irt.log_likelihood(nodes, [context.responses], administered))[0]
-    divergences = _kl_divergences(nodes, context.theta, item_bank.get_items(candidates))
+    divergences = _kl_divergences(self._grid_prior.nodes, context.theta, context.item_bank.get_items(candidates))
     # a sum over the node axis adds each column in the same order, so identical items tie exactly
     # (ADR-0017); a matrix product may round columns differently
-    return (posterior[:, None] * divergences).sum(axis=0)
+    return (self._posterior(context)[:, None] * divergences).sum(axis=0)
 
   @override
   def select(self, context: StepContext) -> int:

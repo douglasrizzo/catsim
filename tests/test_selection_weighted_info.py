@@ -208,7 +208,7 @@ _MIXED_ITEMS = np.array([
 # Responses to the first items of _MIXED_ITEMS, and an estimate far from where their posterior lies
 _POSTERIOR_CONTEXTS = [
   pytest.param([], 0.0, id="no_responses"),
-  pytest.param([True, False, True], 2.5, id="mixed"),
+  pytest.param([True, True, False], 2.5, id="mixed"),
   pytest.param([False, False, False], 1.0, id="all_incorrect"),
 ]
 
@@ -221,8 +221,8 @@ class TestMPWISelector:
     """Each candidate's score is its information averaged under the posterior, to 1e-7 of quad's.
 
     Before any response the weight is the standard normal prior. Weighting by the likelihood alone, as MLWI does,
-    reading the responses reversed, or using the context's estimate, which the contexts set far from where the
-    posterior lies, misses every context that it changes.
+    reading the responses in reverse order or each as its opposite, or using the context's estimate, which the contexts
+    set far from where the posterior lies, misses every context that it changes.
     """
     administered = list(range(len(responses)))
     candidates = np.arange(len(responses), len(_MIXED_ITEMS))
@@ -281,9 +281,9 @@ class TestMEPVSelector:
   def test_scores_match_adaptive_quadrature(self, responses: list[bool], theta: float) -> None:
     """Each candidate's score is its posterior variance after its response, expected under the posterior, to 1e-7.
 
-    Before any response the posterior is the standard normal prior. Reading the responses reversed, weighting the two
-    responses by their probabilities at the context's estimate, as catR does, or taking each branch's variance about
-    the estimate rather than its own mean misses every context that it changes.
+    Before any response the posterior is the standard normal prior. Reading the responses in reverse order or each as
+    its opposite, or weighting the two responses by their probabilities at the context's estimate, as catR does, misses
+    every context that it changes.
     """
     administered = list(range(len(responses)))
     candidates = np.arange(len(responses), len(_MIXED_ITEMS))

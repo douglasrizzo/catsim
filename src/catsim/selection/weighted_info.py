@@ -6,29 +6,42 @@ from typing import override
 
 from irtlib import ItemBank, irt
 from irtlib.irt import THETA_MAX_EXTENDED, THETA_MIN_EXTENDED
-from irtlib.quadrature import (
-  GridPrior,
-  LogPrior,
-  QuadratureGrid,
-  expected_posterior_variance,
-  normal_log_prior,
-  uniform_log_prior,
-)
+from irtlib.quadrature import GridPrior, LogPrior, QuadratureGrid, expected_posterior_variance, uniform_log_prior
 from irtlib.typing import FloatArray, IntArray
 
 from ..context import StepContext
-from .base import BaseSelector, below_cap, check_r_max, pick_best, remaining
+from .base import BaseSelector, _PosteriorSelector, below_cap, check_r_max, pick_best, remaining
 
 _MIN_NODES = 5
 
 
-def _table_at_nodes(
-  item_bank: ItemBank, nodes: FloatArray, function: Callable[[FloatArray, FloatArray], FloatArray]
-) -> FloatArray:
-  """Return ``function`` of every item of the bank at every node, one row per node, read-only."""
-  table = function(nodes, item_bank.items)
-  table.flags.writeable = False
-  return table
+class _NodeTable:
+  """A response quantity of every item of a bank at each node of a grid, kept for the last bank it was computed for.
+
+  Parameters
+  ----------
+  nodes : numpy.ndarray
+      The nodes of the grid.
+  function : Callable
+      The quantity, called with the nodes and the bank's item parameters, such as :func:`irtlib.irt.icc`.
+  """
+
+  def __init__(self, nodes: FloatArray, function: Callable[[FloatArray, FloatArray], FloatArray]) -> None:
+    self._nodes = nodes
+    self._function = function
+    self._cache: tuple[ItemBank, FloatArray] | None = None
+
+  def __call__(self, item_bank: ItemBank) -> FloatArray:
+    """Return the quantity of every item of the bank at every node, one row per node, read-only."""
+    # the bank and its table are one value, assigned at once, so a selector shared by threads on two banks never
+    # pairs one bank's table with the other bank
+    cache = self._cache
+    if cache is None or cache[0] is not item_bank:
+      table = self._function(self._nodes, item_bank.items)
+      table.flags.writeable = False
+      cache = (item_bank, table)
+      self._cache = cache
+    return cache[1]
 
 
 class MLWISelector(BaseSelector):
@@ -130,7 +143,7 @@ class MLWISelector(BaseSelector):
     return pick_best(candidates, self._score(context, candidates), context.rng)
 
 
-class MPWISelector(BaseSelector):
+class MPWISelector(_PosteriorSelector):
   r"""Maximum Posterior Weighted Information selector.
 
   Scores each candidate item by its information averaged over a quadrature grid, weighted by the
@@ -167,54 +180,14 @@ class MPWISelector(BaseSelector):
   """
 
   def __init__(self, grid: QuadratureGrid | None = None, log_prior: LogPrior | None = None, r_max: float = 1.0) -> None:
-    super().__init__()
-    # Kept as given for the repr, where a default shows as None: the default grid's repr would list every node.
-    self._grid_argument = grid
-    self._log_prior_argument = log_prior
-    self._grid_prior = GridPrior(
-      grid if grid is not None else QuadratureGrid.uniform(),
-      log_prior if log_prior is not None else normal_log_prior(),
-    )
-    self._r_max = check_r_max(r_max)
-    self._information_cache: tuple[ItemBank, FloatArray] | None = None
-
-  @override
-  def __repr__(self) -> str:
-    """Return the selector as a constructor call that names every argument, with None for a default."""
-    return (
-      f"{type(self).__name__}(grid={self._grid_argument!r}, log_prior={self._log_prior_argument!r}, "
-      f"r_max={self._r_max!r})"
-    )
-
-  @property
-  def grid(self) -> QuadratureGrid:
-    """Return the quadrature grid over which the posterior is computed."""
-    return self._grid_prior.grid
-
-  @property
-  def r_max(self) -> float:
-    """Return the maximum exposure rate accepted by the selector."""
-    return self._r_max
-
-  def _information(self, item_bank: ItemBank) -> FloatArray:
-    """Return every item's information at every node, one row per node, reused while the item bank stays the same."""
-    # the bank and its table are one value, assigned at once, so a selector shared by threads on two banks never
-    # pairs one bank's table with the other bank
-    cache = self._information_cache
-    if cache is None or cache[0] is not item_bank:
-      cache = (item_bank, _table_at_nodes(item_bank, self._grid_prior.nodes, irt.information))
-      self._information_cache = cache
-    return cache[1]
+    super().__init__(grid, log_prior, r_max)
+    self._information = _NodeTable(self._grid_prior.nodes, irt.information)
 
   def _score(self, context: StepContext, candidates: IntArray) -> FloatArray:
     """Return each candidate's information averaged over the grid, weighted by the posterior of the responses."""
-    item_bank = context.item_bank
-    administered = item_bank.get_items(context.administered_items)
-    nodes = self._grid_prior.nodes
-    posterior = self._grid_prior.posterior(irt.log_likelihood(nodes, [context.responses], administered))[0]
     # a sum over the node axis adds each column in the same order, so identical items tie exactly
     # (ADR-0017); whether a matrix product does depends on the BLAS and on the table's memory layout
-    return (posterior[:, None] * self._information(item_bank)[:, candidates]).sum(axis=0)
+    return (self._posterior(context)[:, None] * self._information(context.item_bank)[:, candidates]).sum(axis=0)
 
   @override
   def select(self, context: StepContext) -> int:
@@ -234,7 +207,7 @@ class MPWISelector(BaseSelector):
     return pick_best(candidates, self._score(context, candidates), context.rng)
 
 
-class MEPVSelector(BaseSelector):
+class MEPVSelector(_PosteriorSelector):
   r"""Minimum Expected Posterior Variance selector.
 
   For each candidate item, the posterior of the responses so far is updated with a correct and with an incorrect
@@ -272,51 +245,14 @@ class MEPVSelector(BaseSelector):
   """
 
   def __init__(self, grid: QuadratureGrid | None = None, log_prior: LogPrior | None = None, r_max: float = 1.0) -> None:
-    super().__init__()
-    # Kept as given for the repr, where a default shows as None: the default grid's repr would list every node.
-    self._grid_argument = grid
-    self._log_prior_argument = log_prior
-    self._grid_prior = GridPrior(
-      grid if grid is not None else QuadratureGrid.uniform(),
-      log_prior if log_prior is not None else normal_log_prior(),
-    )
-    self._r_max = check_r_max(r_max)
-    self._probability_cache: tuple[ItemBank, FloatArray] | None = None
-
-  @override
-  def __repr__(self) -> str:
-    """Return the selector as a constructor call that names every argument, with None for a default."""
-    return (
-      f"{type(self).__name__}(grid={self._grid_argument!r}, log_prior={self._log_prior_argument!r}, "
-      f"r_max={self._r_max!r})"
-    )
-
-  @property
-  def grid(self) -> QuadratureGrid:
-    """Return the quadrature grid over which the posteriors are computed."""
-    return self._grid_prior.grid
-
-  @property
-  def r_max(self) -> float:
-    """Return the maximum exposure rate accepted by the selector."""
-    return self._r_max
-
-  def _probabilities(self, item_bank: ItemBank) -> FloatArray:
-    """Return every item's correct-response probability at every node, reused while the item bank stays the same."""
-    # the bank and its table are one value, assigned at once, as in MPWISelector._information
-    cache = self._probability_cache
-    if cache is None or cache[0] is not item_bank:
-      cache = (item_bank, _table_at_nodes(item_bank, self._grid_prior.nodes, irt.icc))
-      self._probability_cache = cache
-    return cache[1]
+    super().__init__(grid, log_prior, r_max)
+    self._probabilities = _NodeTable(self._grid_prior.nodes, irt.icc)
 
   def _score(self, context: StepContext, candidates: IntArray) -> FloatArray:
     """Return each candidate's posterior variance after its response, expected under the posterior's predictions."""
-    item_bank = context.item_bank
-    administered = item_bank.get_items(context.administered_items)
-    nodes = self._grid_prior.nodes
-    posterior = self._grid_prior.posterior(irt.log_likelihood(nodes, [context.responses], administered))
-    return expected_posterior_variance(posterior, nodes, self._probabilities(item_bank)[:, candidates])[0]
+    posterior = self._posterior(context)[None, :]
+    probabilities = self._probabilities(context.item_bank)[:, candidates]
+    return expected_posterior_variance(posterior, self._grid_prior.nodes, probabilities)[0]
 
   @override
   def select(self, context: StepContext) -> int:

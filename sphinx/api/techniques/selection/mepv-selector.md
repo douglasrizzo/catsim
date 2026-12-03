@@ -15,7 +15,7 @@ alternative item selection rule.
 
 Where the {doc}`MEI <mei-selector>` and {doc}`MPWI <mpwi-selector>` selectors
 score information, MEPV scores the posterior variance itself. From a Bayesian
-point of view, van der Linden prefers it to expected information, because the
+point of view, van der Linden prefers it to MEI, because the
 reciprocal of the information only approximates the posterior variance in
 large samples (p. 12). In his simulation with two-parameter logistic items,
 the bias and mean squared error of the final estimates under it did not differ
@@ -49,16 +49,20 @@ $$
 (1 - \tilde{P}_i)\, \mathrm{Var}(\theta \mid \mathbf{u}, U_i = 0).
 $$
 
-The selector chooses the item, neither administered nor excluded, with the
-smallest $\mathrm{MEPV}_i$. Before any response the posterior is the prior. The
-selector does not use the current estimate $\hat{\theta}$.
+This is item $i$'s expected posterior variance, which irtlib's
+{external+irtlib:doc}`Quadrature and Ability Priors <methods/models/quadrature>`
+page defines. The selector chooses the item, neither administered nor
+excluded, with the smallest $\mathrm{MEPV}_i$. Before any response the
+posterior is the prior. The selector does not use the current estimate
+$\hat{\theta}$.
 
-The weights follow {cite:t}`Choi2009{Equation 4}`, who weight the variance
-after each response by the probability the posterior of the previous responses
-predicts for it. van der Linden's {cite:year}`vanderLinden1996` report, which
-preceded the {cite:year}`vanderLinden1998` article, calls the criterion minimum
-predicted expected variance and weights the two variances by the probabilities
-of the responses at the current estimate, $P_i(\hat{\theta})$ and
+The weights follow {cite:t}`Choi2009{Equation 4, for dichotomous items}`, who
+weight the variance after each response by the probability the posterior of
+the previous responses predicts for it. van der Linden's
+{cite:year}`vanderLinden1996` report, which preceded the
+{cite:year}`vanderLinden1998` article, calls the criterion minimum predicted
+expected variance and weights the two variances by the probabilities of the
+responses at the current estimate, $P_i(\hat{\theta})$ and
 $1 - P_i(\hat{\theta})$ (p. 12, Equation 14); it mentions replacing them by
 expectations over the posterior as a possible variant (p. 13). The two weights
 can rank items differently. Both equations print a maximum; the criterion's
@@ -66,13 +70,9 @@ name and purpose make it a minimum, as catsim does.
 
 ### Computation
 
-catsim computes the posterior over the nodes of a quadrature grid at every
-selection, as {py:func}`irtlib.quadrature.posterior` does, and the expected
-variance of every candidate from it with
-{py:func}`irtlib.quadrature.expected_posterior_variance`: each updated
-posterior is the posterior times the response's probability at each node,
-normalized. Each item's probabilities at the nodes are computed at the first
-selection and reused while the item bank stays the same.
+catsim computes the posterior on a quadrature grid at every selection, and
+each candidate's expected posterior variance from it with
+{py:func}`irtlib.quadrature.expected_posterior_variance`.
 
 ## Parameters
 
@@ -124,11 +124,12 @@ posterior standard deviation from
 [`eapSem.R`](https://github.com/cran/catR/blob/master/R/eapSem.R), around the
 EAP estimate from [`eapEst.R`](https://github.com/cran/catR/blob/master/R/eapEst.R)
 after the response, as catsim does. It weights them by the response
-probabilities at the current estimate, as van der Linden's Equation 14 does
-{cite:p}`Magis12{p. 9, Table 1}`, where catsim weights them by the
-probabilities the posterior predicts; no `MEPVSelector` setting weights them
-at the estimate. catR integrates by the trapezoid rule on its grid `parInt`, by
-default 33 nodes on $[-4, 4]$, with the standard normal prior by default.
+probabilities at the current estimate {cite:p}`Magis12{p. 9, Table 1}`, as
+van der Linden's report does (see the Definition), where catsim weights them
+by the probabilities the posterior predicts; no `MEPVSelector` setting weights
+them at the estimate. catR integrates by the trapezoid rule on its grid
+`parInt`, by default 33 nodes on $[-4, 4]$, with the standard normal prior by
+default.
 
 The parity tests ({doc}`ADR-0020 </adr/0020-catr-as-the-reference>`) run
 `MEPVSelector` on catR's nodes with the trapezoid rule's weights, in four
@@ -141,8 +142,9 @@ departures the tests keep as strict expected failures. catsim's default grid,
 
 ## Guarantees
 
-1. Before any response, it selects the item whose response is expected to
-   leave the smallest posterior variance under the prior.
+1. Before any response, it selects, among the items below the exposure cap,
+   the item whose response is expected to leave the smallest posterior variance
+   under the prior.
 2. Its choice depends on the responses and the prior, not on the current estimate.
 3. It never returns an item that was already administered or excluded.
 4. When every remaining item is at or above the exposure cap, it falls back to the
@@ -164,5 +166,6 @@ departures the tests keep as strict expected failures. catsim's default grid,
 ```{eval-rst}
 .. autoclass:: catsim.selection.MEPVSelector
    :members:
+   :inherited-members:
    :show-inheritance:
 ```

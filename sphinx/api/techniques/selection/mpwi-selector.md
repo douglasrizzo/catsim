@@ -64,8 +64,7 @@ $$
 
 where $p_q$, the posterior probability of node $\theta_q$, is the node's
 weight times the prior density and the likelihood there, divided by their sum
-over the grid. Each item's information at the nodes is computed at the first
-selection and reused while the item bank stays the same.
+over the grid.
 
 ## Parameters
 
@@ -153,5 +152,6 @@ $[-6, 6]$, gives slightly different scores.
 ```{eval-rst}
 .. autoclass:: catsim.selection.MPWISelector
    :members:
+   :inherited-members:
    :show-inheritance:
 ```

@@ -278,12 +278,9 @@ class PredictedSEMStopper(BaseStopper):
 
 **Implementation notes:**
 
-- The expected posterior variance is MEPV's kernel, `_expected_posterior_variance` in the MEPV
-  card's sketch. The stopping layer may not import the selection layer (`[tool.importlinter]` in
-  `pyproject.toml`), and the kernel is IRT computation, which belongs in irtlib (ADR-0024): add it to
-  `irtlib.quadrature` as `expected_posterior_variance`, next to `posterior_variance`, bump catsim's
-  irtlib pin, and call it from both `MEPVSelector` and this stopper. Whichever of the two cards is
-  implemented first makes the irtlib change.
+- The expected posterior variance is irtlib's `irtlib.quadrature.expected_posterior_variance`, which
+  `MEPVSelector` also calls (ADR-0024); the stopping layer may not import the selection layer
+  (`[tool.importlinter]` in `pyproject.toml`).
 - `max_se` is `StandardErrorStopper`'s name for the same target (ADR-0023, one name per concept).
   The rule replaces `StandardErrorStopper` rather than adding to it: both branches compare with the
   target. Combine it with a cap and a minimum length:
