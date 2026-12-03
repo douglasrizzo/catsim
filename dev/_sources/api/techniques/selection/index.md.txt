@@ -23,6 +23,7 @@ max-info-selector
 urry-selector
 interval-info-selector
 kl-selector
+klp-selector
 mei-selector
 mlwi-selector
 ```

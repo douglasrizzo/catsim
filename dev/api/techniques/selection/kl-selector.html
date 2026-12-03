@@ -52,7 +52,7 @@
     <link rel="icon" href="../../../_static/favicon.svg"/>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
-    <link rel="next" title="Maximum Expected Information Selector" href="mei-selector.html" />
+    <link rel="next" title="Posterior Kullback-Leibler Selector" href="klp-selector.html" />
     <link rel="prev" title="Interval Information Selector" href="interval-info-selector.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
@@ -385,6 +385,7 @@
 <li class="toctree-l2"><a class="reference internal" href="urry-selector.html">Urry Selector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="interval-info-selector.html">Interval Information Selector</a></li>
 <li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">Kullback-Leibler Selector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="klp-selector.html">Posterior Kullback-Leibler Selector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mei-selector.html">Maximum Expected Information Selector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mlwi-selector.html">Maximum Likelihood Weighted Information Selector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="random-selector.html">Random Selector</a></li>
@@ -509,8 +510,8 @@ parameter, is a positive schedule constant. For a small window the criterion is 
 curvature, that is, by the Fisher information; for a large one, by the tails of
 the divergence (p. 220). Before the first item, catsim uses <span class="math notranslate nohighlight">\(n = 1\)</span>, so the
 window is <span class="math notranslate nohighlight">\(\hat{\theta} \pm c\)</span>. Chang and Ying also define a Bayesian version
-that weights the divergence by the posterior (p. 222), KLP, a
-<a class="reference external" href="https://github.com/douglasrizzo/catsim/blob/dev/backlog/selection/klp-selector.md">planned technique</a>. The selector chooses the item, neither administered nor excluded, with the
+that weights the divergence by the posterior (p. 222), the
+<a class="reference internal" href="klp-selector.html"><span class="doc">KLP selector</span></a>. The selector chooses the item, neither administered nor excluded, with the
 largest value of <span class="math notranslate nohighlight">\(K_i(\hat{\theta})\)</span>.</p>
 <section id="computation">
 <h3>Computation<a class="headerlink" href="#computation" title="Link to this heading">#</a></h3>
@@ -601,7 +602,7 @@ remaining item with the largest KL integral.</p></li>
 </div>
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
-<p>Posterior-weighted variant: <a class="reference external" href="https://github.com/douglasrizzo/catsim/blob/dev/backlog/selection/klp-selector.md">KLP</a>, a planned technique.</p>
+<p><a class="reference internal" href="klp-selector.html"><span class="doc">Posterior Kullback-Leibler Selector</span></a>, which weights the divergence by the posterior</p>
 </div>
 </section>
 <section id="api-reference">
@@ -691,11 +692,11 @@ unless no other items are available. Default is 1 (no restriction).</p>
       </div>
     </a>
     <a class="right-next"
-       href="mei-selector.html"
+       href="klp-selector.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Maximum Expected Information Selector</p>
+        <p class="prev-next-title">Posterior Kullback-Leibler Selector</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
