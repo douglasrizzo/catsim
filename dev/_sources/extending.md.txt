@@ -198,12 +198,13 @@ The items belong to the three areas in turn: 0, 1, 2, 0, 1, 2 and so on. Items 0
 ## A Stopper
 
 A stopper decides whether the test ends. A test can end when no item left in the bank would tell
-much more about the examinee. This stopper ends it once the most informative remaining item gives
-less than `min_info` at the current estimate:
+much more about the examinee. This stopper ends it once the most informative candidate item gives
+less than `min_info` at the current estimate, a simpler version of the built-in
+{py:class}`~catsim.stopping.MinInfoInBankStopper`:
 
 ```python
 class MinInfoStopper(BaseStopper):
-    """Stop once no remaining item gives at least `min_info` at the current estimate."""
+    """Stop once no candidate item gives at least `min_info` at the current estimate."""
 
     def __init__(self, min_info: float) -> None:
         self.min_info = min_info
@@ -213,7 +214,7 @@ class MinInfoStopper(BaseStopper):
         try:
             candidates = remaining(context)
         except NoItemsAvailableError:
-            return True
+            return False  # the engine ends a session whose items ran out
         return bool(numpy.max(context.item_bank.information(context.theta)[candidates]) < self.min_info)
 ```
 

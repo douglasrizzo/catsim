@@ -16,6 +16,7 @@ one criterion, and a {class}`~catsim.stopping.StopRule` combines several.
 max-length-stopper
 standard-error-stopper
 confidence-interval-stopper
+min-info-bank-stopper
 ```
 
 (combining-stopping-rules)=

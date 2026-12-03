@@ -648,10 +648,11 @@ generator; its other fields default to an empty test. For a session that an engi
 <section id="a-stopper">
 <h2>A Stopper<a class="headerlink" href="#a-stopper" title="Link to this heading">#</a></h2>
 <p>A stopper decides whether the test ends. A test can end when no item left in the bank would tell
-much more about the examinee. This stopper ends it once the most informative remaining item gives
-less than <code class="docutils literal notranslate"><span class="pre">min_info</span></code> at the current estimate:</p>
+much more about the examinee. This stopper ends it once the most informative candidate item gives
+less than <code class="docutils literal notranslate"><span class="pre">min_info</span></code> at the current estimate, a simpler version of the built-in
+<a class="reference internal" href="api/techniques/stopping/min-info-bank-stopper.html#catsim.stopping.MinInfoInBankStopper" title="catsim.stopping.MinInfoInBankStopper"><code class="xref py py-class docutils literal notranslate"><span class="pre">MinInfoInBankStopper</span></code></a>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">MinInfoStopper</span><span class="p">(</span><span class="n">BaseStopper</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Stop once no remaining item gives at least `min_info` at the current estimate."""</span>
+<span class="w">    </span><span class="sd">"""Stop once no candidate item gives at least `min_info` at the current estimate."""</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">min_info</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">min_info</span> <span class="o">=</span> <span class="n">min_info</span>
@@ -661,7 +662,7 @@ less than <code class="docutils literal notranslate"><span class="pre">min_info<
         <span class="k">try</span><span class="p">:</span>
             <span class="n">candidates</span> <span class="o">=</span> <span class="n">remaining</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
         <span class="k">except</span> <span class="n">NoItemsAvailableError</span><span class="p">:</span>
-            <span class="k">return</span> <span class="kc">True</span>
+            <span class="k">return</span> <span class="kc">False</span>  <span class="c1"># the engine ends a session whose items ran out</span>
         <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">numpy</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">item_bank</span><span class="o">.</span><span class="n">information</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">theta</span><span class="p">)[</span><span class="n">candidates</span><span class="p">])</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">min_info</span><span class="p">)</span>
 </pre></div>
 </div>
