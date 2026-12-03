@@ -83,7 +83,7 @@ package _catsim_ builds on, which installs with it and also holds the item respo
   [Extending catsim](https://douglasrizzo.com.br/catsim/extending.html) and
   [Embedding catsim](https://douglasrizzo.com.br/catsim/embedding-catsim.html).
 - [Techniques](https://douglasrizzo.com.br/catsim/api/techniques/index.html): each initialization,
-  selection, estimation and stopping method, with its formulas and sources.
+  selection, estimation, stopping and exposure-control method, with its formulas and sources.
 - The [tutorial notebooks](https://douglasrizzo.com.br/catsim/tutorials.html), which open in Colab.
 - The [API reference](https://douglasrizzo.com.br/catsim/api/index.html).
 - The [architecture decision records](https://douglasrizzo.com.br/catsim/architecture_decisions.html):

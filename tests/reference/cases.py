@@ -858,6 +858,15 @@ def _module_functions(module_name: str) -> set[str]:
   }
 
 
+# The exposure controls, whose concrete controls and functions need cases of their own.
+EXPOSURE_EXEMPT = {
+  "BaseExposureControl": "abstract",
+  "SympsonHetterControl": "added after adda72dc; tested in test_exposure.py, by hand-worked draws and a fixed point",
+  "calibrate": "added after adda72dc; tested in test_exposure.py against hand-worked updates",
+  "sympson_hetter_update": "added after adda72dc; tested in test_exposure.py against hand-worked updates",
+}
+
+
 # The strategy packages, each with its base class, the strategies the cases configure, the family
 # whose case names cover its other exports, and the exports exempt from cases.
 _STRATEGY_PACKAGES: dict[str, tuple[type, Callable[[], set[type]], str, dict[str, str]]] = {
@@ -880,8 +889,7 @@ _STRATEGY_PACKAGES: dict[str, tuple[type, Callable[[], set[type]], str, dict[str
     "initialization",
     INITIALIZATION_EXEMPT,
   ),
-  # catsim.exposure exports only its base class, so a concrete control it exports needs cases of its own.
-  "catsim.exposure": (BaseExposureControl, set, "whole_tests", {"BaseExposureControl": "abstract"}),
+  "catsim.exposure": (BaseExposureControl, set, "whole_tests", EXPOSURE_EXEMPT),
 }
 
 

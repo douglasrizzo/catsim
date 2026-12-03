@@ -38,7 +38,7 @@ gives the better design (`AGENTS.md`).
 
 <!-- backlog-index:start -->
 
-34 cards: 16 ready, 5 needs-research, 7 needs-decision, 2 blocked, 4 parked.
+33 cards: 15 ready, 5 needs-research, 7 needs-decision, 2 blocked, 4 parked.
 
 ## Waiting for the maintainer
 
@@ -72,7 +72,6 @@ gives the better design (`AGENTS.md`).
 | [Audit catsim against catR and mirtCAT](discovery/catr-mirtcat-audit.md) | discovery | research | ready | M |  |  |
 | [Build a live-testing package on catsim's public API](discovery/live-package.md) | discovery | research | needs-decision | XL |  |  |
 | [Method-author walkthrough - implement a planned technique from its card](discovery/method-author-walkthrough.md) | discovery | research | ready | M |  |  |
-| [Sympson-Hetter Exposure Control](exposure/sympson-hetter.md) | exposure | technique | ready | M |  | Chang & Ying (1999) walkthrough |
 
 ## Priority 3
 

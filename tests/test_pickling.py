@@ -19,7 +19,7 @@ from catsim.estimation import (
   OwenEstimator,
   WarmLikelihoodEstimator,
 )
-from catsim.exposure import BaseExposureControl
+from catsim.exposure import BaseExposureControl, SympsonHetterControl
 from catsim.initialization import BaseInitializer, FixedPointInitializer, NormalInitializer, UniformInitializer
 from catsim.selection import (
   AStratBBlockSelector,
@@ -147,6 +147,7 @@ STRATEGIES = [
     id="StochasticCurtailmentStopper-settings",
   ),
   pytest.param(StopRule(MaxLengthStopper(5), StandardErrorStopper(0.5), min_items=2), id="StopRule"),
+  pytest.param(SympsonHetterControl(np.linspace(0.0, 1.0, N_ITEMS)), id="SympsonHetterControl"),
 ]
 
 
@@ -193,6 +194,8 @@ def _outputs(strategy: object, item_bank: ItemBank) -> list[object]:
       return [strategy.stop(context) for context in _contexts(item_bank)]
     case BaseInitializer():
       return [strategy.initialize(item_bank=item_bank, rng=np.random.default_rng(seed)) for seed in range(3)]
+    case BaseExposureControl():
+      return [strategy.accept(context, item) for context in _contexts(item_bank) for item in (3, 8, 15)]
     case _:
       msg = f"no outputs defined for {type(strategy).__name__}"
       raise TypeError(msg)
