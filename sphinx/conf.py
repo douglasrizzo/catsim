@@ -177,6 +177,8 @@ redirects = {
   "api/techniques/selection/max-info-strat-selector": "stratified-selector.html",
   "api/techniques/stopping/min-error-stopper": "standard-error-stopper.html",
   "api/techniques/stopping/test-length-stopper": "max-length-stopper.html",
+  # A planned technique that is not in the backlog: the stopping techniques it would have joined.
+  "api/techniques/stopping/kl-stopper": "index.html",
   "api/techniques/estimation/numerical-search-estimator": "ml-estimator.html",
   # Planned work, including the planned techniques, is a card in backlog/ on GitHub.
   "planned-techniques": "https://github.com/douglasrizzo/catsim/tree/dev/backlog",
@@ -187,7 +189,6 @@ redirects = {
   "api/techniques/selection/mpwi-selector": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/selection/mpwi-selector.md",
   "api/techniques/selection/sympson-hetter-exposure": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/exposure/sympson-hetter.md",
   "api/techniques/stopping/glr-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/glr-stopper.md",
-  "api/techniques/stopping/kl-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/kl-stopper.md",
   "api/techniques/stopping/min-info-bank-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/min-info-bank-stopper.md",
   "api/techniques/stopping/predicted-sem-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/predicted-sem-stopper.md",
   "api/techniques/stopping/sprt-stopper": "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/sprt-stopper.md",

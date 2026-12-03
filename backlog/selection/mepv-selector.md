@@ -255,8 +255,10 @@ class MEPVSelector(BaseSelector):
 - The posterior comes from the context's responses at every call, as in MPWI; estimators keep no
   per-session posterior ({doc}`ADR-0007 </adr/0007-strategy-contracts>`). Each call costs two
   passes over a $Q \times$ candidates table, about twice MPWI's.
-- The import-linter exception that MPWI's spec relies on (`catsim.selection.weighted_info ->
-  catsim.estimation`) covers this selector too.
+- The predicted-SEM stopper needs the same kernel, and the stopping layer may not import the
+  selection layer: put `_expected_posterior_variance` in `irtlib.quadrature` as
+  `expected_posterior_variance`, next to `posterior_variance`, and call it from both (the
+  predicted-SEM card's implementation notes).
 - MPWI and MEPV share their arguments, constructor and repr; if Pylint's duplicate-code check
   flags them, share that code once rather than copying it.
 
