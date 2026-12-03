@@ -22,13 +22,13 @@ target a narrower range of abilities than most achievement tests
 ## Definition
 
 Let $C$ be the candidate items, those neither administered nor excluded, and $\tau$ the target
-standard error. The rule's standard error, $s$, is the standard deviation of the posterior of the
+standard error. The rule's standard error, $\sigma$, is the standard deviation of the posterior of the
 responses $\mathbf{u}$. The standard error predicted after candidate item $i$ is the square root of
 the item's predictive posterior variance, the objective of minimum expected posterior variance
 (MEPV) item selection {cite:p}`Choi2011{Method, "Stopping Criteria"}`:
 
 $$
-s_i^{+}
+\sigma_i^{+}
 =
 \left[
   \sum_{u_i \in \{0, 1\}} p(u_i \mid \mathbf{u})\,
@@ -42,15 +42,15 @@ $\mathrm{Var}(\theta \mid \mathbf{u}, u_i)$ the variance of the posterior after 
 predicted reduction is
 
 $$
-\Delta = \max_{i \in C} \left( s - s_i^{+} \right).
+\Delta = \max_{i \in C} \left( \sigma - \sigma_i^{+} \right).
 $$
 
 With two thresholds, $H^{+}$ (hyper) and $H^{-}$ (hypo), the test stops when
 
 $$
-\Delta < H^{+} \ \text{if}\ s < \tau,
+\Delta < H^{+} \ \text{if}\ \sigma < \tau,
 \qquad
-\Delta < H^{-} \ \text{if}\ s \ge \tau .
+\Delta < H^{-} \ \text{if}\ \sigma \ge \tau .
 $$
 
 {cite:t}`Choi2011{Method, "Stopping Criteria"}` state it with $H^{+} = 0.03$ and $H^{-} = 0.01$:
@@ -74,12 +74,12 @@ rule = StopRule(PSERStopper(0.3), MaxLengthStopper(15), min_items=3)
 
 ### Computation
 
-The stopper computes $s$ and $s_i^{+}$, with
+The stopper computes $\sigma$ and $\sigma_i^{+}$, with
 {py:func}`irtlib.quadrature.expected_posterior_variance`, from its own posterior, on a grid and
 under a prior that default to the {doc}`EAP estimator's </api/techniques/estimation/eap-estimator>`:
 121 nodes from −6 to 6 and the standard normal. {cite:t}`Choi2011{Method, "CAT Simulations"}`
-estimated ability by EAP under a standard normal prior, so their standard error is this $s$, and
-with the EAP estimator on the same grid and prior, $s$ is exactly the standard error the session
+estimated ability by EAP under a standard normal prior, so their standard error is this $\sigma$, and
+with the EAP estimator on the same grid and prior, $\sigma$ is exactly the standard error the session
 reports. With another estimator, such as maximum likelihood, the stopper still judges the
 posterior's standard deviation, not the standard error the estimator reports.
 
