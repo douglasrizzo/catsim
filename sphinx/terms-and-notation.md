@@ -43,7 +43,7 @@ excluded items
 : Items a session must not be given although it has not had them, such as the items its exposure
   control declined. They do not count toward the test length. In the API: `excluded_items`.
 
-candidate items
+candidate items $C$
 : The items a selector may still choose: those neither administered nor excluded. A selector may
   narrow them further, for example to the items below its exposure cap. In these pages a
   *candidate* is always an item, never an examinee. In the API: the `candidates` of the selection

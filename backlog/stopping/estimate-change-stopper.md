@@ -72,5 +72,5 @@ convergence. That is the method's behaviour, not a bug; the technique page shoul
 
 ## Related
 
-- The minimum-information stopper the same study needed already has a spec:
-  [min-info-bank-stopper](min-info-bank-stopper.md).
+- The minimum-information stopper the same study needed is `MinInfoInBankStopper`
+  ([its page](../../sphinx/api/techniques/stopping/min-info-bank-stopper.md)).

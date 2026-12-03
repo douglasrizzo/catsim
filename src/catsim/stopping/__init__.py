@@ -1,5 +1,6 @@
 """Stopping criteria components for CAT."""
 
+from .bank import MinInfoInBankStopper
 from .base import BaseStopper
 from .length import MaxLengthStopper
 from .precision import ConfidenceIntervalStopper, StandardErrorStopper
@@ -9,6 +10,7 @@ __all__ = [
   "BaseStopper",
   "ConfidenceIntervalStopper",
   "MaxLengthStopper",
+  "MinInfoInBankStopper",
   "StandardErrorStopper",
   "StopRule",
 ]

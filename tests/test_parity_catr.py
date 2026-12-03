@@ -50,7 +50,14 @@ from catsim.selection import (
   UrrySelector,
 )
 from catsim.selection.progressive import _position_weight  # noqa: PLC2701 - the selectors expose no weight
-from catsim.stopping import BaseStopper, ConfidenceIntervalStopper, MaxLengthStopper, StandardErrorStopper, StopRule
+from catsim.stopping import (
+  BaseStopper,
+  ConfidenceIntervalStopper,
+  MaxLengthStopper,
+  MinInfoInBankStopper,
+  StandardErrorStopper,
+  StopRule,
+)
 from tests.banks import two_pl_bank
 from tests.generators import DeterministicRNG
 
@@ -122,6 +129,19 @@ _ONE_ITEM_TEST = (
   "ADR-0019: a one-item test is at its last position from the start, with weight 1; catR gives weight 0 at the "
   "first position whatever the test length"
 )
+_MIN_INFO_AT = (
+  "MinInfoInBankStopper goes on while an item gives at least min_info, as Dodd, Koch and De Ayala (1989, p. 136) "
+  "stop when no item has an information of 'at least .50'; catR's minInfo rule also stops when the largest "
+  "information equals its threshold"
+)
+_MIN_INFO_EXHAUSTED = (
+  "ADR-0010: a session whose items run out ends with NO_ITEMS, from the engine, so MinInfoInBankStopper does not "
+  "hold when no item is left; catR's minInfo rule takes the maximum of no information, -Inf, and stops"
+)
+_MIN_INFO_EXCLUDED = (
+  "MinInfoInBankStopper judges the items the session can still be given, neither administered nor excluded; "
+  "randomCAT passes catR's minInfo rule every item not yet administered, the unavailable ones of nAvailable included"
+)
 
 # Each test's cases that catsim departs from on purpose, by case id, with the reason: the case must fail its assertion.
 _DEPARTURES: dict[str, dict[str, str]] = {
@@ -139,6 +159,11 @@ _DEPARTURES: dict[str, dict[str, str]] = {
     "ml_constant_default/three_incorrect": _CONSTANT_DEFAULT,
   },
   "selection": {"kl/two_items": _KL_LIKELIHOOD},
+  "stopping": {
+    "min_info/at": _MIN_INFO_AT,
+    "min_info/no_item_left": _MIN_INFO_EXHAUSTED,
+    "min_info/excluded_item": _MIN_INFO_EXCLUDED,
+  },
   "values": {"mei/two_items": _MEI_WHOLE_TEST},
   "trapezoid_values": {
     f"mlwi/{context}": _MLWI_VALUES for context in ("start", "two_items", "five_items", "all_correct")
@@ -166,6 +191,7 @@ _DEPARTURE_DATA = {
   "values": _SELECTION,
   "trapezoid_values": _SELECTION,
   "schedule": _SELECTION,
+  "stopping": _STOPPING,
   "whole_test_estimates": _WHOLE_TESTS,
   "whole_test_standard_errors": _WHOLE_TESTS,
 }
@@ -461,15 +487,23 @@ def _stopper(rule: str, threshold: float, alpha: float) -> BaseStopper:
     return MaxLengthStopper(int(threshold))
   if rule == "precision":
     return StandardErrorStopper(threshold)
+  if rule == "minInfo":
+    return MinInfoInBankStopper(threshold)
   return ConfidenceIntervalStopper([threshold], confidence=1 - alpha)
 
 
+# The bank of the cases whose rules ignore it, of which the first n_items are administered.
+_STOPPING_BANK = two_pl_bank([1.0] * 12, np.linspace(-2, 2, 12).tolist())
+
+
 class TestStoppers:
-  """catR's checkStopRule with the length, precision and classification rules, against catsim's stoppers.
+  """catR's checkStopRule with the length, precision, classification and minInfo rules, against catsim's stoppers.
 
   catR stops as soon as any of its rules holds, as a StopRule of the matching stoppers does. Its classification rule
   takes one threshold, the ConfidenceIntervalStopper with a single bound; several classification rules stop once the
-  interval clears any one threshold, a StopRule of single-bound stoppers.
+  interval clears any one threshold, a StopRule of single-bound stoppers. Its minInfo rule is the
+  MinInfoInBankStopper, given the items that randomCAT passes it, those not yet administered; a case's excluded items
+  are among those, and the context excludes them.
   """
 
   @pytest.mark.parametrize("case", _cases(_STOPPING, "stopping"))
@@ -478,18 +512,22 @@ class TestStoppers:
 
     No classification case sits exactly on its boundary: R's qnorm and SciPy's ndtri differ by a few units in the
     last place, so an interval that ends exactly on the threshold in one package does not in the other. The cases 1e-9
-    either side of it check where the boundary is.
+    either side of it check where the boundary is. The minInfo cases put the most informative remaining item 1e-9
+    either side of the threshold too, which an information computed otherwise than catR's Ii would cross, and exactly
+    on it with an item whose information is exact in both packages.
     """
     stoppers = [
       _stopper(rule, threshold, case["alpha"])
       for rule, threshold in zip(case["rules"], case["thresholds"], strict=True)
     ]
     n_items = case["n_items"]
+    has_bank = "bank" in case
     context = StepContext(
-      item_bank=two_pl_bank([1.0] * 12, np.linspace(-2, 2, 12).tolist()),
+      item_bank=ItemBank(np.array(_STOPPING["banks"][case["bank"]], dtype=float)) if has_bank else _STOPPING_BANK,
       rng=np.random.default_rng(0),
-      administered_items=tuple(range(n_items)),
+      administered_items=tuple(case["administered"]) if has_bank else tuple(range(n_items)),
       responses=(True,) * n_items,
+      excluded_items=tuple(case["excluded"]) if has_bank else (),
       theta=float(case["theta"]),
       se=float(case["se"]),
     )
@@ -536,11 +574,11 @@ class TestWholeTests:
   """catR's randomCAT on recorded responses (level 2), against catsim's simulate on the same response patterns.
 
   Each case is one recorded examinee's test with MFI, bOpt or MLWI selection, the ML, BM, EAP or WL estimator that
-  _estimator builds, and catR's precision and length rules. catR starts with no early item at ability 0, as catsim's
-  FixedPointInitializer(0) does; generate.R checks that catR's default start, one early item that startItems chooses at
-  ability 0 by the test's own criterion, gives the same MFI and bOpt tests. It also checks that every choice and
-  stopping decision survives a change of the estimate by the estimates' tolerance, so the cases do not hinge on the
-  last digits.
+  _estimator builds, and catR's precision and length rules, or, for the MFI configurations named "_min_info", its
+  minInfo and length rules. catR starts with no early item at ability 0, as catsim's FixedPointInitializer(0) does;
+  generate.R checks that catR's default start, one early item that startItems chooses at ability 0 by the test's own
+  criterion, gives the same MFI and bOpt tests. It also checks that every choice and stopping decision survives a
+  change of the estimate by the estimates' tolerance, so the cases do not hinge on the last digits.
   """
 
   @pytest.mark.parametrize("case", _cases(_WHOLE_TESTS, "whole_test_items"))
