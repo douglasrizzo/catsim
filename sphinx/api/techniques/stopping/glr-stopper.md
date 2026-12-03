@@ -94,8 +94,8 @@ The stopper departs from {cite:t}`Bartroff2008` in four ways:
    * - ``indifference``
      - ``0.2``
      - Half-width :math:`\delta` of the indifference region, positive and finite.
-       The default is the .2 of :cite:t:`Finkelman2008{p. 457}`, who took it from
-       one of the simulations of :cite:t:`Eggen1999`;
+       The default is the .2 of :cite:t:`Finkelman2008{p. 457}`,
+       who chose it following :cite:t:`Eggen1999`;
        :cite:t:`Bartroff2008{Section 3.1}` used .25.
    * - ``alpha``
      - ``0.05``

@@ -112,8 +112,8 @@ the stopper keeps the standard formulation.
    * - ``indifference``
      - ``0.2``
      - Half-width :math:`\delta` of the indifference region, positive and finite.
-       The default is the .2 of :cite:t:`Finkelman2008{p. 457}`, who took it from
-       one of the simulations of :cite:t:`Eggen1999`.
+       The default is the .2 of :cite:t:`Finkelman2008{p. 457}`,
+       who chose it following :cite:t:`Eggen1999`.
    * - ``alpha``, ``beta``
      - ``0.05``
      - Nominal error rates :math:`\alpha` and :math:`\beta`, as for the SPRT
@@ -134,13 +134,15 @@ the stopper keeps the standard formulation.
 The stopper holds at `max_items` items by itself, so its
 {class}`~catsim.stopping.StopRule` needs no
 {class}`~catsim.stopping.MaxLengthStopper`, as in
-`StopRule(StochasticCurtailmentStopper(0.0, max_items=30), min_items=5)`. A
-stopper in the same rule that ends a test earlier, such as a shorter length cap,
-does not change what the stopper predicts: the decision forced at `max_items`
-items, which such a test never reaches. `classify` gives each session's interim decision, the forced one at `max_items`
-({ref}`classifying-examinees`). A bank that runs out before `max_items` items does
-not by itself make the stopper hold: the engine ends such a session
-({doc}`ADR-0010 </adr/0010-how-a-session-ends>`).
+`StopRule(StochasticCurtailmentStopper(0.0, max_items=30), min_items=5)`. Keep
+`min_items` at or below `max_items`: the rule holds every test to `min_items`
+items, past the stopper's `max_items` if need be. A stopper in the same rule that
+ends a test earlier, such as a shorter length cap, does not change what the
+stopper predicts, which is the decision forced at `max_items` items; a test ended
+earlier never reaches it. `classify` gives each session's interim decision, the
+forced one at `max_items` ({ref}`classifying-examinees`). A bank that runs out
+before `max_items` items does not by itself make the stopper hold: the engine
+ends such a session ({doc}`ADR-0010 </adr/0010-how-a-session-ends>`).
 
 The computed probability can be off in either direction: too low when the items
 given carry less information about the region around the cut score than the
