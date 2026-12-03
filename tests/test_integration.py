@@ -148,7 +148,7 @@ def test_cluster_selector_completes_runs(method: str) -> None:
       9,
       id="confidence_interval",
     ),
-    pytest.param(StopRule(MinInfoInBankStopper(0.25), MaxLengthStopper(9), min_items=3), 3, 9, id="min_info"),
+    pytest.param(StopRule(MinInfoInBankStopper(0.7), MaxLengthStopper(9), min_items=3), 3, 9, id="min_info"),
   ],
 )
 def test_stoppers_complete_runs(stopper: BaseStopper, expected_min: int, expected_max: int) -> None:
