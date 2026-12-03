@@ -191,11 +191,11 @@ class SPRTStopper(BaseStopper):
 class GLRStopper(BaseStopper):
   r"""Stop once a generalized likelihood ratio at the current estimate places the examinee on one side of a cut score.
 
-  Two statistics compare the likelihood of the responses at the current estimate with that at either
+  Two statistics compare the likelihood of the responses at the estimate ``theta`` with that at each
   end of an indifference region around the cut score, and the test stops once either reaches the
-  threshold. The estimate is the context's ``theta``, which the method takes to be the
-  maximum-likelihood estimate, so pair the stopper with an ML estimator; a context built by hand must
-  set it. :meth:`classify` gives the side of the cut, also for a test that a length cap ended first.
+  threshold. The method takes ``theta`` to be the maximum-likelihood estimate, so pair the stopper
+  with an ML estimator. :meth:`classify` gives the side of the cut, also for a test that a length cap
+  ended.
 
   Parameters
   ----------
@@ -205,17 +205,17 @@ class GLRStopper(BaseStopper):
       Half-width :math:`\delta` of the indifference region around the cut score. Must be positive and
       finite. Default is 0.2.
   alpha : float, optional
-      Nominal error rate, in (0, 1), from which the default threshold, :math:`\log(1/\alpha)`, comes.
-      Default is 0.05.
+      Sets the default threshold, :math:`\log(1/\alpha)`, and nothing else: with one threshold for both
+      decisions, it sets neither error rate. Must be in (0, 1). Default is 0.05.
   threshold : float or None, optional
-      Threshold of both statistics, in place of the one from `alpha`. Must be positive. Default is
-      None.
+      Threshold of both statistics, in place of the one from `alpha`. Must be positive and finite.
+      Default is None.
 
   Raises
   ------
   ValueError
       If `cut_score` is not finite, `indifference` is not positive and finite, `alpha` is not in
-      (0, 1), or `threshold` is not positive.
+      (0, 1), or `threshold` is not positive and finite.
 
   Notes
   -----
@@ -258,8 +258,9 @@ class GLRStopper(BaseStopper):
     if not 0 < self.alpha < 1:
       msg = f"alpha must be in (0, 1), got {self.alpha}"
       raise ValueError(msg)
-    if self.threshold is not None and not self.threshold > 0:
-      msg = f"threshold must be positive, got {self.threshold}"
+    # an infinite threshold would make a stopper that never holds
+    if self.threshold is not None and not 0 < self.threshold < math.inf:
+      msg = f"threshold must be positive and finite, got {self.threshold}"
       raise ValueError(msg)
 
   @property
@@ -276,7 +277,7 @@ class GLRStopper(BaseStopper):
     ----------
     context : StepContext
         The session, of which the administered items, the responses and the estimate ``theta`` are
-        read.
+        read; a context built by hand must set ``theta``.
 
     Returns
     -------

@@ -443,10 +443,11 @@ class TestGLRStopper:
     with pytest.raises(ValueError, match=r"alpha must be in \(0, 1\)"):
       GLRStopper(0.0, alpha=alpha)
 
-  @pytest.mark.parametrize("threshold", [0.0, -1.0, math.nan])
-  def test_rejects_a_threshold_that_is_not_positive(self, threshold: float) -> None:
-    """A threshold of 0 or less, which a statistic of 0 reaches before any response, or NaN is accepted."""
-    with pytest.raises(ValueError, match="threshold must be positive"):
+  @pytest.mark.parametrize("threshold", [0.0, -1.0, math.nan, math.inf])
+  def test_rejects_a_threshold_that_is_not_positive_and_finite(self, threshold: float) -> None:
+    """A threshold of 0 or less, which a statistic of 0 reaches before any response, an infinite one, which no
+    statistic reaches, or NaN is accepted."""
+    with pytest.raises(ValueError, match="threshold must be positive and finite"):
       GLRStopper(0.0, threshold=threshold)
 
   def test_threshold_overrides_the_one_from_alpha(self) -> None:

@@ -16,9 +16,10 @@ the current ability estimate, so the statistic "self-tunes" to the information
 about the examinee's ability accumulating in the estimate
 {cite:p}`Bartroff2008{Section 2.1}`. In their simulations with a maximum of 50
 items, the GLR test classified about as many examinees below the cut as a
-truncated SPRT whose final threshold was adjusted to the nominal error rate, and
-was about half as long for examinees at or above the upper end of the
-indifference region {cite:p}`Bartroff2008{Section 3.1, Table 2}`.
+truncated SPRT whose final threshold was adjusted to the nominal error rate, at
+every ability up to the upper end of the indifference region, and was about half
+as long for examinees at or above that end
+{cite:p}`Bartroff2008{Section 3.1, Table 2}`.
 
 ## Definition
 
@@ -42,12 +43,12 @@ $$
 
 $\Lambda_n^{+}$ weighs the evidence against the abilities below the region, and
 $\Lambda_n^{-}$ the evidence against those above it. Before the maximum length
-$N$, the test stops and classifies below the cut if $\Lambda_n^{-} \ge A$, and
+$n_{\max}$, the test stops and classifies below the cut if $\Lambda_n^{-} \ge A$, and
 above the cut if $\Lambda_n^{+} \ge B$
 {cite:p}`Bartroff2008{Equations 8 and 9}`; if both hold, which happens only when
 the thresholds are artificially small, it classifies above the cut
-{cite:p}`Bartroff2008{Section 2.1}`. At $n = N$ it classifies below the cut if
-and only if $\hat{\theta}_N < \theta_c + \delta$ and $\Lambda_N^{-} \ge C$
+{cite:p}`Bartroff2008{Section 2.1}`. At $n = n_{\max}$ it classifies below the
+cut if and only if $\hat{\theta}_n < \theta_c + \delta$ and $\Lambda_n^{-} \ge C$
 {cite:p}`Bartroff2008{Equation 10}`. Unlike the SPRT statistic, both statistics
 can be positive while $\hat{\theta}_n$ lies inside the indifference region, so
 the test can stop there, where either classification is acceptable.
@@ -56,8 +57,8 @@ The stopper departs from {cite:t}`Bartroff2008` in four ways:
 
 - **Alternative.** Bartroff et al. compare with the *implied alternative*
   $\theta_-^{(N)}$, the ability below $\theta_+$ against which the fixed-length
-  likelihood ratio test of $N$ items has the error rates $\alpha$ and $\beta$,
-  rather than with $\theta_-$
+  likelihood ratio test of their maximum length $N$ has both of their target
+  error rates, rather than with $\theta_-$
   {cite:p}`Bartroff2008{Section 2.1}`; the stopper uses $\theta_c - \delta$, as
   the SPRT does.
 - **Thresholds.** Wald's approximations do not apply to GLR statistics, so
@@ -66,12 +67,12 @@ The stopper departs from {cite:t}`Bartroff2008` in four ways:
   {cite:p}`Bartroff2008{Section 2.1, Equations 11-19}`; in their example,
   $A = 3.7$, $B = 3.3$ and $C = 1.4$ for error rates of .05 and $N = 50$
   {cite:p}`Bartroff2008{Section 3.1}`. The stopper's default is one uncalibrated
-  threshold for both decisions, $\log(1/\alpha)$, about 3.0 at $\alpha = .05$;
-  `threshold` replaces it.
-- **Minimum length.** Bartroff et al. allow stopping only after $\rho N$ items,
-  5 in their example {cite:p}`Bartroff2008{Section 3.1}`; a
+  threshold for both decisions, $\log(1/\alpha)$ from the parameter `alpha`,
+  about 3.0 at $\alpha = .05$; `threshold` replaces it.
+- **Minimum length.** Bartroff et al. allow stopping only from item $\rho N$, a
+  fraction $\rho$ of their maximum length, 5 in their example {cite:p}`Bartroff2008{Section 3.1}`; a
   {class}`~catsim.stopping.StopRule`'s `min_items` plays that role.
-- **Maximum length.** The stopper does not know $N$. A test that a length cap
+- **Maximum length.** The stopper does not know $n_{\max}$. A test that a length cap
   ends with neither statistic at the threshold is classified by the side of the
   cut score on which $\hat{\theta}_n$ lies, instead of by Equation 10; a
   $\hat{\theta}_n$ exactly at the cut score classifies below it.
@@ -95,13 +96,14 @@ The stopper departs from {cite:t}`Bartroff2008` in four ways:
        :cite:t:`Bartroff2008{Section 3.1}` used .25.
    * - ``alpha``
      - ``0.05``
-     - Nominal error rate, in (0, 1), from which the default threshold
-       :math:`\log(1/\alpha)` comes.
+     - In (0, 1). Sets the default threshold, :math:`\log(1/\alpha)`, and
+       nothing else: with one threshold for both decisions, it sets neither error
+       rate.
    * - ``threshold``
      - ``None``
-     - Threshold of both statistics, positive, in place of the one from ``alpha``:
-       for example one calibrated by simulation to the error rates a study
-       targets.
+     - Threshold of both statistics, positive and finite, in place of the one
+       from ``alpha``: for example one calibrated by simulation to the error rates
+       a study targets.
 ```
 
 ## Behavior and Comparison
@@ -117,11 +119,14 @@ statistics are those of that estimate. Bartroff et al. chose each item by its
 Fisher information at the maximum-likelihood estimate, and at the cut score while
 that estimate did not exist {cite:p}`Bartroff2008{Section 3.1}`.
 
-The default threshold is not calibrated, so the error rates of a test that uses
-it are not $\alpha$; for error rates of .05, Bartroff et al.'s calibrated
-thresholds were 3.3 to 3.8, against the default's $\log 20 \approx 3.0$
-{cite:p}`Bartroff2008{Sections 3.1 and 3.2}`. For a target error rate, find the
-threshold by simulation, as they did, and pass it as `threshold`. Combine the stopper with a length cap and a minimum length in a
+The default threshold is not calibrated: `alpha` sets it, not the error rates of
+the test. For target error rates of .05, Bartroff et al.'s calibrated $A$ and $B$
+were 3.3 to 3.8 and their $C$ 1.4 to 1.47
+{cite:p}`Bartroff2008{Sections 3.1 and 3.2}`, but for statistics against their
+implied alternative rather than $\theta_c - \delta$, so they do not carry over to
+this stopper. For target error rates, find the threshold by simulation, as they
+did, and pass it as `threshold`. Combine the stopper with a length cap and a
+minimum length in a
 {class}`~catsim.stopping.StopRule`, such as
 `StopRule(GLRStopper(cut_score=0.0), MaxLengthStopper(50), min_items=5)`, which
 gives Bartroff et al.'s lengths; `classify` then gives each session's
@@ -146,9 +151,9 @@ the likelihood-ratio rules with the confidence-interval stopper.
 2. A statistic at the threshold classifies on its side of the cut score; when
    both reach it, the examinee is classified above the cut score.
 3. The stopper never holds before the first response.
-4. A test that another stopper, or the end of the item bank, ended first is
-   classified above the cut score if the estimate is above it, and below it
-   otherwise.
+4. A test that another stopper, or the end of the item bank, ended first, with
+   neither statistic at the threshold, is classified above the cut score if the
+   estimate is above it, and below it otherwise.
 5. The same items, responses and estimate give the same decision and
    classification; another estimate gives other statistics.
 
