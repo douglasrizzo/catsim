@@ -117,9 +117,9 @@ class TestMLEstimatorEstimate:
   def test_bounded_search_honors_tol(self) -> None:
     """A tol of 1e-10 takes more evaluations than one of 1e-2, and finds the maximum to within 1e-7.
 
-    The default bounded method used to ignore tol and always stop at SciPy's default of 1e-5. The
-    evaluation counts catch an estimator that ignores tol, which takes as many at both tolerances; they
-    differ by a few only, since the search scans a grid before it refines. The reference is
+    A bounded search that ignores tol stops at SciPy's default of 1e-5 and takes as many evaluations
+    at both tolerances, which the counts catch; they differ by a few only, since the search scans a
+    grid before it refines. The reference is
     `_likelihood_maximum`, written out in this module: this likelihood is flat at its maximum, near
     -5.18, so a search on its values cannot serve, and SciPy's bounded search with xatol=1e-12 stops
     7e-7 away from it.
@@ -135,7 +135,9 @@ class TestMLEstimatorEstimate:
       for estimator in (coarse, fine)
     ]
 
-    coarse_evaluations, fine_evaluations = (estimate.evaluations or 0 for estimate in estimates)
+    coarse_evaluations, fine_evaluations = (estimate.evaluations for estimate in estimates)
+    assert coarse_evaluations is not None
+    assert fine_evaluations is not None
     assert estimates[1].theta == pytest.approx(reference, abs=1e-7)
     assert coarse_evaluations < fine_evaluations
 
