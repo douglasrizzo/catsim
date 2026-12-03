@@ -72,7 +72,8 @@ irtlib page with `` {external+irtlib:doc}`Maximum Likelihood <methods/ability/ml
 - An **ability estimator's** definition, standard error and computation live on its method page in
   irtlib's documentation (ADR-0024). catsim's estimator page says in words what the estimate is,
   links irtlib's page, and gives what catsim adds: Dodd's step, the finite-estimate contract, the
-  estimator's behaviour in a test and its catR parity.
+  estimator's behaviour in a test and its catR parity. An estimator irtlib does not have, such as
+  Owen's sequential estimator, keeps its definition on catsim's technique page.
 - The method's **docstring** says in one sentence what the method computes, in words, then gives
   the call contract and links the page: "The root of Warm's modified score equation, which removes
   the MLE's first-order bias; see the WLE page."
@@ -121,7 +122,7 @@ do not re-explain it. The map names ADRs by topic.
 | Custom strategies: `StepContext`, `Estimate`, the base classes and their helpers | "Extending catsim" guide | the custom-strategies notebook |
 | How a simulation counts exposure rates (their denominator) | `simulate` docstring | the exposure-rates ADR for why; "Embedding catsim" for the rates an application passes |
 | A method's definition, parameters and behaviour | its technique page | its docstring (one link) |
-| An ability estimator's definition, standard error and computation | its method page in irtlib's documentation | catsim's estimator page (a link) |
+| An ability estimator's definition, standard error and computation | its method page in irtlib's documentation, or catsim's technique page for an estimator irtlib does not have | catsim's estimator page (a link) |
 | What catsim's estimators add: Dodd's step, finite estimates, behaviour in a test | the estimator's technique page | the estimation index; the ability-scale ADR for why |
 | The WLE's standard error against Warm's corrected one | irtlib's Weighted Likelihood page | the WLE technique page (its effect on a stopper) |
 | Estimates within $[-6, 6]$; all-correct and all-incorrect patterns | estimation index page | the ability-scale ADR for why |

@@ -15,15 +15,35 @@ from ..context import Estimate
 from .base import BaseEstimator, _session_estimate
 
 if TYPE_CHECKING:
+  from irtlib.typing import FloatArray
+
   from ..context import StepContext
 
 __all__ = ["EAPEstimator", "MAPEstimator", "OwenEstimator"]
 
 # The fewest nodes of the local grid of an update of OwenEstimator, as MLWISelector's grid.
 _MIN_LOCAL_NODES = 5
-# The smallest standard deviation OwenEstimator carries to its next update. An item steep enough to put the whole
-# posterior on one node of the local grid gives a standard deviation that rounds to 0, whose grid would have no width.
+# The smallest standard deviation of OwenEstimator's prior and of the approximation it carries to its next update. A
+# grid a few such SDs wide still has width at the extremes of the ability scale, where floating-point spacing is ~1e-15.
 _MIN_SD = 1e-5
+# The most grids one update of OwenEstimator sums over; the last one gives the update when none passes its check.
+_MAX_GRIDS = 30
+# How many times wider than half_width standard deviations either side of the update's mean a grid of an update of
+# OwenEstimator may be, so that its nodes resolve the update.
+_MAX_WIDTH_RATIO = 1.5
+
+
+def _first_grid(mean: float, sd: float, item: FloatArray, *, response: bool, half_width: float) -> tuple[float, float]:
+  """Return the ends of the first grid of an update of OwenEstimator."""
+  # The log-likelihood's slope lies between 0 and the discrimination, so the response moves the posterior by at most
+  # a * sd**2 its way; and the likelihood levels off past the difficulty, so the posterior's mode lies within about one
+  # sd past it. The grid reaches half_width standard deviations past the mean, and past the nearer of the two on the
+  # response's side.
+  a, b = float(item[0]), float(item[1])
+  toward = b - mean if response else mean - b
+  reach = min(a * sd * sd, max(toward, 0.0) + sd)
+  low, high = mean - half_width * sd, mean + half_width * sd
+  return (low, high + reach) if response else (low - reach, high)
 
 
 class EAPEstimator(BaseEstimator):
@@ -180,29 +200,29 @@ class OwenEstimator(BaseEstimator):
   Each response, in administration order, turns the current normal approximation, at first the
   prior, into the normal with the mean and standard deviation of that approximation times the
   response's likelihood; see :doc:`/api/techniques/estimation/owen-estimator`. Each update is
-  irtlib's EAP estimate on a grid of ``n_nodes`` nodes spanning ``half_width`` standard deviations
-  either side of the mean. The estimator keeps nothing between calls: each call replays the
-  context's responses from the prior.
+  irtlib's EAP estimate on grids of ``n_nodes`` nodes: the first reaches ``half_width`` standard
+  deviations of the approximation either side of its mean, and the next ones are recentred on the
+  update until its mean, ``half_width`` of its standard deviations either side, fits in one. The
+  estimator keeps nothing between calls: each call replays the context's responses from the prior.
 
   Parameters
   ----------
   prior_mean : float, optional
-      Mean of the normal prior. Default is 0.
+      Mean of the normal prior, in ``[THETA_MIN_EXTENDED, THETA_MAX_EXTENDED]``. Default is 0.
   prior_sd : float, optional
-      Standard deviation of the normal prior. Default is 1.
+      Standard deviation of the normal prior, at least 1e-5. Default is 1.
   n_nodes : int, optional
-      Number of nodes of the grid of each update, both ends included. Default is 21.
+      Number of nodes of each grid of an update, both ends included. Default is 21.
   half_width : float, optional
-      Half the width of the grid of each update, in standard deviations of the approximation it
-      updates. Default is 5.
+      How many standard deviations a grid reaches either side of the mean, at least 1. Default is 5.
 
   Raises
   ------
   TypeError
       If ``n_nodes`` is not an integer.
   ValueError
-      If ``prior_mean`` is not finite, ``prior_sd`` or ``half_width`` is not finite and positive,
-      or ``n_nodes`` is below 5.
+      If ``prior_mean`` is not on the ability scale, ``prior_sd`` is not finite and at least 1e-5,
+      ``half_width`` is not finite and at least 1, or ``n_nodes`` is below 5.
 
   Examples
   --------
@@ -225,18 +245,18 @@ class OwenEstimator(BaseEstimator):
   def __init__(
     self, prior_mean: float = 0.0, prior_sd: float = 1.0, n_nodes: int = 21, half_width: float = 5.0
   ) -> None:
-    if not math.isfinite(prior_mean):
-      msg = f"prior_mean must be finite, got {prior_mean}"
+    if not THETA_MIN_EXTENDED <= prior_mean <= THETA_MAX_EXTENDED:
+      msg = f"prior_mean must be in [{THETA_MIN_EXTENDED}, {THETA_MAX_EXTENDED}], got {prior_mean}"
       raise ValueError(msg)
-    if not (math.isfinite(prior_sd) and prior_sd > 0):
-      msg = f"prior_sd must be positive and finite, got {prior_sd}"
+    if not (math.isfinite(prior_sd) and prior_sd >= _MIN_SD):
+      msg = f"prior_sd must be finite and at least {_MIN_SD}, got {prior_sd}"
       raise ValueError(msg)
     n_nodes = _integer("n_nodes", n_nodes)
     if n_nodes < _MIN_LOCAL_NODES:
       msg = f"n_nodes must be at least {_MIN_LOCAL_NODES}, got {n_nodes}"
       raise ValueError(msg)
-    if not (math.isfinite(half_width) and half_width > 0):
-      msg = f"half_width must be positive and finite, got {half_width}"
+    if not (math.isfinite(half_width) and half_width >= 1):
+      msg = f"half_width must be finite and at least 1, got {half_width}"
       raise ValueError(msg)
     self._prior_mean = float(prior_mean)
     self._prior_sd = float(prior_sd)
@@ -257,8 +277,8 @@ class OwenEstimator(BaseEstimator):
 
     The estimate is the mean, kept within ``[THETA_MIN_EXTENDED, THETA_MAX_EXTENDED]``; the updates
     carry the mean itself. With no administered item, the estimate and its standard error are the
-    prior's mean and standard deviation. The evaluation count adds up the nodes of every update's
-    grid.
+    prior's mean and standard deviation. The evaluation count adds up the nodes of every grid of
+    every update.
 
     Parameters
     ----------
@@ -274,10 +294,28 @@ class OwenEstimator(BaseEstimator):
     mean, sd, evaluations = self._prior_mean, self._prior_sd, 0
     items = context.item_bank.get_items(context.administered_items)
     for item, response in zip(items, context.responses, strict=True):
-      grid = QuadratureGrid.uniform(self._n_nodes, mean - self._half_width * sd, mean + self._half_width * sd)
-      update = ability.expected_a_posteriori(
-        [[response]], item[numpy.newaxis], grid=grid, log_prior=normal_log_prior(mean, sd)
-      )
-      mean, sd = float(update.theta[0]), max(float(update.standard_errors[0]), _MIN_SD)
-      evaluations += int(update.evaluations[0])
+      mean, sd, count = self._update(mean, sd, item, response=response)
+      evaluations += count
     return Estimate(theta=min(max(mean, THETA_MIN_EXTENDED), THETA_MAX_EXTENDED), se=sd, evaluations=evaluations)
+
+  def _update(self, mean: float, sd: float, item: FloatArray, *, response: bool) -> tuple[float, float, int]:
+    """Return the mean and SD of N(mean, sd^2) times one response's likelihood, and the nodes evaluated."""
+    half_width = self._half_width
+    low, high = _first_grid(mean, sd, item, response=response, half_width=half_width)
+    evaluations = 0
+    for _ in range(_MAX_GRIDS):
+      update = ability.expected_a_posteriori(
+        [[response]],
+        item[numpy.newaxis],
+        grid=QuadratureGrid.uniform(self._n_nodes, low, high),
+        log_prior=normal_log_prior(mean, sd),
+      )
+      evaluations += int(update.evaluations[0])
+      new_mean, new_sd = float(update.theta[0]), float(update.standard_errors[0])
+      width, reach = high - low, half_width * new_sd
+      slack = width / (self._n_nodes - 1) / 2
+      if low - slack <= new_mean - reach and new_mean + reach <= high + slack and width <= _MAX_WIDTH_RATIO * 2 * reach:
+        break
+      half = max(reach, width / 4)
+      low, high = new_mean - half, new_mean + half
+    return new_mean, max(new_sd, _MIN_SD), evaluations

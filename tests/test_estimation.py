@@ -923,30 +923,69 @@ class TestOwenEstimator:
       pytest.approx(moments, abs=1e-9) for moments in reference[1:]
     ]
 
-  def test_each_update_sums_over_its_grid_around_the_mean_of_the_approximation(self) -> None:
-    """Each update weighs n_nodes equally spaced nodes, half_width SDs either side of the current mean.
+  @pytest.mark.parametrize(
+    ("prior", "item", "correct", "grid"),
+    [
+      # The response moves the mean at most past the difficulty and one SD: 0.6 + 1 is nearer than 0.5 + 2 * 1^2.
+      pytest.param((0.5, 1.0), [2.0, 0.6, 0.0, 1.0], True, (-4.5, 6.6), id="correct_past_the_difficulty"),
+      # The response moves the mean at most a * sd^2 down: 1 - 0.6 * 2^2 is nearer than 0 - 2.
+      pytest.param((1.0, 2.0), [0.6, 0.0, 0.0, 1.0], False, (-11.4, 11.0), id="incorrect_by_the_slope"),
+    ],
+  )
+  def test_an_update_sums_over_a_grid_reaching_past_the_mean_on_the_response_side(
+    self, prior: tuple[float, float], item: list[float], correct: bool, grid: tuple[float, float]
+  ) -> None:
+    """An update's first grid reaches half_width SDs past the mean, and on the response's side past its reach.
 
-    With 5 nodes 2 SDs either side, the reference writes out each update's sums on the nodes mean + sd * (-2, -1, 0,
-    1, 2), each weighed by the normal density there and the response's likelihood. A grid that stayed on the prior's
-    mean or kept the prior's width at the second update, that halved the end nodes' weights, or that had another
-    number of nodes fails.
+    The response moves the mean by at most a * sd^2, and the posterior lies within about one SD past the difficulty,
+    so the default grid's 21 nodes span the hand-worked ``grid``; the reference writes out the sums on them, each node
+    weighed by the normal density and the response's likelihood. These updates fit that grid, so it is
+    the only one (21 evaluations). A grid that stayed 5 SDs either side of the mean, that reached past the mean on the
+    other side, or that halved the end nodes' weights fails.
     """
-    items = np.array([[1.0, 0.0, 0.0, 1.0], [2.0, 1.5, 0.2, 1.0]])
-    responses = [True, False]
-    steps = np.array([-2.0, -1.0, 0.0, 1.0, 2.0])
-    mean, sd = 1.0, 2.0
-    for (a, b, c, d), correct in zip(items, responses, strict=True):
-      nodes = mean + sd * steps
-      p = c + (d - c) * expit(a * (nodes - b))
-      mass = np.exp(-0.5 * steps**2) * (p if correct else 1.0 - p)
-      mass /= mass.sum()
-      mean = float(mass @ nodes)
-      sd = math.sqrt(mass @ (nodes - mean) ** 2)
-    estimator = OwenEstimator(prior_mean=1.0, prior_sd=2.0, n_nodes=5, half_width=2.0)
+    (mean, sd), (a, b, c, d) = prior, item
+    nodes = np.linspace(*grid, 21)
+    p = c + (d - c) * expit(a * (nodes - b))
+    mass = np.exp(-0.5 * ((nodes - mean) / sd) ** 2) * (p if correct else 1.0 - p)
+    mass /= mass.sum()
+    reference_mean = float(mass @ nodes)
+    reference_sd = math.sqrt(mass @ (nodes - reference_mean) ** 2)
 
-    estimate = estimator.estimate(make_context(ItemBank(items), [0, 1], responses))
+    estimate = OwenEstimator(prior_mean=mean, prior_sd=sd).estimate(
+      make_context(ItemBank(np.array([item])), [0], [correct])
+    )
 
-    assert (estimate.theta, estimate.se) == pytest.approx((mean, sd), rel=1e-12)
+    assert (estimate.theta, estimate.se) == pytest.approx((reference_mean, reference_sd), rel=1e-12)
+    assert estimate.evaluations == 21
+
+  @pytest.mark.parametrize(
+    ("mean", "item", "correct"),
+    [
+      pytest.param(-1.0, [6.0, 40.0, 0.0, 1.0], True, id="a6_b40_correct"),
+      pytest.param(1.0, [6.0, -40.0, 0.0, 1.0], False, id="a6_b-40_incorrect"),
+      pytest.param(-3.0, [8.0, 40.0, 0.0, 1.0], True, id="a8_b40_correct"),
+      pytest.param(3.0, [8.0, -40.0, 0.0, 1.0], False, id="a8_b-40_incorrect"),
+      pytest.param(0.0, [4.0, 10.0, 0.0, 1.0], True, id="a4_b10_correct"),
+      pytest.param(0.0, [4.0, -10.0, 0.0, 1.0], False, id="a4_b-10_incorrect"),
+      pytest.param(0.0, [4.0, 3.0, 0.0, 1.0], True, id="a4_b3_correct"),
+      pytest.param(0.0, [4.0, -3.0, 0.0, 1.0], False, id="a4_b-3_incorrect"),
+    ],
+  )
+  def test_an_answer_against_the_odds_on_a_steep_far_item_moves_the_whole_posterior(
+    self, mean: float, item: list[float], correct: bool
+  ) -> None:
+    """A response to a steep item far from the mean gives the moments of SciPy's integrals, to 1e-3.
+
+    Far below the difficulty a correct response's likelihood is proportional to exp(a * theta), so the update of
+    N(mean, 1) is N(mean + a, 1): the posterior lies a SDs from the mean, past the 5 SDs of a grid around it, and
+    an incorrect response mirrors it. A grid that stays around the approximation's mean puts the update at its edge
+    (4.65 instead of 6 for a = 6 from N(0, 1)) with too small a spread, and fails.
+    """
+    reference = _normal_times_response_moments(mean, 1.0, np.array(item), correct)
+
+    estimate = OwenEstimator(prior_mean=mean).estimate(make_context(ItemBank(np.array([item])), [0], [correct]))
+
+    assert (estimate.theta, estimate.se) == pytest.approx(reference, abs=1e-3)
 
   def test_estimate_depends_on_the_order_of_the_responses(self) -> None:
     """The same two responses in the two orders give opposite estimates, where EAP gives 0 for both.
@@ -1007,44 +1046,53 @@ class TestOwenEstimator:
     assert (first.theta, first.se) == (irt.THETA_MAX_EXTENDED, pytest.approx(reference[1][1], abs=1e-9))
     assert (second.theta, second.se) == pytest.approx(reference[2], abs=1e-9)
 
-  def test_a_posterior_on_one_node_keeps_a_positive_spread(self) -> None:
-    """An item steep enough to put the whole posterior on one node of the grid leaves the next update a grid to use.
+  def test_a_step_like_item_gives_the_spread_of_the_truncated_posterior(self) -> None:
+    """A correct answer to an item of a = 1000 at b = 4.75 gives SciPy's moments, about 4.95 and 0.19, to 0.04.
 
-    With the default 21 nodes, 0.5 apart on [-5, 5], a correct answer to an item of a = 1000 at b = 4.75 leaves
-    mass only on the node at 5: the mean is 5 and the SD rounds to nothing. The SD carried on is floored at 1e-5, so
-    the next update's grid, 5 +- 5e-5, is not a single point, and an ordinary item barely moves the mean. Without
-    the floor, building the next update's grid raises.
+    The posterior is nearly N(0, 1) cut below 4.75, whose mean, phi(4.75) / (1 - Phi(4.75)), is 4.945 and SD 0.189.
+    On 21 nodes 0.5 apart on [-5, 5] its mass falls on the node at 5 alone, whose mean of 5 and SD of 0 an update that
+    kept that grid reports; 0.04 is the accuracy that 21 nodes give a step.
     """
-    item_bank = ItemBank(np.array([[1000.0, 4.75, 0.0, 1.0], [1.0, 0.0, 0.0, 1.0]]))
-    estimator = OwenEstimator()
+    item = np.array([1000.0, 4.75, 0.0, 1.0])
+    reference = _normal_times_response_moments(0.0, 1.0, item, correct=True)
 
-    first = estimator.estimate(make_context(item_bank, [0], [True]))
-    second = estimator.estimate(make_context(item_bank, [0, 1], [True, False]))
+    estimate = OwenEstimator().estimate(make_context(ItemBank(item[np.newaxis]), [0], [True]))
 
-    assert (first.theta, first.se) == (pytest.approx(5.0, abs=1e-12), 1e-5)
-    assert (second.theta, second.se) == pytest.approx((5.0, 1e-5), abs=1e-8)
+    assert reference == pytest.approx((4.95, 0.19), abs=0.01)
+    assert (estimate.theta, estimate.se) == pytest.approx(reference, abs=0.04)
 
-  def test_evaluations_count_every_node_of_every_update(self) -> None:
-    """Each call replays every response, and counts each update's nodes: 3 responses on 31 nodes are 93 evaluations.
+  def test_evaluations_count_every_node_of_every_grid_of_every_update(self) -> None:
+    """Two updates of two grids of 31 nodes each are 124 evaluations.
 
-    A count of the last update's nodes only (31), or of one per update (3), fails.
+    A correct answer to an item of a = 6 at b = 40 moves N(0, 1) to N(6, 1): the first grid, from -5 to 5 + 6, is
+    16 wide, more than 1.5 times the 10 SDs the update needs, so a second grid, 6 +- 5, gives the update. The same
+    item again moves N(6, 1) to N(12, 1) the same way. A count of the last grid or the last update only, or of one
+    grid per update, fails.
     """
-    item_bank = ItemBank.generate(10, rng=3)
+    item_bank = ItemBank(np.array([[6.0, 40.0, 0.0, 1.0], [6.0, 40.0, 0.0, 1.0]]))
 
-    estimate = OwenEstimator(n_nodes=31).estimate(make_context(item_bank, [4, 1, 7], [True, False, True]))
+    estimate = OwenEstimator(n_nodes=31).estimate(make_context(item_bank, [0, 1], [True, True]))
 
-    assert estimate.evaluations == 93
+    assert estimate.evaluations == 124
 
   def test_estimate_stays_close_to_eap_on_a_short_test(self) -> None:
     """On every pattern of a 5-item test, the estimate is within 0.1 standard errors of EAP's under the same prior.
 
-    The reference is EAP's posterior mean on a grid 0.01 apart. The largest difference, 0.035, is 0.042 of EAP's
-    standard error; it comes from the normal approximation, which is not the posterior once a second response is in.
-    A grid too coarse to keep the approximation's spread (5 nodes over 5 SDs either side are 1.18 standard errors
-    away), or an update that dropped the responses before it, fails the first assertion; an estimator that computed
-    the full posterior fails the second.
+    The reference is EAP's posterior mean on a grid 0.01 apart, for five 3PL items of guessing 0.2. The largest
+    difference, 0.029, is 0.033 of EAP's standard error; it comes from the normal approximation, which is not the
+    posterior once a second response is in. A grid too coarse to keep the approximation's spread (5 nodes over 5 SDs
+    either side are 0.96 standard errors away), or an update that dropped the responses before it, fails the first
+    assertion; an estimator that computed the full posterior fails the second.
     """
-    item_bank = ItemBank.generate(5, rng=0)
+    item_bank = ItemBank(
+      np.array([
+        [1.0, -1.0, 0.2, 1.0],
+        [1.4, -0.3, 0.2, 1.0],
+        [0.8, 0.2, 0.2, 1.0],
+        [1.8, 0.8, 0.2, 1.0],
+        [1.2, 1.5, 0.2, 1.0],
+      ])
+    )
     eap = EAPEstimator(grid=QuadratureGrid.uniform(n_nodes=1201), log_prior=normal_log_prior())
     contexts = [make_context(item_bank, range(5), pattern) for pattern in product([False, True], repeat=5)]
 
@@ -1060,23 +1108,30 @@ class TestOwenEstimator:
   @pytest.mark.parametrize(
     ("settings", "error", "message"),
     [
-      pytest.param({"prior_mean": math.nan}, ValueError, "prior_mean must be finite", id="nan_mean"),
-      pytest.param({"prior_mean": math.inf}, ValueError, "prior_mean must be finite", id="infinite_mean"),
-      pytest.param({"prior_sd": 0.0}, ValueError, "prior_sd must be positive and finite", id="zero_sd"),
-      pytest.param({"prior_sd": -1.0}, ValueError, "prior_sd must be positive and finite", id="negative_sd"),
-      pytest.param({"prior_sd": math.inf}, ValueError, "prior_sd must be positive and finite", id="infinite_sd"),
+      pytest.param({"prior_mean": math.nan}, ValueError, r"prior_mean must be in \[-6.0, 6.0\]", id="nan_mean"),
+      pytest.param({"prior_mean": math.inf}, ValueError, "prior_mean must be in", id="infinite_mean"),
+      pytest.param({"prior_mean": 1e17}, ValueError, "prior_mean must be in", id="huge_mean"),
+      pytest.param({"prior_mean": -6.5}, ValueError, "prior_mean must be in", id="mean_off_the_scale"),
+      pytest.param({"prior_sd": 0.0}, ValueError, "prior_sd must be finite and at least 1e-05", id="zero_sd"),
+      pytest.param({"prior_sd": -1.0}, ValueError, "prior_sd must be finite and at least", id="negative_sd"),
+      pytest.param({"prior_sd": 1e-20}, ValueError, "prior_sd must be finite and at least", id="tiny_sd"),
+      pytest.param({"prior_sd": 9e-6}, ValueError, "prior_sd must be finite and at least", id="sd_below_the_floor"),
+      pytest.param({"prior_sd": math.inf}, ValueError, "prior_sd must be finite and at least", id="infinite_sd"),
       pytest.param({"n_nodes": 4}, ValueError, "n_nodes must be at least 5", id="four_nodes"),
       pytest.param({"n_nodes": 21.0}, TypeError, "n_nodes is 21.0", id="float_nodes"),
-      pytest.param({"half_width": 0.0}, ValueError, "half_width must be positive and finite", id="zero_width"),
-      pytest.param({"half_width": math.nan}, ValueError, "half_width must be positive and finite", id="nan_width"),
+      pytest.param({"half_width": 0.0}, ValueError, "half_width must be finite and at least 1", id="zero_width"),
+      pytest.param({"half_width": 0.5}, ValueError, "half_width must be finite and at least 1", id="narrow_width"),
+      pytest.param({"half_width": math.nan}, ValueError, "half_width must be finite and at least 1", id="nan_width"),
     ],
   )
-  def test_constructor_rejects_settings_that_give_no_grid(
+  def test_constructor_rejects_settings_that_give_no_usable_grid(
     self, settings: dict[str, float], error: type[Exception], message: str
   ) -> None:
-    """Settings that leave an update no normal prior or no grid fail at construction, not at a session's first estimate.
+    """Settings that leave an update no usable prior or grid fail at construction, not at a session's first estimate.
 
-    A NaN or infinite prior, or a grid of no width, would give NaN estimates or an error from irtlib mid-session.
+    A NaN, infinite or off-scale prior mean (1e17 leaves a grid of no width at that magnitude), an SD so small that the
+    grid has no width (1e-20) or below the 1e-5 the estimator reports as its least SE, or a grid narrower than one SD
+    either side, would give NaN estimates or an error from irtlib mid-session.
     """
     with pytest.raises(error, match=message):
       OwenEstimator(**settings)  # ty: ignore[invalid-argument-type]
@@ -1093,17 +1148,22 @@ def _owen_moments(mean: float, sd: float, items: np.ndarray, responses: list[boo
 def _normal_times_response_moments(mean: float, sd: float, item: np.ndarray, correct: bool) -> tuple[float, float]:
   """The mean and SD of the N(mean, sd^2) density times one 4PL response's likelihood, by SciPy's quad.
 
-  The integrals run over 12 SDs either side of the mean, split at the item's difficulty.
+  The integrals run over 12 SDs either side of the mean, and a * sd^2 further on the response's side, the most the
+  response can move the mean; they are split at the item's difficulty and at the mean moved that far.
   """
   a, b, c, d = item
 
+  shift = a * sd * sd
+  low = mean - 12.0 * sd - (0.0 if correct else shift)
+  high = mean + 12.0 * sd + (shift if correct else 0.0)
+  points = [x for x in (b, mean + shift if correct else mean - shift) if low < x < high]
+
   def density(theta: float) -> float:
-    p = c + (d - c) * expit(a * (theta - b))
-    return math.exp(-0.5 * ((theta - mean) / sd) ** 2) * (p if correct else 1.0 - p)
+    x = a * (theta - b)
+    likelihood = c + (d - c) * expit(x) if correct else 1.0 - d + (d - c) * expit(-x)
+    return math.exp(-0.5 * ((theta - mean) / sd) ** 2) * likelihood
 
   def integral(function: Callable[[float], float]) -> float:
-    low, high = mean - 12.0 * sd, mean + 12.0 * sd
-    points = [b] if low < b < high else None
     return quad(function, low, high, points=points, epsabs=1e-13, epsrel=1e-10, limit=200)[0]
 
   mass = integral(density)

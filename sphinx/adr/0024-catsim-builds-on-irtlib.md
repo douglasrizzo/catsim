@@ -63,3 +63,7 @@ and it has not been released.
   public path per name rules out.
 - Asking irtlib to support Python 3.11: irtlib's ADR-0002 sets 3.12, and its code uses the type
   statement and `typing.override`, which 3.11 lacks.
+- Owen's sequential estimator in irtlib: its estimate depends on the order in which the items were
+  given, which only a test that gives them one at a time has, while irtlib estimates the responses
+  of a fixed form for many examinees at once. catsim keeps the order and takes irtlib's EAP
+  estimate of each response.
