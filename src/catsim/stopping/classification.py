@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, override
 
@@ -347,23 +347,22 @@ class GLRStopper(BaseStopper):
     return Classification.ABOVE_CUT if context.theta > self.cut_score else Classification.BELOW_CUT
 
 
-@dataclass(frozen=True, kw_only=True)
-class StochasticCurtailmentStopper(SPRTStopper):
+@dataclass(frozen=True)
+class StochasticCurtailmentStopper(BaseStopper):
   r"""Stop the truncated SPRT early once its decision at the maximum length is settled or likely enough.
 
-  The stopper holds when the SPRT does, at `max_items` items, when no responses to the items to come
-  could change the decision forced there, or when the probability that it agrees with the interim
-  decision, the one the midpoint of the SPRT's bounds forces now, reaches that decision's threshold
-  at both ends of the indifference region. The items to come are the most informative remaining ones
-  at the estimate ``theta``; :meth:`classify` gives the interim decision.
+  The stopper holds where the SPRT with the same settings does, at `max_items` items, and before
+  that once the decision the midpoint of the SPRT's bounds forces there is likely enough to agree
+  with the interim one. The items to come are the most informative remaining ones at the estimate
+  ``theta``.
 
   Parameters
   ----------
   cut_score, indifference, alpha, beta
       As for :class:`SPRTStopper`.
   max_items : int
-      Maximum test length :math:`J`, at which the decision is forced. Keyword-only and required; must
-      be at least 1.
+      Maximum test length, at which the decision is forced. Keyword-only and required; must be at
+      least 1.
   gamma_above : float, optional
       Agreement probability at which an interim decision above the cut stops the test, in (0.5, 1].
       Default is 0.975.
@@ -402,13 +401,20 @@ class StochasticCurtailmentStopper(SPRTStopper):
   (0.8984, False, <Classification.ABOVE_CUT: 'above_cut'>)
   """
 
+  cut_score: float
+  indifference: float = 0.2
+  alpha: float = 0.05
+  beta: float = 0.05
+  _: KW_ONLY
   max_items: int
   gamma_above: float = 0.975
   gamma_below: float = 0.975
+  # the SPRT with the same settings, derived from them: it checks them and decides at its bounds
+  _sprt: SPRTStopper = field(init=False, repr=False, compare=False)
 
   def __post_init__(self) -> None:
     """Validate the SPRT's parameters, the maximum length and the thresholds."""
-    super().__post_init__()
+    object.__setattr__(self, "_sprt", SPRTStopper(self.cut_score, self.indifference, self.alpha, self.beta))
     if self.max_items < 1:
       msg = f"max_items must be at least 1, got {self.max_items}"
       raise ValueError(msg)
@@ -424,7 +430,22 @@ class StochasticCurtailmentStopper(SPRTStopper):
     # when alpha equals beta
     return 0.5 * math.log((1 - self.beta) * self.beta / (self.alpha * (1 - self.alpha)))
 
-  @override
+  def log_likelihood_ratio(self, context: StepContext) -> float:
+    r"""Return the SPRT's log-likelihood ratio of the responses, as :meth:`SPRTStopper.log_likelihood_ratio` does.
+
+    Parameters
+    ----------
+    context : StepContext
+        The session, of which only the administered items and the responses are read.
+
+    Returns
+    -------
+    float
+        The log-likelihood of the responses at :math:`\theta_c + \delta` minus that at
+        :math:`\theta_c - \delta`, 0 before any response.
+    """
+    return self._sprt.log_likelihood_ratio(context)
+
   def classify(self, context: StepContext) -> Classification:
     """Return the interim decision, which after `max_items` items is the forced one.
 
@@ -458,7 +479,8 @@ class StochasticCurtailmentStopper(SPRTStopper):
     float
         The probability, 1 when no item is to come.
     """
-    return self._agreement(self.log_likelihood_ratio(context), self._to_come(context))
+    items = self._to_come(context)
+    return self._agreement(self.log_likelihood_ratio(context), items, self._increments(items))
 
   def _to_come(self, context: StepContext) -> FloatArray:
     """Return the items to come: the most informative remaining ones at the estimate, up to `max_items`."""
@@ -477,12 +499,12 @@ class StochasticCurtailmentStopper(SPRTStopper):
     log_p_lower, log_q_lower = irt.log_response_probabilities(lower, items)
     return log_p_upper - log_p_lower, log_q_upper - log_q_lower
 
-  def _agreement(self, statistic: float, items: FloatArray) -> float:
+  def _agreement(self, statistic: float, items: FloatArray, increments: tuple[FloatArray, FloatArray]) -> float:
     """Return the agreement probability of the statistic over the items to come, the smaller at the two points."""
     if len(items) == 0:
       return 1.0
     above = statistic >= self.midpoint
-    correct, incorrect = self._increments(items)
+    correct, incorrect = increments
     probabilities = []
     for theta in (self.cut_score - self.indifference, self.cut_score + self.indifference):
       probability = irt.icc(theta, items)
@@ -500,8 +522,8 @@ class StochasticCurtailmentStopper(SPRTStopper):
   def stop(self, context: StepContext) -> bool:
     """Return whether the SPRT stops, the test is at `max_items`, or the forced decision is settled or likely enough.
 
-    Before `max_items` items, a bank with no item left does not stop the test: the engine ends such a
-    session itself.
+    An empty bank does not by itself stop the test before `max_items` items: the engine ends such a
+    session.
 
     Parameters
     ----------
@@ -511,12 +533,12 @@ class StochasticCurtailmentStopper(SPRTStopper):
     Returns
     -------
     bool
-        True if the log-likelihood ratio has reached a bound, `max_items` items have been
-        administered, or, with the ratio off the midpoint and items left in the bank, no responses
-        to the items to come could change the forced decision or the agreement probability is at
-        least the interim decision's threshold; False otherwise.
+        True if the SPRT with the same settings stops, `max_items` items have been administered, or,
+        with the ratio off the midpoint and items left in the bank, no responses to the items to come
+        could change the forced decision or the agreement probability is at least the interim
+        decision's threshold; False otherwise.
     """
-    if super().stop(context) or len(context.administered_items) >= self.max_items:
+    if self._sprt.stop(context) or len(context.administered_items) >= self.max_items:
       return True
     statistic = self.log_likelihood_ratio(context)
     items = self._to_come(context)
@@ -524,10 +546,11 @@ class StochasticCurtailmentStopper(SPRTStopper):
     if len(items) == 0 or statistic == self.midpoint:
       return False
     above = statistic > self.midpoint
-    correct, incorrect = self._increments(items)
+    increments = self._increments(items)
+    correct, incorrect = increments
     # a correct response raises the statistic and an incorrect one lowers it, so the forced decision
     # is settled if the responses least favorable to the interim decision leave it unchanged
     least_favorable = statistic + float(incorrect.sum() if above else correct.sum())
     if (least_favorable >= self.midpoint) == above:
       return True
-    return self._agreement(statistic, items) >= (self.gamma_above if above else self.gamma_below)
+    return self._agreement(statistic, items, increments) >= (self.gamma_above if above else self.gamma_below)

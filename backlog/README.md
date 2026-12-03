@@ -38,7 +38,7 @@ gives the better design (`AGENTS.md`).
 
 <!-- backlog-index:start -->
 
-35 cards: 18 ready, 5 needs-research, 6 needs-decision, 2 blocked, 4 parked.
+36 cards: 18 ready, 5 needs-research, 7 needs-decision, 2 blocked, 4 parked.
 
 ## Waiting for the maintainer
 
@@ -48,6 +48,7 @@ gives the better design (`AGENTS.md`).
 | [Build a live-testing package on catsim's public API](discovery/live-package.md) | discovery | 2 |
 | [Save and load simulation results, and the cost of unpickling them](analysis/saving-results.md) | analysis | 3 |
 | [One annotation for responses across the package?](maintenance/responses-annotation.md) | maintenance | 3 |
+| [One home for the candidate items of a step](maintenance/candidate-items.md) | maintenance | 3 |
 | [When to delete the rescoping's reference baseline?](maintenance/reference-baseline-removal.md) | maintenance | 3 |
 | [A stability and versioning policy?](maintenance/stability-policy.md) | maintenance | 4 |
 
@@ -87,6 +88,7 @@ gives the better design (`AGENTS.md`).
 | [Starting rules (catR `randomCAT`'s `start` list)](initialization/starting-rules.md) | initialization | technique | needs-research | M |  | catR comparison |
 | [Editorial review of every document against the charter, and drift checks](maintenance/editorial-review.md) | maintenance | maintenance | ready | M |  | documentation charter |
 | [One annotation for responses across the package?](maintenance/responses-annotation.md) | maintenance | decision | needs-decision | S |  | ADR audit (#225) |
+| [One home for the candidate items of a step](maintenance/candidate-items.md) | maintenance | maintenance | needs-decision | S |  | stochastic-curtailment stopper review |
 | [Release the next version](maintenance/release-checklist.md) | maintenance | maintenance | blocked | M |  | rescoping plan |
 | [Tighter and wider catR parity tests](maintenance/parity-extensions.md) | maintenance | maintenance | ready | M |  | catR parity whole tests (#223); technique pages (#226) |
 | [When to delete the rescoping's reference baseline?](maintenance/reference-baseline-removal.md) | maintenance | decision | needs-decision | XS |  | reference baseline (#218) |

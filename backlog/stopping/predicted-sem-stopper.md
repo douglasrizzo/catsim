@@ -157,8 +157,8 @@ This section is for contributors and agents implementing this technique.
 It is removed when the spec is promoted to a technique page.
 :::
 
-**Proposed location:** `src/catsim/stopping/bank.py`, next to `MinInfoInBankStopper` and the
-`_remaining` helper its spec defines.
+**Proposed location:** `src/catsim/stopping/bank.py`, next to `MinInfoInBankStopper`; the module
+imports the `_remaining` helper from `.base`.
 
 **Mock implementation:**
 

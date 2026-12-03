@@ -634,6 +634,24 @@ class TestStochasticCurtailmentStopper:
 
     assert outcome == (pytest.approx(agreement, abs=1e-6), stops, Classification.ABOVE_CUT)
 
+  @pytest.mark.parametrize(("gamma_above", "gamma_below", "stops"), [(0.95, 0.85, True), (0.85, 0.95, False)])
+  def test_compares_a_decision_below_the_cut_with_gamma_below(
+    self, gamma_above: float, gamma_below: float, stops: bool
+  ) -> None:
+    """A stopper that compares a decision below the cut with `gamma_above`, or takes its probability at the end of
+    the region favorable to it, fails.
+
+    One correct and six incorrect responses put the ratio at -1.0 with ten items to come. At 0.2 the mean is
+    -1.0 + 0.19934 = -0.80066 and the standard deviation 0.62931, so the probability of staying below 0 is 0.89837,
+    between the two thresholds; ten correct responses would bring the ratio to 1.0, so nothing is settled.
+    """
+    stopper = StochasticCurtailmentStopper(0.0, max_items=17, gamma_above=gamma_above, gamma_below=gamma_below)
+    context = self.session(1, 6)
+
+    outcome = (stopper.agreement_probability(context), stopper.stop(context), stopper.classify(context))
+
+    assert outcome == (pytest.approx(0.898366, abs=1e-6), stops, Classification.BELOW_CUT)
+
   @pytest.mark.parametrize(
     ("correct", "incorrect", "max_items", "stops", "expected"),
     [
