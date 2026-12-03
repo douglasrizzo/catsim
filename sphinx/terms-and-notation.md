@@ -77,6 +77,15 @@ stopper
   `MaxLengthStopper` or `StandardErrorStopper`. `StopRule` is the stopper that combines several
   others; these pages say "rule" only for it.
 
+cut score $\theta_c$
+: The ability that separates two classifications, such as master and non-master, or pass and
+  fail. Also called a *cutting score*, *cut point* or *criterion score*. In the API: the `cut_score`
+  of a classification stopper, whose `classify` gives a `Classification`.
+
+indifference region
+: The abilities between $\theta_c - \delta$ and $\theta_c + \delta$, close enough to the cut score
+  that either classification is acceptable. In the API: its half-width $\delta$, `indifference`.
+
 exposure control
 : Keeping items from being given so often that they become known to future examinees. Some
   selectors do it themselves, with an exposure cap `r_max` or by choosing at random. An engine can
@@ -160,6 +169,7 @@ decile
 |---|---|---|
 | $\theta$ | ability; in a simulation, the true ability | `true_thetas` |
 | $\hat{\theta}$ | ability estimate | `theta`, `current_theta` |
+| $\theta_c$ | cut score | `cut_score` |
 | $i$ | item index | `item`, an item's row in the `ItemBank` |
 | $a_i$, $b_i$, $c_i$, $d_i$ | discrimination, difficulty, guessing parameter and upper asymptote of item $i$ | `discrimination`, `difficulty`, `pseudo_guessing`, `upper_asymptote` |
 | $D$ | scaling constant, which some sources multiply each discrimination by; irtlib's models have none, $D = 1$ | the `D` argument of `ItemBank`, `ItemBank.from_csv` and `ItemBank.to_csv` |

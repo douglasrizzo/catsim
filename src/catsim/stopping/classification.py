@@ -1,0 +1,174 @@
+"""Stop a classification test once the responses place the examinee on one side of a cut score."""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING, override
+
+import numpy
+from irtlib import irt
+
+from .base import BaseStopper
+
+if TYPE_CHECKING:
+  from ..context import StepContext
+
+
+class Classification(StrEnum):
+  """The side of a cut score on which a classification stopper places the examinee.
+
+  As a ``StrEnum``, each member equals its string value, ``"below_cut"`` or ``"above_cut"``.
+
+  Attributes
+  ----------
+  BELOW_CUT : str
+      Below the cut score, such as a non-master or a fail.
+  ABOVE_CUT : str
+      Above the cut score, such as a master or a pass.
+  """
+
+  BELOW_CUT = "below_cut"
+  ABOVE_CUT = "above_cut"
+
+
+@dataclass(frozen=True)
+class SPRTStopper(BaseStopper):
+  r"""Stop once the sequential probability ratio test places the examinee on one side of a cut score.
+
+  The test compares the likelihood of the responses at the two ends of an indifference region around
+  the cut score, and stops once their ratio reaches one of Wald's bounds, which the two error rates
+  set. It reads only the administered items and the responses, so any estimator suits it.
+  :meth:`classify` gives the side of the cut, also for a test that a length cap ended first. An
+  examinee near the cut score may never be classified, so pair it with a
+  :class:`~catsim.stopping.MaxLengthStopper` in a :class:`~catsim.stopping.StopRule`.
+
+  Parameters
+  ----------
+  cut_score : float
+      Cut score :math:`\theta_c`, the ability that separates the two classifications. Must be finite.
+  indifference : float, optional
+      Half-width :math:`\delta` of the indifference region around the cut score. Must be positive and
+      finite. Default is 0.2.
+  alpha : float, optional
+      Nominal probability of classifying above the cut an examinee at :math:`\theta_c - \delta`.
+      Default is 0.05.
+  beta : float, optional
+      Nominal probability of classifying below the cut an examinee at :math:`\theta_c + \delta`.
+      Default is 0.05.
+
+  Raises
+  ------
+  ValueError
+      If `cut_score` is not finite, `indifference` is not positive and finite, or `alpha` and `beta`
+      are not positive with a sum below 1.
+
+  Notes
+  -----
+  For full algorithmic details, see :doc:`/api/techniques/stopping/sprt-stopper`.
+
+  Examples
+  --------
+  Fifteen correct responses to items of discrimination 1 at the cut score reach the upper bound:
+
+  >>> import numpy
+  >>> from catsim import StepContext
+  >>> from irtlib import ItemBank
+  >>> from catsim.stopping import SPRTStopper
+  >>> stopper = SPRTStopper(cut_score=0.0)
+  >>> bank = ItemBank(numpy.tile([1.0, 0.0, 0.0, 1.0], (20, 1)))
+  >>> context = StepContext(
+  ...   item_bank=bank, rng=numpy.random.default_rng(0), administered_items=tuple(range(15)), responses=(True,) * 15
+  ... )
+  >>> round(stopper.log_likelihood_ratio(context), 3), round(stopper.upper, 3)
+  (3.0, 2.944)
+  >>> stopper.stop(context), stopper.classify(context)
+  (True, <Classification.ABOVE_CUT: 'above_cut'>)
+  """
+
+  cut_score: float
+  indifference: float = 0.2
+  alpha: float = 0.05
+  beta: float = 0.05
+
+  def __post_init__(self) -> None:
+    """Validate the cut score, the indifference region and the error rates."""
+    # written so that NaN fails the checks too; an infinite point would make the statistic NaN
+    if not math.isfinite(self.cut_score):
+      msg = f"cut_score must be finite, got {self.cut_score}"
+      raise ValueError(msg)
+    if not 0 < self.indifference < math.inf:
+      msg = f"indifference must be positive and finite, got {self.indifference}"
+      raise ValueError(msg)
+    # a sum below 1 puts the lower bound below 0 and the upper one above it
+    if not (self.alpha > 0 and self.beta > 0 and self.alpha + self.beta < 1):
+      msg = f"alpha and beta must be positive with a sum below 1, got {self.alpha} and {self.beta}"
+      raise ValueError(msg)
+
+  @property
+  def upper(self) -> float:
+    """Return Wald's upper bound of the log-likelihood ratio, at which the test classifies above the cut."""
+    return math.log((1 - self.beta) / self.alpha)
+
+  @property
+  def lower(self) -> float:
+    """Return Wald's lower bound of the log-likelihood ratio, at which the test classifies below the cut."""
+    return math.log(self.beta / (1 - self.alpha))
+
+  def log_likelihood_ratio(self, context: StepContext) -> float:
+    r"""Return the log-likelihood ratio of the responses at the upper and the lower end of the indifference region.
+
+    Parameters
+    ----------
+    context : StepContext
+        The session, of which only the administered items and the responses are read.
+
+    Returns
+    -------
+    float
+        The log-likelihood of the responses at :math:`\theta_c + \delta` minus that at
+        :math:`\theta_c - \delta`: positive when the responses favor the upper end, 0 before any
+        response.
+    """
+    points = numpy.array([self.cut_score - self.indifference, self.cut_score + self.indifference])
+    items = context.item_bank.get_items(context.administered_items)
+    at_lower, at_upper = irt.log_likelihood(points, [context.responses], items)[0]
+    return float(at_upper - at_lower)
+
+  @override
+  def stop(self, context: StepContext) -> bool:
+    """Return whether the log-likelihood ratio has reached either bound.
+
+    Parameters
+    ----------
+    context : StepContext
+        The session to check.
+
+    Returns
+    -------
+    bool
+        True if the log-likelihood ratio is at least :attr:`upper` or at most :attr:`lower`, False
+        otherwise.
+    """
+    statistic = self.log_likelihood_ratio(context)
+    return statistic >= self.upper or statistic <= self.lower
+
+  def classify(self, context: StepContext) -> Classification:
+    """Return the side of the cut score that the responses favor.
+
+    Once the log-likelihood ratio reaches a bound, it is the side that bound decides. For a test
+    that ends with neither bound reached, as at a length cap, it is the side the ratio leans to.
+    The bounds lie on either side of 0, so both come down to the sign of the ratio.
+
+    Parameters
+    ----------
+    context : StepContext
+        The session to classify, such as a finished session's ``engine.context(session)``.
+
+    Returns
+    -------
+    Classification
+        ``ABOVE_CUT`` if the log-likelihood ratio is positive, ``BELOW_CUT`` otherwise.
+    """
+    return Classification.ABOVE_CUT if self.log_likelihood_ratio(context) > 0 else Classification.BELOW_CUT

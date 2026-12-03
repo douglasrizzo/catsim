@@ -38,7 +38,7 @@ gives the better design (`AGENTS.md`).
 
 <!-- backlog-index:start -->
 
-37 cards: 20 ready, 5 needs-research, 6 needs-decision, 2 blocked, 4 parked.
+36 cards: 19 ready, 5 needs-research, 6 needs-decision, 2 blocked, 4 parked.
 
 ## Waiting for the maintainer
 
@@ -95,7 +95,6 @@ gives the better design (`AGENTS.md`).
 | [thOpt selection (catR `criterion = "thOpt"`)](selection/thopt-selector.md) | selection | technique | needs-research | S |  | catR comparison |
 | [Generalized Likelihood Ratio Stopper](stopping/glr-stopper.md) | stopping | technique | ready | M |  |  |
 | [Predicted-SEM Stopper](stopping/predicted-sem-stopper.md) | stopping | technique | ready | M |  |  |
-| [Sequential Probability Ratio Test Stopper](stopping/sprt-stopper.md) | stopping | technique | ready | M |  |  |
 | [Stochastic Curtailment Stopper](stopping/stochastic-curtailment-stopper.md) | stopping | technique | ready | M |  |  |
 
 ## Priority 4

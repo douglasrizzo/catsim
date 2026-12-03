@@ -40,7 +40,7 @@ control, it was 9.95 to 14.76 items shorter (pp. 458-460, Table 3).
 
 Let $J$ be the maximum test length, $\Lambda_k$ the SPRT log-likelihood ratio
 after $k$ items, $A$ and $B$ the SPRT's upper and lower bounds (see the SPRT
-spec), and $C = (A + B)/2$ their midpoint, at which the truncated SPRT forces a
+stopper's page), and $C = (A + B)/2$ their midpoint, at which the truncated SPRT forces a
 decision after item $J$: above the cut if $\Lambda_J \ge C$, below otherwise
 (Finkelman, 2008, p. 446, Equation 10). After $k$ items, the interim decision
 $D_k^*$ is the one the same rule gives now: above the cut if $\Lambda_k \ge C$,
