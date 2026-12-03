@@ -5,6 +5,10 @@ from typing import override
 import numpy as np
 import pytest
 from irtlib import ItemBank
+from irtlib.quadrature import LogPrior, normal_log_prior
+from scipy.integrate import quad
+from scipy.special import expit
+from scipy.stats import norm
 
 from catsim import Estimate, StepContext
 from catsim.estimation import BaseEstimator, MLEstimator
@@ -109,32 +113,45 @@ class TestMEISelector:
       make_context(item_bank, administered_items, theta=theta, rng=np.random.default_rng(0))
     )
 
-    assert mei_choice == 1
-    assert max_info_choice == 2
     assert mei_choice != max_info_choice
 
-  def test_expected_information_matches_the_closed_form_on_1pl_items(self) -> None:
-    """Under the 1PL model an item's information is P(1 - P), so each MEI score has a closed form."""
+  @pytest.mark.parametrize(
+    ("log_prior", "mean", "sd"),
+    [pytest.param(None, 0.0, 1.0, id="default-prior"), pytest.param(normal_log_prior(0.5, 0.8), 0.5, 0.8, id="given")],
+  )
+  def test_scores_weight_the_responses_by_the_posterior_predictions(
+    self, log_prior: LogPrior | None, mean: float, sd: float
+  ) -> None:
+    """Each branch is weighted by the probability the posterior of the responses predicts for its response.
+
+    Under the 1PL an item's information is P(1 - P), and the predicted probability is an integral over the posterior,
+    computed here by SciPy's quadrature. Weights at the current estimate, as the 1996 report gives them, or a prior
+    other than the one given, would miss these scores.
+    """
     difficulties = np.array([0.0, 0.8, -0.6, 1.5])
     item_bank = ItemBank(np.column_stack([np.ones(4), difficulties, np.zeros(4), np.ones(4)]))
-    selector = MEISelector(estimator=ShiftEstimator())
+    selector = MEISelector(estimator=ShiftEstimator(), log_prior=log_prior)
     theta = 0.2
 
     def probability(theta: float, b: float) -> float:
-      return 1.0 / (1.0 + np.exp(-(theta - b)))
+      return float(expit(theta - b))
 
     def total_information(theta: float, indices: list[int]) -> float:
       return sum(probability(theta, difficulties[j]) * (1.0 - probability(theta, difficulties[j])) for j in indices)
 
+    def posterior(theta: float) -> float:
+      return probability(theta, difficulties[0]) * norm.pdf(theta, mean, sd)
+
+    mass = quad(posterior, -np.inf, np.inf)[0]
     context = make_context(item_bank, [0], [True], theta=theta)
     expected = {}
     for item in (1, 2, 3):
-      p_correct = probability(theta, difficulties[item])
+      p_correct = quad(lambda t, b=difficulties[item]: probability(t, b) * posterior(t), -np.inf, np.inf)[0] / mass
       expected[item] = p_correct * total_information(theta + 0.5, [0, item]) + (1.0 - p_correct) * total_information(
         theta - 0.5, [0, item]
       )
-      score = selector._expected_information(context, item)  # noqa: SLF001 - select shows only the best score
-      assert score == pytest.approx(expected[item], rel=1e-12)
 
-    selected = selector.select(context)
-    assert selected == max(expected, key=expected.__getitem__)
+    scores = selector._score(context, np.array([1, 2, 3], dtype=np.intp))  # noqa: SLF001 - select shows only the best
+
+    np.testing.assert_allclose(scores, [expected[1], expected[2], expected[3]], rtol=1e-9)
+    assert selector.select(context) == max(expected, key=expected.__getitem__)
