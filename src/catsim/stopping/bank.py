@@ -20,8 +20,6 @@ from irtlib.quadrature import (
 from .base import BaseStopper, _remaining
 
 if TYPE_CHECKING:
-  from irtlib.typing import IntArray
-
   from ..context import StepContext
 
 
