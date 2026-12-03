@@ -152,7 +152,7 @@ def test_sprt_ratio_sums_each_responses_log_probability_ratio(
   params: np.ndarray,
   cut_score: float,
   indifference: float,
-  data,
+  data: st.DataObject,
 ) -> None:
   """A ratio that takes its two points in the wrong order, reads the items by position instead of by index, or leaves
   out a 4PL item's guessing or upper asymptote fails; so does a stop or a classification that disagrees with it.

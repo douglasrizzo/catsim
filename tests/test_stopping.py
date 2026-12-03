@@ -339,6 +339,22 @@ class TestSPRTStopper:
 
     assert (rule.satisfied(context), sprt.classify(context)) == ((cap,), expected)
 
+  @pytest.mark.parametrize(("administered", "responses"), [((), ()), ((0, 1), (True, False))])
+  def test_classifies_a_ratio_of_exactly_zero_below_the_cut(
+    self, administered: tuple[int, ...], responses: tuple[bool, ...]
+  ) -> None:
+    """A stopper that puts a tie, a log-likelihood ratio of exactly 0, above the cut fails.
+
+    Before any response the ratio is 0. On two items of discrimination 1 at the cut score, a correct response moves it
+    by log sigma(0.2) - log sigma(-0.2) and an incorrect one by log sigma(-0.2) - log sigma(0.2), so one of each gives
+    exactly 0. Bartroff et al. (2008, Equations 6 and 7) classify that tie below the cut when alpha equals beta.
+    """
+    item_bank = identical_1pl_bank(2, difficulty=0.0)
+    stopper = SPRTStopper(0.0)
+    context = make_context(item_bank, administered, responses, theta=0.5)
+
+    assert (stopper.log_likelihood_ratio(context), stopper.classify(context)) == (0.0, Classification.BELOW_CUT)
+
   def test_reads_neither_the_estimate_nor_its_standard_error(self) -> None:
     """A stopper that takes the estimate as a point of its ratio, or stops on a small standard error, fails.
 

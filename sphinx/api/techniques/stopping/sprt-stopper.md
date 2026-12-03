@@ -77,15 +77,17 @@ test does not stop before the first response, where $\Lambda_0 = 0$.
 
 A test with a maximum length can end with neither bound reached.
 {cite:t}`Reckase1981{p. 4}` then classified the examinee above the cut if the
-likelihood ratio exceeded 1, that is, if $\Lambda_n > 0$, and below it otherwise,
-and the stopper does the same. Later studies of the truncated SPRT classify by the
-midpoint $(A + B)/2$ of the bounds instead {cite:p}`Bartroff2008{Equations 6 and 7}`.
-The two rules agree when $\alpha = \beta$, where the midpoint is 0; the stopper
-puts a statistic of exactly 0 below the cut, as the midpoint rule then does.
+likelihood ratio was above 1, that is, if $\Lambda_n > 0$, and below it if the
+ratio was below 1, and the stopper does the same. Later studies of the truncated
+SPRT classify by the midpoint $(A + B)/2$ of the bounds instead
+{cite:p}`Bartroff2008{Equations 6 and 7}`. The two rules agree when
+$\alpha = \beta$, where the midpoint is 0; the stopper puts a statistic of exactly
+0 below the cut, as Bartroff et al.'s midpoint rule then does.
 
 {cite:t}`Reckase1981{p. 5}` assigned four grades by running one SPRT at each of
-three cut scores, and {cite:t}`Weissman2007` also pairs the SPRT with a
-four-category test. The stopper takes a single cut score.
+three cut scores, and {cite:t}`Weissman2007` proposed selecting the items of
+such multiple-category tests by mutual information, which works efficiently with
+the SPRT. The stopper takes a single cut score.
 
 ## Parameters
 
@@ -103,8 +105,8 @@ four-category test. The stopper takes a single cut score.
    * - ``indifference``
      - ``0.2``
      - Half-width :math:`\delta` of the indifference region, positive and finite.
-       :cite:t:`Reckase1981{p. 5}` used one standard error of measurement on either
-       side of each cut score, .45 on his ability scale, and
+       :cite:t:`Reckase1981{p. 5}` used one standard error on either side of each
+       cut score, .45 on his ability scale, and
        :cite:t:`Bartroff2008{Section 3.1}` used .25.
    * - ``alpha``
      - ``0.05``
@@ -127,9 +129,9 @@ region, the fewer the items that need to be administered"
 {cite:p}`Reckase1981{p. 3}`. An examinee near the cut score may never be
 classified, so the stopper is usually combined with a length cap, and often a
 minimum length, in a {class}`~catsim.stopping.StopRule`, such as
-`StopRule(SPRTStopper(cut_score=0.0), MaxLengthStopper(20), min_items=5)`. Its
-`classify` method then gives each session's classification, whichever stopper
-ended it ({ref}`classifying-examinees`).
+`StopRule(SPRTStopper(cut_score=0.0), MaxLengthStopper(20), min_items=5)`. The
+stopper's `classify` method then gives each session's classification, whichever
+stopper ended it ({ref}`classifying-examinees`).
 
 The cap decides more often than it may seem. {cite:t}`Reckase1981{p. 8}` capped
 his tests at 20 items, and his one-parameter logistic tests "seldom" classified

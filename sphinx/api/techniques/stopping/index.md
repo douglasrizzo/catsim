@@ -54,7 +54,7 @@ also stops as soon as any rule of its `stop` list holds, as a rule of the
 matching stoppers does; the parity tests
 ({doc}`ADR-0020 </adr/0020-catr-as-the-reference>`) find catR's decisions for a
 length and a precision rule together and for two classification thresholds, and
-each stopper's page says which catR rule it is.
+the page of each stopper with a catR counterpart says which catR rule it is.
 :::
 
 Stoppers are pure, so a rule can be asked again after a run.
@@ -102,8 +102,9 @@ for session in result.sessions:
     print(len(session.administered_items), sprt.classify(context), rule.satisfied(context))
 ```
 
-Here the SPRT classifies the two examinees far from the cut score, and the two
-near it run to the cap of 30 items, where `classify` places each on the side its
+Here the SPRT ends the tests of the examinees at -1.5 and 0.2, and that of the
+examinee at -0.2 on the 30th item, where the cap holds too; the examinee at 1.5
+runs to the cap of 30 items, and `classify` places that examinee on the side the
 responses favor.
 
 ```{eval-rst}
