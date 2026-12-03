@@ -13,6 +13,8 @@ from irtlib import irt
 from .base import BaseStopper
 
 if TYPE_CHECKING:
+  from irtlib.typing import FloatArray
+
   from ..context import StepContext
 
 
@@ -31,6 +33,23 @@ class Classification(StrEnum):
 
   BELOW_CUT = "below_cut"
   ABOVE_CUT = "above_cut"
+
+
+def _check_region(cut_score: float, indifference: float) -> None:
+  """Raise a ValueError unless the cut score is finite and the indifference half-width positive and finite."""
+  # written so that NaN fails the checks too; an infinite point would make every statistic NaN
+  if not math.isfinite(cut_score):
+    msg = f"cut_score must be finite, got {cut_score}"
+    raise ValueError(msg)
+  if not 0 < indifference < math.inf:
+    msg = f"indifference must be positive and finite, got {indifference}"
+    raise ValueError(msg)
+
+
+def _log_likelihoods(context: StepContext, points: tuple[float, ...]) -> FloatArray:
+  """Return the log-likelihood of the context's responses at each point, 0 before any response."""
+  items = context.item_bank.get_items(context.administered_items)
+  return irt.log_likelihood(numpy.array(points), [context.responses], items)[0]
 
 
 @dataclass(frozen=True)
@@ -94,14 +113,8 @@ class SPRTStopper(BaseStopper):
 
   def __post_init__(self) -> None:
     """Validate the cut score, the indifference region and the error rates."""
-    # written so that NaN fails the checks too; an infinite point would make the statistic NaN
-    if not math.isfinite(self.cut_score):
-      msg = f"cut_score must be finite, got {self.cut_score}"
-      raise ValueError(msg)
-    if not 0 < self.indifference < math.inf:
-      msg = f"indifference must be positive and finite, got {self.indifference}"
-      raise ValueError(msg)
-    # a sum below 1 puts the lower bound below 0 and the upper one above it
+    _check_region(self.cut_score, self.indifference)
+    # a sum below 1 puts the lower bound below 0 and the upper one above it; NaN fails too
     if not (self.alpha > 0 and self.beta > 0 and self.alpha + self.beta < 1):
       msg = f"alpha and beta must be positive with a sum below 1, got {self.alpha} and {self.beta}"
       raise ValueError(msg)
@@ -131,9 +144,9 @@ class SPRTStopper(BaseStopper):
         :math:`\theta_c - \delta`: positive when the responses favor the upper end, 0 before any
         response.
     """
-    points = numpy.array([self.cut_score - self.indifference, self.cut_score + self.indifference])
-    items = context.item_bank.get_items(context.administered_items)
-    at_lower, at_upper = irt.log_likelihood(points, [context.responses], items)[0]
+    at_lower, at_upper = _log_likelihoods(
+      context, (self.cut_score - self.indifference, self.cut_score + self.indifference)
+    )
     return float(at_upper - at_lower)
 
   @override
@@ -172,3 +185,156 @@ class SPRTStopper(BaseStopper):
         ``ABOVE_CUT`` if the log-likelihood ratio is positive, ``BELOW_CUT`` otherwise.
     """
     return Classification.ABOVE_CUT if self.log_likelihood_ratio(context) > 0 else Classification.BELOW_CUT
+
+
+@dataclass(frozen=True)
+class GLRStopper(BaseStopper):
+  r"""Stop once a generalized likelihood ratio at the current estimate places the examinee on one side of a cut score.
+
+  Two statistics compare the likelihood of the responses at the current estimate with that at either
+  end of an indifference region around the cut score, and the test stops once either reaches the
+  threshold. The estimate is the context's ``theta``, which the method takes to be the
+  maximum-likelihood estimate, so pair the stopper with an ML estimator; a context built by hand must
+  set it. :meth:`classify` gives the side of the cut, also for a test that a length cap ended first.
+
+  Parameters
+  ----------
+  cut_score : float
+      Cut score :math:`\theta_c`, the ability that separates the two classifications. Must be finite.
+  indifference : float, optional
+      Half-width :math:`\delta` of the indifference region around the cut score. Must be positive and
+      finite. Default is 0.2.
+  alpha : float, optional
+      Nominal error rate, in (0, 1), from which the default threshold, :math:`\log(1/\alpha)`, comes.
+      Default is 0.05.
+  threshold : float or None, optional
+      Threshold of both statistics, in place of the one from `alpha`. Must be positive. Default is
+      None.
+
+  Raises
+  ------
+  ValueError
+      If `cut_score` is not finite, `indifference` is not positive and finite, `alpha` is not in
+      (0, 1), or `threshold` is not positive.
+
+  Notes
+  -----
+  For full algorithmic details, see :doc:`/api/techniques/stopping/glr-stopper`.
+
+  Examples
+  --------
+  Fifteen of twenty items of discrimination 1 at the cut score answered correctly put the
+  maximum-likelihood estimate at log 3:
+
+  >>> import math
+  >>> import numpy
+  >>> from catsim import StepContext
+  >>> from irtlib import ItemBank
+  >>> from catsim.stopping import GLRStopper
+  >>> stopper = GLRStopper(cut_score=0.0)
+  >>> bank = ItemBank(numpy.tile([1.0, 0.0, 0.0, 1.0], (20, 1)))
+  >>> context = StepContext(
+  ...   item_bank=bank,
+  ...   rng=numpy.random.default_rng(0),
+  ...   administered_items=tuple(range(20)),
+  ...   responses=(True,) * 15 + (False,) * 5,
+  ...   theta=math.log(3),
+  ... )
+  >>> [round(statistic, 3) for statistic in stopper.statistics(context)], round(stopper.stopping_threshold, 3)
+  ([3.716, -inf], 2.996)
+  >>> stopper.stop(context), stopper.classify(context)
+  (True, <Classification.ABOVE_CUT: 'above_cut'>)
+  """
+
+  cut_score: float
+  indifference: float = 0.2
+  alpha: float = 0.05
+  threshold: float | None = None
+
+  def __post_init__(self) -> None:
+    """Validate the cut score, the indifference region, the error rate and the threshold."""
+    _check_region(self.cut_score, self.indifference)
+    # written so that NaN fails the checks too
+    if not 0 < self.alpha < 1:
+      msg = f"alpha must be in (0, 1), got {self.alpha}"
+      raise ValueError(msg)
+    if self.threshold is not None and not self.threshold > 0:
+      msg = f"threshold must be positive, got {self.threshold}"
+      raise ValueError(msg)
+
+  @property
+  def stopping_threshold(self) -> float:
+    """Return the threshold both statistics are compared with: `threshold`, or the one from `alpha`."""
+    return self.threshold if self.threshold is not None else math.log(1 / self.alpha)
+
+  def statistics(self, context: StepContext) -> tuple[float, float]:
+    r"""Return the statistics for classifying above and below the cut, ``-inf`` where one is not defined.
+
+    Inside the indifference region both are defined, and either can reach the threshold.
+
+    Parameters
+    ----------
+    context : StepContext
+        The session, of which the administered items, the responses and the estimate ``theta`` are
+        read.
+
+    Returns
+    -------
+    tuple[float, float]
+        The log-likelihood of the responses at ``theta`` minus that at :math:`\theta_c - \delta`,
+        if ``theta`` is above that point, and minus that at :math:`\theta_c + \delta`, if
+        ``theta`` is below that one.
+    """
+    theta, lower, upper = context.theta, self.cut_score - self.indifference, self.cut_score + self.indifference
+    at_theta, at_lower, at_upper = _log_likelihoods(context, (theta, lower, upper))
+    above = float(at_theta - at_lower) if theta > lower else -math.inf
+    below = float(at_theta - at_upper) if theta < upper else -math.inf
+    return above, below
+
+  def _decision(self, context: StepContext) -> Classification | None:
+    """Return the side whose statistic reaches the threshold, above the cut if both do, or None."""
+    above, below = self.statistics(context)
+    if above >= self.stopping_threshold:
+      return Classification.ABOVE_CUT
+    if below >= self.stopping_threshold:
+      return Classification.BELOW_CUT
+    return None
+
+  @override
+  def stop(self, context: StepContext) -> bool:
+    """Return whether either statistic has reached the threshold.
+
+    Parameters
+    ----------
+    context : StepContext
+        The session to check.
+
+    Returns
+    -------
+    bool
+        True if a statistic is at least :attr:`stopping_threshold`, False otherwise.
+    """
+    return self._decision(context) is not None
+
+  def classify(self, context: StepContext) -> Classification:
+    """Return the side of the cut score on which the session is classified.
+
+    Once a statistic reaches the threshold, it is that statistic's side, above the cut if both do.
+    For a test that ends with neither, as at a length cap, it is the side of the cut on which the
+    estimate ``theta`` lies.
+
+    Parameters
+    ----------
+    context : StepContext
+        The session to classify, such as a finished session's ``engine.context(session)``.
+
+    Returns
+    -------
+    Classification
+        The side that a statistic at the threshold decides; otherwise ``ABOVE_CUT`` if ``theta`` is
+        above the cut score, ``BELOW_CUT`` if not.
+    """
+    decision = self._decision(context)
+    if decision is not None:
+      return decision
+    return Classification.ABOVE_CUT if context.theta > self.cut_score else Classification.BELOW_CUT

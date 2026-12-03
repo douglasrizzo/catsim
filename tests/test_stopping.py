@@ -16,6 +16,7 @@ from catsim.stopping import (
   BaseStopper,
   Classification,
   ConfidenceIntervalStopper,
+  GLRStopper,
   MaxLengthStopper,
   MinInfoInBankStopper,
   SPRTStopper,
@@ -416,6 +417,146 @@ class TestSPRTStopper:
     assert rates == (pytest.approx(expected[0], abs=tolerances[0]), pytest.approx(expected[1], abs=tolerances[1]))
 
 
+class TestGLRStopper:
+  """Tests for GLRStopper.
+
+  On n items of discrimination 1 and difficulty 0, k of them answered correctly, the log-likelihood at theta is
+  k log sigma(theta) + (n - k) log sigma(-theta), and the maximum-likelihood estimate is logit(k / n).
+  """
+
+  @pytest.mark.parametrize("cut_score", [math.nan, math.inf])
+  def test_rejects_a_cut_score_that_is_not_finite(self, cut_score: float) -> None:
+    """An infinite or NaN cut score, whose statistics are NaN and so never stop a test, is accepted."""
+    with pytest.raises(ValueError, match="cut_score must be finite"):
+      GLRStopper(cut_score)
+
+  @pytest.mark.parametrize("indifference", [0.0, -0.2, math.nan, math.inf])
+  def test_rejects_an_indifference_that_is_not_positive_and_finite(self, indifference: float) -> None:
+    """A region of no width, a negative one, or a NaN or infinite one is accepted instead of raising."""
+    with pytest.raises(ValueError, match="indifference must be positive and finite"):
+      GLRStopper(0.0, indifference=indifference)
+
+  @pytest.mark.parametrize("alpha", [0.0, 1.0, -0.1, math.nan])
+  def test_rejects_an_error_rate_outside_zero_and_one(self, alpha: float) -> None:
+    """An error rate of 0, whose threshold is infinite, of 1 or more, whose threshold is 0 or less and stops every
+    test at once, or NaN is accepted instead of raising."""
+    with pytest.raises(ValueError, match=r"alpha must be in \(0, 1\)"):
+      GLRStopper(0.0, alpha=alpha)
+
+  @pytest.mark.parametrize("threshold", [0.0, -1.0, math.nan])
+  def test_rejects_a_threshold_that_is_not_positive(self, threshold: float) -> None:
+    """A threshold of 0 or less, which a statistic of 0 reaches before any response, or NaN is accepted."""
+    with pytest.raises(ValueError, match="threshold must be positive"):
+      GLRStopper(0.0, threshold=threshold)
+
+  def test_threshold_overrides_the_one_from_alpha(self) -> None:
+    """A stopper that ignores `threshold`, or derives its default otherwise than as log(1 / alpha), fails."""
+    thresholds = [GLRStopper(0.0).stopping_threshold, GLRStopper(0.0, alpha=0.01, threshold=3.7).stopping_threshold]
+
+    assert thresholds == [pytest.approx(math.log(20)), 3.7]
+
+  def test_stops_above_the_cut_on_the_estimates_statistic(self) -> None:
+    """A statistic compared with the wrong point, or computed at a fixed point instead of the estimate, fails.
+
+    Fifteen of twenty correct responses put the estimate at log 3 = 1.099, where the log-likelihood is
+    15 log .75 + 5 log .25 = -11.247; at -0.2 it is -14.963, so the statistic for classifying above is 3.716, past
+    log 20 = 2.996. The estimate is above 0.2, so the statistic for classifying below is not defined.
+    """
+    item_bank = identical_1pl_bank(20, difficulty=0.0)
+    stopper = GLRStopper(0.0)
+    context = make_context(item_bank, range(20), [True] * 15 + [False] * 5, theta=math.log(3))
+
+    outcome = (stopper.statistics(context), stopper.stop(context), stopper.classify(context))
+
+    assert outcome == ((pytest.approx(3.716074, abs=1e-6), -math.inf), True, Classification.ABOVE_CUT)
+
+  @pytest.mark.parametrize(("correct", "expected"), [(210, Classification.ABOVE_CUT), (190, Classification.BELOW_CUT)])
+  def test_stops_inside_the_indifference_region(self, correct: int, expected: Classification) -> None:
+    """A stopper that leaves a statistic undefined, or sets it to 0, while the estimate lies inside the region fails.
+
+    With 210 of 400 correct the estimate is logit(.525) = 0.100, inside (-0.2, 0.2); the statistic for classifying
+    above is 4.497 and the one for classifying below 0.497, so the test stops above the cut. With 190 of 400 the
+    estimate is -0.100 and the statistics swap.
+    """
+    item_bank = identical_1pl_bank(400, difficulty=0.0)
+    stopper = GLRStopper(0.0)
+    theta = math.log(correct / (400 - correct))
+    context = make_context(item_bank, range(400), [True] * correct + [False] * (400 - correct), theta=theta)
+
+    above, below = stopper.statistics(context)
+
+    assert sorted([above, below]) == [pytest.approx(0.496884, abs=1e-6), pytest.approx(4.496884, abs=1e-6)]
+    assert (stopper.stop(context), stopper.classify(context)) == (True, expected)
+
+  def test_classifies_above_the_cut_when_both_statistics_reach_the_threshold(self) -> None:
+    """A stopper that prefers the decision below the cut, or the larger statistic, when both qualify fails.
+
+    With 190 of 400 correct the statistic for classifying above is 0.497 and the one for classifying below 4.497;
+    a threshold of 0.4 is reached by both, and Bartroff et al. (2008, Section 2.1) then classify above the cut.
+    """
+    item_bank = identical_1pl_bank(400, difficulty=0.0)
+    stopper = GLRStopper(0.0, threshold=0.4)
+    context = make_context(item_bank, range(400), [True] * 190 + [False] * 210, theta=math.log(190 / 210))
+
+    assert (stopper.stop(context), stopper.classify(context)) == (True, Classification.ABOVE_CUT)
+
+  @pytest.mark.parametrize(
+    ("correct", "theta", "expected"),
+    [
+      (9, 0.1, Classification.ABOVE_CUT),
+      (11, -0.1, Classification.BELOW_CUT),
+      (10, 0.0, Classification.BELOW_CUT),
+    ],
+  )
+  def test_classifies_a_test_the_cap_ended_by_the_side_of_the_estimate(
+    self, correct: int, theta: float, expected: Classification
+  ) -> None:
+    """A stopper that cannot classify a test it did not end, classifies it by the larger statistic or by the
+    responses, or classifies an estimate exactly at the cut score above it, fails.
+
+    Of 20 responses, 9 correct with the estimate at 0.1 give statistics of -0.225 and 0.175, short of 2.996, so the
+    cap ends the test; the estimate lies above the cut, though the responses and the larger statistic lean below.
+    An estimate exactly at the cut score classifies below it, as the documented tie rule says.
+    """
+    item_bank = identical_1pl_bank(20, difficulty=0.0)
+    glr, cap = GLRStopper(0.0), MaxLengthStopper(20)
+    rule = StopRule(glr, cap)
+    responses = [True] * correct + [False] * (20 - correct)
+
+    context = make_context(item_bank, range(20), responses, theta=theta)
+
+    assert (rule.satisfied(context), glr.classify(context)) == ((cap,), expected)
+
+  def test_reads_the_estimate(self) -> None:
+    """A stopper that computes its statistics at a fixed point, or re-estimates ability itself, fails.
+
+    The same fifteen of twenty correct responses with the estimate at 0 instead of log 3: the log-likelihood there is
+    20 log .5 = -13.863, so the statistics are 1.100 and -0.900, and the test goes on.
+    """
+    item_bank = identical_1pl_bank(20, difficulty=0.0)
+    stopper = GLRStopper(0.0)
+    context = make_context(item_bank, range(20), [True] * 15 + [False] * 5, theta=0.0, se=0.5)
+
+    assert (stopper.statistics(context), stopper.stop(context)) == (
+      (pytest.approx(1.099834, abs=1e-6), pytest.approx(-0.900166, abs=1e-6)),
+      False,
+    )
+
+  def test_classifies_interleaved_sessions_as_each_alone(self) -> None:
+    """A stopper that keeps the last session's statistics or classification gives the second session the first one's.
+
+    Fifteen of twenty correct at the estimate log 3 stop above the cut; five of twenty at -log 3 stop below.
+    """
+    item_bank = identical_1pl_bank(20, difficulty=0.0)
+    stopper = GLRStopper(0.0)
+    above = make_context(item_bank, range(20), [True] * 15 + [False] * 5, theta=math.log(3))
+    below = make_context(item_bank, range(20), [True] * 5 + [False] * 15, theta=-math.log(3))
+
+    classifications = [stopper.classify(context) for context in (above, below, above, below)]
+
+    assert classifications == [Classification.ABOVE_CUT, Classification.BELOW_CUT] * 2
+
+
 class TestStopRule:
   """Tests for StopRule."""
 
@@ -461,6 +602,7 @@ class TestStopRule:
     ConfidenceIntervalStopper([0.0]),
     MinInfoInBankStopper(0.2),
     SPRTStopper(0.0),
+    GLRStopper(0.0),
     StopRule(StandardErrorStopper(0.5), MaxLengthStopper(1)),
   ],
   ids=repr,
@@ -469,8 +611,8 @@ def test_stop_takes_a_minimal_context(stopper: BaseStopper) -> None:
   """Given only an item bank and a generator, every stopper returns False, as a builtin bool.
 
   With no item administered, no length cap of at least one item is reached, the standard error and the confidence
-  interval are infinite, every item of the bank gives 1/4 at the default estimate, above 0.2, and the log-likelihood
-  ratio is 0, between its bounds. A stopper that still took the old arguments, or that needs a field the minimal
+  interval are infinite, every item of the bank gives 1/4 at the default estimate, above 0.2, and the likelihood
+  ratios are 0, below their bounds. A stopper that still took the old arguments, or that needs a field the minimal
   context leaves at its default, fails here.
   """
   context = StepContext(item_bank=identical_1pl_bank(5, difficulty=0.0), rng=np.random.default_rng(0))

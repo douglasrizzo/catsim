@@ -18,6 +18,7 @@ standard-error-stopper
 confidence-interval-stopper
 min-info-bank-stopper
 sprt-stopper
+glr-stopper
 ```
 
 (combining-stopping-rules)=
@@ -75,13 +76,15 @@ item left to give, the engine ends the session itself.
 
 ## Classifying examinees
 
-A classification stopper, such as the
-{doc}`SPRT stopper </api/techniques/stopping/sprt-stopper>`, ends the test once the
+A classification stopper, the
+{doc}`SPRT </api/techniques/stopping/sprt-stopper>` or the
+{doc}`GLR stopper </api/techniques/stopping/glr-stopper>`, ends the test once the
 responses place the examinee on one side of a cut score. Its `classify` method
 returns that side as a {class}`~catsim.stopping.Classification`. Asked with a
-finished session's context, it classifies the session whichever stopper ended it,
-the length cap included; {meth}`~catsim.stopping.StopRule.satisfied` with the same
-context tells which stoppers hold.
+finished session's context, which carries the session's items, responses and final
+estimate, it classifies the session whichever stopper ended it, the length cap
+included; {meth}`~catsim.stopping.StopRule.satisfied` with the same context tells
+which stoppers hold.
 
 ```python
 from irtlib import ItemBank
