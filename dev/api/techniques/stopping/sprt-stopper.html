@@ -1,1 +1,931 @@
-<html><head><noscript><meta http-equiv="refresh" content="0; url=https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/sprt-stopper.md" /></noscript><script>var target = "https://github.com/douglasrizzo/catsim/blob/dev/backlog/stopping/sprt-stopper.md";if (window.location.hash) {window.location.replace(target + window.location.hash);} else {window.location.replace(target);}</script></head></html>
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Sequential Probability Ratio Test Stopper &#8212; catsim 0.21.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/catsim.css?v=9080ad15" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/mermaid.css?v=3d2a72d1" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+
+    <script src="../../../_static/documentation_options.js?v=c4f92b34"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'api/techniques/stopping/sprt-stopper';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="icon" href="../../../_static/favicon.svg"/>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="Initialization Techniques" href="../initialization/index.html" />
+    <link rel="prev" title="Minimum Information in Bank Stopper" href="min-info-bank-stopper.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.21.0" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../_static/horizontal-light.svg" class="logo__image only-light" alt="catsim 0.21.0 documentation - Home"/>
+    <img src="../../../_static/horizontal-dark.svg" class="logo__image only-dark pst-js-only" alt="catsim 0.21.0 documentation - Home"/>
+  
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../getting-started.html">
+    Getting started
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Techniques
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../architecture_decisions.html">
+    Architecture decisions
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../contributing.html">
+    Contributing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../references.html">
+    Bibliography
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/douglasrizzo/catsim" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../getting-started.html">
+    Getting started
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Techniques
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../architecture_decisions.html">
+    Architecture decisions
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../contributing.html">
+    Contributing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../references.html">
+    Bibliography
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/douglasrizzo/catsim" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../selection/index.html">Selection Techniques</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimation/index.html">Estimation Techniques</a></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Stopping Criteria</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="max-length-stopper.html">Maximum Length Stopper</a></li>
+<li class="toctree-l2"><a class="reference internal" href="standard-error-stopper.html">Standard Error Stopper</a></li>
+<li class="toctree-l2"><a class="reference internal" href="confidence-interval-stopper.html">Confidence Interval Stopper</a></li>
+<li class="toctree-l2"><a class="reference internal" href="min-info-bank-stopper.html">Minimum Information in Bank Stopper</a></li>
+<li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">Sequential Probability Ratio Test Stopper</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="../initialization/index.html">Initialization Techniques</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Techniques</a></li>
+    
+    
+    <li class="breadcrumb-item"><a href="index.html" class="nav-link">Stopping Criteria</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Sequential Probability Ratio Test Stopper</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="sequential-probability-ratio-test-stopper">
+<h1>Sequential Probability Ratio Test Stopper<a class="headerlink" href="#sequential-probability-ratio-test-stopper" title="Link to this heading">#</a></h1>
+<dl class="myst field-list simple">
+<dt class="field-odd">Class<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#catsim.stopping.SPRTStopper" title="catsim.stopping.SPRTStopper"><code class="xref py py-class docutils literal notranslate"><span class="pre">catsim.stopping.SPRTStopper</span></code></a></p>
+</dd>
+<dt class="field-even">Sources<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="bibtex-citation" id="id1">Wald [<a class="reference internal" href="#id47" title="A. Wald. Sequential Analysis. Wiley, New York, 1947. Not openly available; Reckase (1981, p. 3) gives its decision bounds.">1947</a>]</span>; <span class="bibtex-citation" id="id2">Reckase [<a class="reference internal" href="#id45" title="M. D. Reckase. A procedure for decision making using tailored testing. In D. J. Weiss, editor, New Horizons in Testing: Latent Trait Test Theory and Computerized Adaptive Testing, 237–255. Academic Press, 1983. Not openly available; Reckase (1981) describes the method. doi:10.1016/B978-0-12-742780-5.50023-8.">1983</a>]</span>; <span class="bibtex-citation" id="id3">Reckase [<a class="reference internal" href="#id46" title="M. D. Reckase. The use of the sequential probability ratio test in making grade classifications in conjunction with tailored testing. Research Report 81-4, University of Missouri, Tailored Testing Research Laboratory, Columbia, MO, 1981. Open copy: https://files.eric.ed.gov/fulltext/ED208006.pdf.">1981</a>]</span>; <span class="bibtex-citation" id="id4">Bartroff <em>et al.</em> [<a class="reference internal" href="#id48" title="J. Bartroff, M. D. Finkelman, and T. L. Lai. Modern sequential analysis and its applications to computerized adaptive testing. Psychometrika, 73(3):473–486, 2008. Open copy: https://arxiv.org/abs/1106.2559 (author manuscript). doi:10.1007/s11336-007-9053-9.">2008</a>]</span></p>
+</dd>
+</dl>
+<section id="motivation">
+<h2>Motivation<a class="headerlink" href="#motivation" title="Link to this heading">#</a></h2>
+<p>Most catsim stoppers end a test on its length or on the precision of the ability
+estimate. When the result of a test is a decision, such as pass or fail, or
+master or non-master, the
+<a class="reference internal" href="confidence-interval-stopper.html"><span class="doc">confidence-interval stopper</span></a>
+decides from the estimate and its standard error.</p>
+<p>The sequential probability ratio test (SPRT) decides from the likelihood of the
+responses instead. <span class="bibtex-citation" id="id5">Wald [<a class="reference internal" href="#id47" title="A. Wald. Sequential Analysis. Wiley, New York, 1947. Not openly available; Reckase (1981, p. 3) gives its decision bounds.">1947</a>]</span> designed it for quality control
+<span class="bibtex-citation" id="id6">[<a class="reference internal" href="#id46" title="M. D. Reckase. The use of the sequential probability ratio test in making grade classifications in conjunction with tailored testing. Research Report 81-4, University of Missouri, Tailored Testing Research Laboratory, Columbia, MO, 1981. Open copy: https://files.eric.ed.gov/fulltext/ED208006.pdf.">Reckase, 1981</a>, p. 1]</span>, and <span class="bibtex-citation" id="id7">Reckase [<a class="reference internal" href="#id46" title="M. D. Reckase. The use of the sequential probability ratio test in making grade classifications in conjunction with tailored testing. Research Report 81-4, University of Missouri, Tailored Testing Research Laboratory, Columbia, MO, 1981. Open copy: https://files.eric.ed.gov/fulltext/ED208006.pdf.">1981</a>, pp. 1-4]</span> paired it with
+adaptive testing: after each item, the test stops as soon as the responses favor
+one side of a cut score strongly enough. An examinee far from the cut score needs
+little precision to be classified, so the test can be short for those examinees
+and long only for the ones near the cut <span class="bibtex-citation" id="id8">[<a class="reference internal" href="#id46" title="M. D. Reckase. The use of the sequential probability ratio test in making grade classifications in conjunction with tailored testing. Research Report 81-4, University of Missouri, Tailored Testing Research Laboratory, Columbia, MO, 1981. Open copy: https://files.eric.ed.gov/fulltext/ED208006.pdf.">Reckase, 1981</a>, p. 1]</span>.</p>
+<p>For independent, identically distributed observations, the SPRT is optimal only
+when the true ability is exactly one of its two hypothesized points. In an
+adaptive test the responses are not identically distributed, and the test is
+truncated at a maximum length, so that optimality theory does not apply
+<span class="bibtex-citation" id="id9">[<a class="reference internal" href="#id48" title="J. Bartroff, M. D. Finkelman, and T. L. Lai. Modern sequential analysis and its applications to computerized adaptive testing. Psychometrika, 73(3):473–486, 2008. Open copy: https://arxiv.org/abs/1106.2559 (author manuscript). doi:10.1007/s11336-007-9053-9.">Bartroff <em>et al.</em>, 2008</a>, Sections 1 and 2.1]</span>.</p>
+</section>
+<section id="definition">
+<h2>Definition<a class="headerlink" href="#definition" title="Link to this heading">#</a></h2>
+<p>The test needs a <em>cut score</em> <span class="math notranslate nohighlight">\(\theta_c\)</span>, the ability that separates the two
+classifications, and an <em>indifference region</em> of half-width <span class="math notranslate nohighlight">\(\delta\)</span> around it,
+within which either classification is acceptable
+<span class="bibtex-citation" id="id10">[<a class="reference internal" href="#id46" title="M. D. Reckase. The use of the sequential probability ratio test in making grade classifications in conjunction with tailored testing. Research Report 81-4, University of Missouri, Tailored Testing Research Laboratory, Columbia, MO, 1981. Open copy: https://files.eric.ed.gov/fulltext/ED208006.pdf.">Reckase, 1981</a>, p. 3]</span>. The limits of the region are the two hypotheses:</p>
+<div class="math notranslate nohighlight">
+\[H_0: \theta = \theta_c - \delta,
+\qquad
+H_1: \theta = \theta_c + \delta.\]</div>
+<p>After <span class="math notranslate nohighlight">\(n\)</span> responses <span class="math notranslate nohighlight">\(\mathbf{u}\)</span>, the statistic is the log-likelihood ratio of the
+responses at the two points, with the likelihood of
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/item-response-functions.html#irtlib.irt.log_likelihood" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.irt.log_likelihood()</span></code></a>:</p>
+<div class="math notranslate nohighlight">
+\[\Lambda_n
+=
+\log \frac{L(\mathbf{u} \mid \theta_c + \delta)}{L(\mathbf{u} \mid \theta_c - \delta)}.\]</div>
+<p>Wald’s decision bounds are</p>
+<div class="math notranslate nohighlight">
+\[A = \log\frac{1-\beta}{\alpha},
+\qquad
+B = \log\frac{\beta}{1-\alpha},\]</div>
+<p>where <span class="math notranslate nohighlight">\(\alpha\)</span> is the probability of classifying above the cut an examinee at
+<span class="math notranslate nohighlight">\(\theta_c - \delta\)</span>, and <span class="math notranslate nohighlight">\(\beta\)</span> the probability of classifying below the cut an
+examinee at <span class="math notranslate nohighlight">\(\theta_c + \delta\)</span>. The ratio, its bounds and the meaning of <span class="math notranslate nohighlight">\(\alpha\)</span>
+and <span class="math notranslate nohighlight">\(\beta\)</span> are those of <span class="bibtex-citation" id="id11">Reckase [<a class="reference internal" href="#id46" title="M. D. Reckase. The use of the sequential probability ratio test in making grade classifications in conjunction with tailored testing. Research Report 81-4, University of Missouri, Tailored Testing Research Laboratory, Columbia, MO, 1981. Open copy: https://files.eric.ed.gov/fulltext/ED208006.pdf.">1981</a>, p. 3, Equations 3-5]</span>, on the log
+scale. <span class="bibtex-citation" id="id12">Bartroff <em>et al.</em> [<a class="reference internal" href="#id48" title="J. Bartroff, M. D. Finkelman, and T. L. Lai. Modern sequential analysis and its applications to computerized adaptive testing. Psychometrika, 73(3):473–486, 2008. Open copy: https://arxiv.org/abs/1106.2559 (author manuscript). doi:10.1007/s11336-007-9053-9.">2008</a>, Equation 5]</span> write the bounds with <span class="math notranslate nohighlight">\(\alpha\)</span> and
+<span class="math notranslate nohighlight">\(\beta\)</span> in each other’s place; the two forms agree when <span class="math notranslate nohighlight">\(\alpha = \beta\)</span>. After
+each response the test</p>
+<div class="math notranslate nohighlight">
+\[\text{classifies above the cut if } \Lambda_n \ge A,
+\qquad
+\text{classifies below the cut if } \Lambda_n \le B,\]</div>
+<p>and administers another item otherwise. A statistic exactly at a bound stops the
+test, as in <span class="bibtex-citation" id="id13">Bartroff <em>et al.</em> [<a class="reference internal" href="#id48" title="J. Bartroff, M. D. Finkelman, and T. L. Lai. Modern sequential analysis and its applications to computerized adaptive testing. Psychometrika, 73(3):473–486, 2008. Open copy: https://arxiv.org/abs/1106.2559 (author manuscript). doi:10.1007/s11336-007-9053-9.">2008</a>, Equations 3 and 4]</span>. The error rates must be
+positive with <span class="math notranslate nohighlight">\(\alpha + \beta &lt; 1\)</span>, which puts <span class="math notranslate nohighlight">\(A\)</span> above 0 and <span class="math notranslate nohighlight">\(B\)</span> below it, so the
+test does not stop before the first response, where <span class="math notranslate nohighlight">\(\Lambda_0 = 0\)</span>.</p>
+<p>A test with a maximum length can end with neither bound reached.
+<span class="bibtex-citation" id="id14">Reckase [<a class="reference internal" href="#id46" title="M. D. Reckase. The use of the sequential probability ratio test in making grade classifications in conjunction with tailored testing. Research Report 81-4, University of Missouri, Tailored Testing Research Laboratory, Columbia, MO, 1981. Open copy: https://files.eric.ed.gov/fulltext/ED208006.pdf.">1981</a>, p. 4]</span> then classified the examinee above the cut if the
+likelihood ratio was above 1, that is, if <span class="math notranslate nohighlight">\(\Lambda_n &gt; 0\)</span>, and below it if the
+ratio was below 1, and the stopper does the same. Later studies of the truncated
+SPRT classify by the midpoint <span class="math notranslate nohighlight">\((A + B)/2\)</span> of the bounds instead
+<span class="bibtex-citation" id="id15">[<a class="reference internal" href="#id48" title="J. Bartroff, M. D. Finkelman, and T. L. Lai. Modern sequential analysis and its applications to computerized adaptive testing. Psychometrika, 73(3):473–486, 2008. Open copy: https://arxiv.org/abs/1106.2559 (author manuscript). doi:10.1007/s11336-007-9053-9.">Bartroff <em>et al.</em>, 2008</a>, Equations 6 and 7]</span>. The two rules agree when
+<span class="math notranslate nohighlight">\(\alpha = \beta\)</span>, where the midpoint is 0; the stopper puts a statistic of exactly
+0 below the cut, as Bartroff et al.’s midpoint rule then does.</p>
+<p><span class="bibtex-citation" id="id16">Reckase [<a class="reference internal" href="#id46" title="M. D. Reckase. The use of the sequential probability ratio test in making grade classifications in conjunction with tailored testing. Research Report 81-4, University of Missouri, Tailored Testing Research Laboratory, Columbia, MO, 1981. Open copy: https://files.eric.ed.gov/fulltext/ED208006.pdf.">1981</a>, p. 5]</span> assigned four grades by running one SPRT at each of
+three cut scores, and <span class="bibtex-citation" id="id17">Weissman [<a class="reference internal" href="#id49" title="A. Weissman. Mutual information item selection in adaptive classification testing. Educational and Psychological Measurement, 67(1):41–58, 2007. Not openly available. doi:10.1177/0013164406288164.">2007</a>]</span> proposed selecting the items of
+adaptive multiple-category classification tests by mutual information, and
+simulated a four-category test. The stopper takes a single cut score.</p>
+</section>
+<section id="parameters">
+<h2>Parameters<a class="headerlink" href="#parameters" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 15.0%" />
+<col style="width: 65.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cut_score</span></code></p></td>
+<td><p>required</p></td>
+<td><p>Cut score <span class="math notranslate nohighlight">\(\theta_c\)</span>, finite.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">indifference</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.2</span></code></p></td>
+<td><p>Half-width <span class="math notranslate nohighlight">\(\delta\)</span> of the indifference region, positive and finite.
+<span class="bibtex-citation" id="id1">Reckase [<a class="reference internal" href="#id46" title="M. D. Reckase. The use of the sequential probability ratio test in making grade classifications in conjunction with tailored testing. Research Report 81-4, University of Missouri, Tailored Testing Research Laboratory, Columbia, MO, 1981. Open copy: https://files.eric.ed.gov/fulltext/ED208006.pdf.">1981</a>, p. 5]</span> used one standard error on either side of each
+cut score, .45 on his ability scale, and
+<span class="bibtex-citation" id="id2">Bartroff <em>et al.</em> [<a class="reference internal" href="#id48" title="J. Bartroff, M. D. Finkelman, and T. L. Lai. Modern sequential analysis and its applications to computerized adaptive testing. Psychometrika, 73(3):473–486, 2008. Open copy: https://arxiv.org/abs/1106.2559 (author manuscript). doi:10.1007/s11336-007-9053-9.">2008</a>, Section 3.1]</span> used .25.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">alpha</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.05</span></code></p></td>
+<td><p>Nominal probability <span class="math notranslate nohighlight">\(\alpha\)</span> of classifying above the cut an examinee
+at <span class="math notranslate nohighlight">\(\theta_c - \delta\)</span>. <span class="bibtex-citation" id="id3">Reckase [<a class="reference internal" href="#id46" title="M. D. Reckase. The use of the sequential probability ratio test in making grade classifications in conjunction with tailored testing. Research Report 81-4, University of Missouri, Tailored Testing Research Laboratory, Columbia, MO, 1981. Open copy: https://files.eric.ed.gov/fulltext/ED208006.pdf.">1981</a>, p. 6]</span> set
+<span class="math notranslate nohighlight">\(\alpha = .02\)</span> and <span class="math notranslate nohighlight">\(\beta = .10\)</span>, since classifying an examinee
+above the cut wrongly was the more serious error.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">beta</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.05</span></code></p></td>
+<td><p>Nominal probability <span class="math notranslate nohighlight">\(\beta\)</span> of classifying below the cut an examinee
+at <span class="math notranslate nohighlight">\(\theta_c + \delta\)</span>. <code class="docutils literal notranslate"><span class="pre">alpha</span></code> and <code class="docutils literal notranslate"><span class="pre">beta</span></code> must be positive, with a
+sum below 1.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="behavior-and-comparison">
+<h2>Behavior and Comparison<a class="headerlink" href="#behavior-and-comparison" title="Link to this heading">#</a></h2>
+<p>Narrower indifference regions and lower error rates ask for more evidence, and so
+for longer tests: “The higher the error rates and the wider the indifference
+region, the fewer the items that need to be administered”
+<span class="bibtex-citation" id="id18">[<a class="reference internal" href="#id46" title="M. D. Reckase. The use of the sequential probability ratio test in making grade classifications in conjunction with tailored testing. Research Report 81-4, University of Missouri, Tailored Testing Research Laboratory, Columbia, MO, 1981. Open copy: https://files.eric.ed.gov/fulltext/ED208006.pdf.">Reckase, 1981</a>, p. 3]</span>. An examinee near the cut score may never be
+classified, so the stopper is usually combined with a length cap, and often a
+minimum length, in a <a class="reference internal" href="index.html#catsim.stopping.StopRule" title="catsim.stopping.StopRule"><code class="xref py py-class docutils literal notranslate"><span class="pre">StopRule</span></code></a>, such as
+<code class="docutils literal notranslate"><span class="pre">StopRule(SPRTStopper(cut_score=0.0),</span> <span class="pre">MaxLengthStopper(20),</span> <span class="pre">min_items=5)</span></code>. The
+stopper’s <code class="docutils literal notranslate"><span class="pre">classify</span></code> method then gives each session’s classification, whichever
+stopper ended it (<a class="reference internal" href="index.html#classifying-examinees"><span class="std std-ref">Classifying examinees</span></a>).</p>
+<p>The cap decides more often than it may seem. <span class="bibtex-citation" id="id19">Reckase [<a class="reference internal" href="#id46" title="M. D. Reckase. The use of the sequential probability ratio test in making grade classifications in conjunction with tailored testing. Research Report 81-4, University of Missouri, Tailored Testing Research Laboratory, Columbia, MO, 1981. Open copy: https://files.eric.ed.gov/fulltext/ED208006.pdf.">1981</a>, p. 8]</span> capped
+his tests at 20 items, and his one-parameter logistic tests “seldom” classified
+within 20 items, while his three-parameter ones did “about half the time”. With an
+indifference region of half-width .25 and a cap of 50 items,
+<span class="bibtex-citation" id="id20">Bartroff <em>et al.</em> [<a class="reference internal" href="#id48" title="J. Bartroff, M. D. Finkelman, and T. L. Lai. Modern sequential analysis and its applications to computerized adaptive testing. Psychometrika, 73(3):473–486, 2008. Open copy: https://arxiv.org/abs/1106.2559 (author manuscript). doi:10.1007/s11336-007-9053-9.">2008</a>, Section 3.1, Table 1]</span> found that the cap ended nearly every
+test of an examinee at <span class="math notranslate nohighlight">\(\theta_c + \delta\)</span> when <span class="math notranslate nohighlight">\(\alpha = \beta \le .01\)</span>, with
+average lengths of 49.7 to 50 items. Because the bounds are those of the test
+without a cap, a capped test misclassifies more often than <span class="math notranslate nohighlight">\(\alpha\)</span> and <span class="math notranslate nohighlight">\(\beta\)</span>
+say: in the same study, with <span class="math notranslate nohighlight">\(\alpha = \beta\)</span> anywhere from .001 to .1, about
+16% of the examinees at <span class="math notranslate nohighlight">\(\theta_c + \delta\)</span> were classified below the cut.</p>
+<p>The decision reads only the items and the responses, so it is the same whatever
+the estimator; the estimate steers only the selection of the items.
+<span class="bibtex-citation" id="id21">Reckase [<a class="reference internal" href="#id46" title="M. D. Reckase. The use of the sequential probability ratio test in making grade classifications in conjunction with tailored testing. Research Report 81-4, University of Missouri, Tailored Testing Research Laboratory, Columbia, MO, 1981. Open copy: https://files.eric.ed.gov/fulltext/ED208006.pdf.">1981</a>, p. 4]</span> selected each item by its information at the current
+maximum-likelihood estimate.</p>
+<p>The SPRT differs from the confidence-interval stopper, which stops once the
+confidence interval <span class="math notranslate nohighlight">\(\hat{\theta} \pm z\,SE(\hat{\theta})\)</span> no longer contains the
+cut score <span class="bibtex-citation" id="id22">[<a class="reference internal" href="#id35" title="D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. Journal of Statistical Software, 48(8):1–31, 2012. Open access. doi:10.18637/jss.v048.i08.">Magis and Raîche, 2012</a>, p. 11]</span>. The SPRT compares the likelihood at two points
+around the cut instead of using the estimate and its standard error; its <span class="math notranslate nohighlight">\(\alpha\)</span>
+and <span class="math notranslate nohighlight">\(\beta\)</span> are the error rates of the classification at those two points, rather
+than the significance level of an interval; and it needs an indifference region,
+which the interval does not.</p>
+</section>
+<section id="guarantees">
+<h2>Guarantees<a class="headerlink" href="#guarantees" title="Link to this heading">#</a></h2>
+<ol class="arabic simple">
+<li><p>The stopper holds once <span class="math notranslate nohighlight">\(\Lambda_n\)</span> reaches <span class="math notranslate nohighlight">\(A\)</span> or <span class="math notranslate nohighlight">\(B\)</span>, and only then.</p></li>
+<li><p>Reaching <span class="math notranslate nohighlight">\(A\)</span> classifies the examinee above the cut score, and reaching <span class="math notranslate nohighlight">\(B\)</span>
+below it.</p></li>
+<li><p>The stopper never holds before the first response.</p></li>
+<li><p>A test that another stopper, or the end of the item bank, ended first is
+classified above the cut score if <span class="math notranslate nohighlight">\(\Lambda_n &gt; 0\)</span>, and below it otherwise.</p></li>
+<li><p>The same items and responses give the same decision and classification,
+whatever the estimator, the estimate or its standard error.</p></li>
+</ol>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
+<div class="docutils container" id="id23">
+<div role="list" class="citation-list">
+<div class="citation" id="id48" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>BFL08<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id4">1</a>,<a role="doc-backlink" href="#id9">2</a>,<a role="doc-backlink" href="#id12">3</a>,<a role="doc-backlink" href="#id13">4</a>,<a role="doc-backlink" href="#id15">5</a>,<a role="doc-backlink" href="#id2">6</a>,<a role="doc-backlink" href="#id20">7</a>)</span>
+<p>J. Bartroff, M. D. Finkelman, and T. L. Lai. Modern sequential analysis and its applications to computerized adaptive testing. <em>Psychometrika</em>, 73(3):473–486, 2008. Open copy: <a class="reference external" href="https://arxiv.org/abs/1106.2559">https://arxiv.org/abs/1106.2559</a> (author manuscript). <a class="reference external" href="https://doi.org/10.1007/s11336-007-9053-9">doi:10.1007/s11336-007-9053-9</a>.</p>
+</div>
+<div class="citation" id="id35" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id22">MR12</a><span class="fn-bracket">]</span></span>
+<p>D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. <em>Journal of Statistical Software</em>, 48(8):1–31, 2012. Open access. <a class="reference external" href="https://doi.org/10.18637/jss.v048.i08">doi:10.18637/jss.v048.i08</a>.</p>
+</div>
+<div class="citation" id="id46" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>Rec81<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id3">1</a>,<a role="doc-backlink" href="#id6">2</a>,<a role="doc-backlink" href="#id7">3</a>,<a role="doc-backlink" href="#id8">4</a>,<a role="doc-backlink" href="#id10">5</a>,<a role="doc-backlink" href="#id11">6</a>,<a role="doc-backlink" href="#id14">7</a>,<a role="doc-backlink" href="#id16">8</a>,<a role="doc-backlink" href="#id1">9</a>,<a role="doc-backlink" href="#id3">10</a>,<a role="doc-backlink" href="#id18">11</a>,<a role="doc-backlink" href="#id19">12</a>,<a role="doc-backlink" href="#id21">13</a>)</span>
+<p>M. D. Reckase. The use of the sequential probability ratio test in making grade classifications in conjunction with tailored testing. Research Report 81-4, University of Missouri, Tailored Testing Research Laboratory, Columbia, MO, 1981. Open copy: <a class="reference external" href="https://files.eric.ed.gov/fulltext/ED208006.pdf">https://files.eric.ed.gov/fulltext/ED208006.pdf</a>.</p>
+</div>
+<div class="citation" id="id45" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id2">Rec83</a><span class="fn-bracket">]</span></span>
+<p>M. D. Reckase. A procedure for decision making using tailored testing. In D. J. Weiss, editor, <em>New Horizons in Testing: Latent Trait Test Theory and Computerized Adaptive Testing</em>, 237–255. Academic Press, 1983. Not openly available; Reckase (1981) describes the method. <a class="reference external" href="https://doi.org/10.1016/B978-0-12-742780-5.50023-8">doi:10.1016/B978-0-12-742780-5.50023-8</a>.</p>
+</div>
+<div class="citation" id="id47" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>Wal47<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id1">1</a>,<a role="doc-backlink" href="#id5">2</a>)</span>
+<p>A. Wald. <em>Sequential Analysis</em>. Wiley, New York, 1947. Not openly available; Reckase (1981, p. 3) gives its decision bounds.</p>
+</div>
+<div class="citation" id="id49" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id17">Wei07</a><span class="fn-bracket">]</span></span>
+<p>A. Weissman. Mutual information item selection in adaptive classification testing. <em>Educational and Psychological Measurement</em>, 67(1):41–58, 2007. Not openly available. <a class="reference external" href="https://doi.org/10.1177/0013164406288164">doi:10.1177/0013164406288164</a>.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="api-reference">
+<h2>API Reference<a class="headerlink" href="#api-reference" title="Link to this heading">#</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="catsim.stopping.SPRTStopper">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">catsim.stopping.</span></span><span class="sig-name descname"><span class="pre">SPRTStopper</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cut_score</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">indifference</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alpha</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.05</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/catsim/stopping/classification.html#SPRTStopper"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.stopping.SPRTStopper" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference internal" href="index.html#catsim.stopping.BaseStopper" title="catsim.stopping.base.BaseStopper"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseStopper</span></code></a></p>
+<p>Stop once the sequential probability ratio test places the examinee on one side of a cut score.</p>
+<p>The test compares the likelihood of the responses at the two ends of an indifference region around
+the cut score, and stops once their ratio reaches one of Wald’s bounds, which the two error rates
+set. It reads only the administered items and the responses, so any estimator suits it.
+<a class="reference internal" href="#catsim.stopping.SPRTStopper.classify" title="catsim.stopping.SPRTStopper.classify"><code class="xref py py-meth docutils literal notranslate"><span class="pre">classify()</span></code></a> gives the side of the cut, also for a test that a length cap ended first. An
+examinee near the cut score may never be classified, so pair it with a
+<a class="reference internal" href="max-length-stopper.html#catsim.stopping.MaxLengthStopper" title="catsim.stopping.MaxLengthStopper"><code class="xref py py-class docutils literal notranslate"><span class="pre">MaxLengthStopper</span></code></a> in a <a class="reference internal" href="index.html#catsim.stopping.StopRule" title="catsim.stopping.StopRule"><code class="xref py py-class docutils literal notranslate"><span class="pre">StopRule</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>cut_score</strong><span class="classifier">float</span></dt><dd><p>Cut score <span class="math notranslate nohighlight">\(\theta_c\)</span>, the ability that separates the two classifications. Must be finite.</p>
+</dd>
+<dt><strong>indifference</strong><span class="classifier">float, optional</span></dt><dd><p>Half-width <span class="math notranslate nohighlight">\(\delta\)</span> of the indifference region around the cut score. Must be positive and
+finite. Default is 0.2.</p>
+</dd>
+<dt><strong>alpha</strong><span class="classifier">float, optional</span></dt><dd><p>Nominal probability of classifying above the cut an examinee at <span class="math notranslate nohighlight">\(\theta_c - \delta\)</span>.
+Default is 0.05.</p>
+</dd>
+<dt><strong>beta</strong><span class="classifier">float, optional</span></dt><dd><p>Nominal probability of classifying below the cut an examinee at <span class="math notranslate nohighlight">\(\theta_c + \delta\)</span>.
+Default is 0.05.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>ValueError</dt><dd><p>If <cite>cut_score</cite> is not finite, <cite>indifference</cite> is not positive and finite, or <cite>alpha</cite> and <cite>beta</cite>
+are not positive with a sum below 1.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<p>For full algorithmic details, see <a class="reference internal" href="#"><span class="doc">Sequential Probability Ratio Test Stopper</span></a>.</p>
+<p class="rubric">Examples</p>
+<p>Fifteen correct responses to items of discrimination 1 at the cut score reach the upper bound:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">catsim</span><span class="w"> </span><span class="kn">import</span> <span class="n">StepContext</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ItemBank</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">catsim.stopping</span><span class="w"> </span><span class="kn">import</span> <span class="n">SPRTStopper</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">stopper</span> <span class="o">=</span> <span class="n">SPRTStopper</span><span class="p">(</span><span class="n">cut_score</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">bank</span> <span class="o">=</span> <span class="n">ItemBank</span><span class="p">(</span><span class="n">numpy</span><span class="o">.</span><span class="n">tile</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">1</span><span class="p">)))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">context</span> <span class="o">=</span> <span class="n">StepContext</span><span class="p">(</span>
+<span class="gp">... </span>  <span class="n">item_bank</span><span class="o">=</span><span class="n">bank</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="n">administered_items</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">15</span><span class="p">)),</span> <span class="n">responses</span><span class="o">=</span><span class="p">(</span><span class="kc">True</span><span class="p">,)</span> <span class="o">*</span> <span class="mi">15</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">stopper</span><span class="o">.</span><span class="n">log_likelihood_ratio</span><span class="p">(</span><span class="n">context</span><span class="p">),</span> <span class="mi">3</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">stopper</span><span class="o">.</span><span class="n">upper</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+<span class="go">(3.0, 2.944)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">stopper</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="n">context</span><span class="p">),</span> <span class="n">stopper</span><span class="o">.</span><span class="n">classify</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+<span class="go">(True, &lt;Classification.ABOVE_CUT: 'above_cut'&gt;)</span>
+</pre></div>
+</div>
+<dl class="py method">
+<dt class="sig sig-object py" id="catsim.stopping.SPRTStopper.classify">
+<span class="sig-name descname"><span class="pre">classify</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../context.html#catsim.StepContext" title="catsim.StepContext"><span class="pre">StepContext</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="index.html#catsim.stopping.Classification" title="catsim.stopping.Classification"><span class="pre">Classification</span></a></span></span><a class="reference internal" href="../../../_modules/catsim/stopping/classification.html#SPRTStopper.classify"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.stopping.SPRTStopper.classify" title="Link to this definition">#</a></dt>
+<dd><p>Return the side of the cut score that the responses favor.</p>
+<p>Once the log-likelihood ratio reaches a bound, it is the side that bound decides. For a test
+that ends with neither bound reached, as at a length cap, it is the side the ratio leans to.
+The bounds lie on either side of 0, so both come down to the sign of the ratio.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>context</strong><span class="classifier">StepContext</span></dt><dd><p>The session to classify, such as a finished session’s <code class="docutils literal notranslate"><span class="pre">engine.context(session)</span></code>.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>Classification</dt><dd><p><code class="docutils literal notranslate"><span class="pre">ABOVE_CUT</span></code> if the log-likelihood ratio is positive, <code class="docutils literal notranslate"><span class="pre">BELOW_CUT</span></code> otherwise.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="catsim.stopping.SPRTStopper.log_likelihood_ratio">
+<span class="sig-name descname"><span class="pre">log_likelihood_ratio</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../context.html#catsim.StepContext" title="catsim.StepContext"><span class="pre">StepContext</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span></span><a class="reference internal" href="../../../_modules/catsim/stopping/classification.html#SPRTStopper.log_likelihood_ratio"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.stopping.SPRTStopper.log_likelihood_ratio" title="Link to this definition">#</a></dt>
+<dd><p>Return the log-likelihood ratio of the responses at the upper and the lower end of the indifference region.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>context</strong><span class="classifier">StepContext</span></dt><dd><p>The session, of which only the administered items and the responses are read.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>float</dt><dd><p>The log-likelihood of the responses at <span class="math notranslate nohighlight">\(\theta_c + \delta\)</span> minus that at
+<span class="math notranslate nohighlight">\(\theta_c - \delta\)</span>: positive when the responses favor the upper end, 0 before any
+response.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="catsim.stopping.SPRTStopper.lower">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">lower</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><a class="headerlink" href="#catsim.stopping.SPRTStopper.lower" title="Link to this definition">#</a></dt>
+<dd><p>Return Wald’s lower bound of the log-likelihood ratio, at which the test classifies below the cut.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="catsim.stopping.SPRTStopper.stop">
+<span class="sig-name descname"><span class="pre">stop</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../context.html#catsim.StepContext" title="catsim.StepContext"><span class="pre">StepContext</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="reference internal" href="../../../_modules/catsim/stopping/classification.html#SPRTStopper.stop"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.stopping.SPRTStopper.stop" title="Link to this definition">#</a></dt>
+<dd><p>Return whether the log-likelihood ratio has reached either bound.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>context</strong><span class="classifier">StepContext</span></dt><dd><p>The session to check.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>bool</dt><dd><p>True if the log-likelihood ratio is at least <a class="reference internal" href="#catsim.stopping.SPRTStopper.upper" title="catsim.stopping.SPRTStopper.upper"><code class="xref py py-attr docutils literal notranslate"><span class="pre">upper</span></code></a> or at most <a class="reference internal" href="#catsim.stopping.SPRTStopper.lower" title="catsim.stopping.SPRTStopper.lower"><code class="xref py py-attr docutils literal notranslate"><span class="pre">lower</span></code></a>, False
+otherwise.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="catsim.stopping.SPRTStopper.upper">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">upper</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><a class="headerlink" href="#catsim.stopping.SPRTStopper.upper" title="Link to this definition">#</a></dt>
+<dd><p>Return Wald’s upper bound of the log-likelihood ratio, at which the test classifies above the cut.</p>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="min-info-bank-stopper.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Minimum Information in Bank Stopper</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../initialization/index.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Initialization Techniques</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#motivation">Motivation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#definition">Definition</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#parameters">Parameters</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#behavior-and-comparison">Behavior and Comparison</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#guarantees">Guarantees</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#api-reference">API Reference</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.stopping.SPRTStopper"><code class="docutils literal notranslate"><span class="pre">SPRTStopper</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.stopping.SPRTStopper.classify"><code class="docutils literal notranslate"><span class="pre">SPRTStopper.classify()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.stopping.SPRTStopper.log_likelihood_ratio"><code class="docutils literal notranslate"><span class="pre">SPRTStopper.log_likelihood_ratio()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.stopping.SPRTStopper.lower"><code class="docutils literal notranslate"><span class="pre">SPRTStopper.lower</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.stopping.SPRTStopper.stop"><code class="docutils literal notranslate"><span class="pre">SPRTStopper.stop()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.stopping.SPRTStopper.upper"><code class="docutils literal notranslate"><span class="pre">SPRTStopper.upper</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/api/techniques/stopping/sprt-stopper.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2015-2026, Douglas De Rizzo Meneghetti and the catsim contributors.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

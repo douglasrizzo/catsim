@@ -745,6 +745,7 @@ window.runMermaid = runMermaid;</script>
 <li class="toctree-l2"><a class="reference internal" href="standard-error-stopper.html">Standard Error Stopper</a></li>
 <li class="toctree-l2"><a class="reference internal" href="confidence-interval-stopper.html">Confidence Interval Stopper</a></li>
 <li class="toctree-l2"><a class="reference internal" href="min-info-bank-stopper.html">Minimum Information in Bank Stopper</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sprt-stopper.html">Sequential Probability Ratio Test Stopper</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="../initialization/index.html">Initialization Techniques</a></li>
@@ -822,6 +823,7 @@ one criterion, and a <a class="reference internal" href="#catsim.stopping.StopRu
 <li class="toctree-l1"><a class="reference internal" href="standard-error-stopper.html">Standard Error Stopper</a></li>
 <li class="toctree-l1"><a class="reference internal" href="confidence-interval-stopper.html">Confidence Interval Stopper</a></li>
 <li class="toctree-l1"><a class="reference internal" href="min-info-bank-stopper.html">Minimum Information in Bank Stopper</a></li>
+<li class="toctree-l1"><a class="reference internal" href="sprt-stopper.html">Sequential Probability Ratio Test Stopper</a></li>
 </ul>
 </div>
 </section>
@@ -848,12 +850,12 @@ is itself a stopper, so it goes wherever a stopper does, another rule included.<
 <span class="sd-summary-text">Comparison with catR</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">catR caps its stopping criteria the same way: its <code class="docutils literal notranslate"><span class="pre">maxItems</span></code> meta-argument “imposes a
 maximal test length and forces the test to stop if this length is reached, even
-though the stopping rule is not yet satisfied” <span class="bibtex-citation" id="id1">[<a class="reference internal" href="#id14" title="D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. Journal of Statistical Software, 48(8):1–31, 2012. Open access. doi:10.18637/jss.v048.i08.">Magis and Raîche, 2012</a>, p. 18]</span>. catR
+though the stopping rule is not yet satisfied” <span class="bibtex-citation" id="id1">[<a class="reference internal" href="#id15" title="D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. Journal of Statistical Software, 48(8):1–31, 2012. Open access. doi:10.18637/jss.v048.i08.">Magis and Raîche, 2012</a>, p. 18]</span>. catR
 also stops as soon as any rule of its <code class="docutils literal notranslate"><span class="pre">stop</span></code> list holds, as a rule of the
 matching stoppers does; the parity tests
 (<a class="reference internal" href="../../../adr/0020-catr-as-the-reference.html"><span class="doc">ADR-0020</span></a>) find catR’s decisions for a
 length and a precision rule together and for two classification thresholds, and
-each stopper’s page says which catR rule it is.</p>
+the page of each stopper with a catR counterpart says which catR rule it is.</p>
 </div>
 </details><p>Stoppers are pure, so a rule can be asked again after a run.
 <a class="reference internal" href="#catsim.stopping.StopRule.satisfied" title="catsim.stopping.StopRule.satisfied"><code class="xref py py-meth docutils literal notranslate"><span class="pre">satisfied()</span></code></a> returns the stoppers that hold for a
@@ -964,6 +966,55 @@ otherwise.</p>
 </dd></dl>
 
 </section>
+<section id="classifying-examinees">
+<span id="id2"></span><h2>Classifying examinees<a class="headerlink" href="#classifying-examinees" title="Link to this heading">#</a></h2>
+<p>A classification stopper, such as the
+<a class="reference internal" href="sprt-stopper.html"><span class="doc">SPRT stopper</span></a>, ends the test once the
+responses place the examinee on one side of a cut score. Its <code class="docutils literal notranslate"><span class="pre">classify</span></code> method
+returns that side as a <a class="reference internal" href="#catsim.stopping.Classification" title="catsim.stopping.Classification"><code class="xref py py-class docutils literal notranslate"><span class="pre">Classification</span></code></a>. Asked with a
+finished session’s context, it classifies the session whichever stopper ended it,
+the length cap included; <a class="reference internal" href="#catsim.stopping.StopRule.satisfied" title="catsim.stopping.StopRule.satisfied"><code class="xref py py-meth docutils literal notranslate"><span class="pre">satisfied()</span></code></a> with the same
+context tells which stoppers hold.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ItemBank</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">catsim</span><span class="w"> </span><span class="kn">import</span> <span class="n">CatEngine</span><span class="p">,</span> <span class="n">simulate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">catsim.estimation</span><span class="w"> </span><span class="kn">import</span> <span class="n">MLEstimator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">catsim.initialization</span><span class="w"> </span><span class="kn">import</span> <span class="n">FixedPointInitializer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">catsim.selection</span><span class="w"> </span><span class="kn">import</span> <span class="n">MaxInfoSelector</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">catsim.stopping</span><span class="w"> </span><span class="kn">import</span> <span class="n">MaxLengthStopper</span><span class="p">,</span> <span class="n">SPRTStopper</span><span class="p">,</span> <span class="n">StopRule</span>
+
+<span class="n">sprt</span> <span class="o">=</span> <span class="n">SPRTStopper</span><span class="p">(</span><span class="n">cut_score</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">indifference</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
+<span class="n">rule</span> <span class="o">=</span> <span class="n">StopRule</span><span class="p">(</span><span class="n">sprt</span><span class="p">,</span> <span class="n">MaxLengthStopper</span><span class="p">(</span><span class="mi">30</span><span class="p">),</span> <span class="n">min_items</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+<span class="n">engine</span> <span class="o">=</span> <span class="n">CatEngine</span><span class="p">(</span><span class="n">ItemBank</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="mi">300</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="n">FixedPointInitializer</span><span class="p">(</span><span class="mf">0.0</span><span class="p">),</span> <span class="n">MaxInfoSelector</span><span class="p">(),</span> <span class="n">MLEstimator</span><span class="p">(),</span> <span class="n">rule</span><span class="p">)</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">simulate</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">true_thetas</span><span class="o">=</span><span class="p">[</span><span class="o">-</span><span class="mf">1.5</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">],</span> <span class="n">rng</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">session</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">sessions</span><span class="p">:</span>
+    <span class="n">context</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">context</span><span class="p">(</span><span class="n">session</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">administered_items</span><span class="p">),</span> <span class="n">sprt</span><span class="o">.</span><span class="n">classify</span><span class="p">(</span><span class="n">context</span><span class="p">),</span> <span class="n">rule</span><span class="o">.</span><span class="n">satisfied</span><span class="p">(</span><span class="n">context</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>Here the SPRT ends the tests of the examinees at -1.5 and 0.2, and that of the
+examinee at -0.2 on the 30th item, where the cap holds too; the examinee at 1.5
+runs to the cap of 30 items, and <code class="docutils literal notranslate"><span class="pre">classify</span></code> places that examinee on the side the
+responses favor.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="catsim.stopping.Classification">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">catsim.stopping.</span></span><span class="sig-name descname"><span class="pre">Classification</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/catsim/stopping/classification.html#Classification"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.stopping.Classification" title="Link to this definition">#</a></dt>
+<dd><p>The side of a cut score on which a classification stopper places the examinee.</p>
+<p>As a <code class="docutils literal notranslate"><span class="pre">StrEnum</span></code>, each member equals its string value, <code class="docutils literal notranslate"><span class="pre">&quot;below_cut&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;above_cut&quot;</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Attributes<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>BELOW_CUT</strong><span class="classifier">str</span></dt><dd><p>Below the cut score, such as a non-master or a fail.</p>
+</dd>
+<dt><strong>ABOVE_CUT</strong><span class="classifier">str</span></dt><dd><p>Above the cut score, such as a master or a pass.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
 <section id="class-hierarchy">
 <h2>Class Hierarchy<a class="headerlink" href="#class-hierarchy" title="Link to this heading">#</a></h2>
 <pre  class="mermaid">
@@ -971,14 +1022,15 @@ otherwise.</p>
   BaseStopper &lt;|-- ConfidenceIntervalStopper
   BaseStopper &lt;|-- MaxLengthStopper
   BaseStopper &lt;|-- MinInfoInBankStopper
+  BaseStopper &lt;|-- SPRTStopper
   BaseStopper &lt;|-- StandardErrorStopper
   BaseStopper &lt;|-- StopRule
     </pre></section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
-<div class="docutils container" id="id2">
+<div class="docutils container" id="id3">
 <div role="list" class="citation-list">
-<div class="citation" id="id14" role="doc-biblioentry">
+<div class="citation" id="id15" role="doc-biblioentry">
 <span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id1">MR12</a><span class="fn-bracket">]</span></span>
 <p>D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. <em>Journal of Statistical Software</em>, 48(8):1–31, 2012. Open access. <a class="reference external" href="https://doi.org/10.18637/jss.v048.i08">doi:10.18637/jss.v048.i08</a>.</p>
 </div>
@@ -1079,6 +1131,10 @@ from the <code class="docutils literal notranslate"><span class="pre">rng</span>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.stopping.StopRule.stop"><code class="docutils literal notranslate"><span class="pre">StopRule.stop()</span></code></a></li>
 </ul>
 </li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classifying-examinees">Classifying examinees</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.stopping.Classification"><code class="docutils literal notranslate"><span class="pre">Classification</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#class-hierarchy">Class Hierarchy</a></li>

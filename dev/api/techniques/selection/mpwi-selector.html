@@ -1,1 +1,858 @@
-<html><head><noscript><meta http-equiv="refresh" content="0; url=https://github.com/douglasrizzo/catsim/blob/dev/backlog/selection/mpwi-selector.md" /></noscript><script>var target = "https://github.com/douglasrizzo/catsim/blob/dev/backlog/selection/mpwi-selector.md";if (window.location.hash) {window.location.replace(target + window.location.hash);} else {window.location.replace(target);}</script></head></html>
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Maximum Posterior Weighted Information Selector &#8212; catsim 0.21.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/catsim.css?v=9080ad15" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/mermaid.css?v=3d2a72d1" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+
+    <script src="../../../_static/documentation_options.js?v=c4f92b34"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'api/techniques/selection/mpwi-selector';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="icon" href="../../../_static/favicon.svg"/>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="Random Selector" href="random-selector.html" />
+    <link rel="prev" title="Maximum Likelihood Weighted Information Selector" href="mlwi-selector.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.21.0" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../_static/horizontal-light.svg" class="logo__image only-light" alt="catsim 0.21.0 documentation - Home"/>
+    <img src="../../../_static/horizontal-dark.svg" class="logo__image only-dark pst-js-only" alt="catsim 0.21.0 documentation - Home"/>
+  
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../getting-started.html">
+    Getting started
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Techniques
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../architecture_decisions.html">
+    Architecture decisions
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../contributing.html">
+    Contributing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../references.html">
+    Bibliography
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/douglasrizzo/catsim" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../getting-started.html">
+    Getting started
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Techniques
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../architecture_decisions.html">
+    Architecture decisions
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../contributing.html">
+    Contributing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../references.html">
+    Bibliography
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/douglasrizzo/catsim" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Selection Techniques</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="max-info-selector.html">Maximum Fisher Information Selector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="urry-selector.html">Urry Selector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interval-info-selector.html">Interval Information Selector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kl-selector.html">Kullback-Leibler Selector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="klp-selector.html">Posterior Kullback-Leibler Selector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mei-selector.html">Maximum Expected Information Selector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mlwi-selector.html">Maximum Likelihood Weighted Information Selector</a></li>
+<li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">Maximum Posterior Weighted Information Selector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="random-selector.html">Random Selector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="randomesque-selector.html">Randomesque Selector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="the-54321-selector.html">5-4-3-2-1 Selector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="progressive-selector.html">Progressive Selector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="proportional-selector.html">Proportional Selector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="stratified-selector.html">Stratified Selectors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="linear-selector.html">Linear Selector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cluster-selector.html">Cluster Selector</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimation/index.html">Estimation Techniques</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../stopping/index.html">Stopping Criteria</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../initialization/index.html">Initialization Techniques</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Techniques</a></li>
+    
+    
+    <li class="breadcrumb-item"><a href="index.html" class="nav-link">Selection Techniques</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Maximum Posterior Weighted Information Selector</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="maximum-posterior-weighted-information-selector">
+<h1>Maximum Posterior Weighted Information Selector<a class="headerlink" href="#maximum-posterior-weighted-information-selector" title="Link to this heading">#</a></h1>
+<dl class="myst field-list simple">
+<dt class="field-odd">Class<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#catsim.selection.MPWISelector" title="catsim.selection.MPWISelector"><code class="xref py py-class docutils literal notranslate"><span class="pre">catsim.selection.MPWISelector</span></code></a></p>
+</dd>
+<dt class="field-even">Sources<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="bibtex-citation" id="id1">van der Linden [<a class="reference internal" href="#id27" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Psychometrika, 63(2):201–216, 1998. Not openly available; the 1996 research report of the same title preceded it. doi:10.1007/BF02294775.">1998</a>]</span></p>
+</dd>
+</dl>
+<section id="motivation">
+<h2>Motivation<a class="headerlink" href="#motivation" title="Link to this heading">#</a></h2>
+<p>MPWI is the Bayesian counterpart of the <a class="reference internal" href="mlwi-selector.html"><span class="doc">MLWI selector</span></a>:
+it weights each item’s information by the posterior of the responses so far
+rather than by their likelihood. Like MLWI it needs no point estimate, and
+averages information over the abilities the responses leave plausible. The
+posterior adds the prior, which can carry what is known about the examinee
+before the test, such as background variables related to ability: the
+advantage <span class="bibtex-citation" id="id2">van der Linden [<a class="reference internal" href="#id49" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf.">1996</a>, p. 10]</span> gives for the criterion.</p>
+<p><span class="bibtex-citation" id="id3">Choi and Swartz [<a class="reference internal" href="#id28" title="S. W. Choi and R. J. Swartz. Comparison of CAT item selection criteria for polytomous items. Applied Psychological Measurement, 33(6):419–440, 2009. Open copy: https://pmc.ncbi.nlm.nih.gov/articles/PMC2791416/. doi:10.1177/0146621608327801.">2009</a>, Equation 5 and Appendix]</span> prove that the maximum expected
+posterior weighted information criterion, which also averages over the
+candidate item’s possible responses, selects the same item as MPWI for any
+parametric IRT model whose log-likelihood has a second derivative, as long as
+the items are locally independent given <span class="math notranslate nohighlight">\(\theta\)</span>, so the simpler criterion
+gives the same tests.</p>
+</section>
+<section id="definition">
+<h2>Definition<a class="headerlink" href="#definition" title="Link to this heading">#</a></h2>
+<p>For a candidate item <span class="math notranslate nohighlight">\(i\)</span>, MPWI is</p>
+<div class="math notranslate nohighlight">
+\[\mathrm{MPWI}_i
+=
+\int I_i(\theta)\, p(\theta \mid \mathbf{u})\, d\theta,\]</div>
+<p>where <span class="math notranslate nohighlight">\(I_i(\theta)\)</span> is the item’s Fisher information,
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/item-response-functions.html#irtlib.irt.information" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.irt.information()</span></code></a>, and <span class="math notranslate nohighlight">\(p(\theta \mid \mathbf{u})\)</span> is the
+posterior density of <span class="math notranslate nohighlight">\(\theta\)</span> given the responses <span class="math notranslate nohighlight">\(\mathbf{u}\)</span>: the prior
+density times the likelihood <span class="math notranslate nohighlight">\(L(\theta)\)</span>, normalized
+<span class="bibtex-citation" id="id4">[<a class="reference internal" href="#id49" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf.">van der Linden, 1996</a>, p. 7, Equation 8]</span>. Before any response it is the
+prior. The selector chooses the item, neither administered nor excluded, with
+the largest <span class="math notranslate nohighlight">\(\mathrm{MPWI}_i\)</span>. It does not use the current estimate
+<span class="math notranslate nohighlight">\(\hat{\theta}\)</span>.</p>
+<p>This is the maximum posterior expected information criterion of van der
+Linden’s <span class="bibtex-citation" id="id5"><a class="reference internal" href="#id49" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf.">1996</a></span> report (p. 10, Equation 12), which
+preceded the <span class="bibtex-citation" id="id6"><a class="reference internal" href="#id27" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Psychometrika, 63(2):201–216, 1998. Not openly available; the 1996 research report of the same title preceded it. doi:10.1007/BF02294775.">1998</a></span> article. The sentence that
+introduces it says “minimize”; the equation and the criterion’s name maximize,
+as catsim does. The report weights the observed information
+(p. 9, Equation 10), which equals Fisher information under the two-parameter
+logistic model it assumes (p. 5, Equation 1; p. 10, Equation 11). catsim
+weights Fisher information, as <span class="bibtex-citation" id="id7">Choi and Swartz [<a class="reference internal" href="#id28" title="S. W. Choi and R. J. Swartz. Comparison of CAT item selection criteria for polytomous items. Applied Psychological Measurement, 33(6):419–440, 2009. Open copy: https://pmc.ncbi.nlm.nih.gov/articles/PMC2791416/. doi:10.1177/0146621608327801.">2009</a>, Equation 2]</span> do; the two
+differ for items with guessing or slipping. <span class="bibtex-citation" id="id8">Magis and Raîche [<a class="reference internal" href="#id21" title="D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. Journal of Statistical Software, 48(8):1–31, 2012. Open access. doi:10.18637/jss.v048.i08.">2012</a>, p. 9, Table 1]</span>
+give the same criterion with the posterior unnormalized, which ranks the items
+the same way.</p>
+<section id="computation">
+<h3>Computation<a class="headerlink" href="#computation" title="Link to this heading">#</a></h3>
+<p>catsim computes the posterior over the nodes <span class="math notranslate nohighlight">\(\theta_q\)</span> of a quadrature grid
+at every selection, as <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/quadrature.html#irtlib.quadrature.posterior" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.quadrature.posterior()</span></code></a> does, and sums</p>
+<div class="math notranslate nohighlight">
+\[\mathrm{MPWI}_i
+\approx
+\sum_{q=1}^{Q} I_i(\theta_q)\, p_q,\]</div>
+<p>where <span class="math notranslate nohighlight">\(p_q\)</span>, the posterior probability of node <span class="math notranslate nohighlight">\(\theta_q\)</span>, is the node’s
+weight times the prior density and the likelihood there, divided by their sum
+over the grid. Each item’s information at the nodes is computed at the first
+selection and reused while the item bank stays the same.</p>
+</section>
+</section>
+<section id="parameters">
+<h2>Parameters<a class="headerlink" href="#parameters" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 18.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">grid</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">QuadratureGrid.uniform()</span></code></p></td>
+<td><p>The quadrature grid of the posterior, an irtlib
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/quadrature.html#irtlib.quadrature.QuadratureGrid" title="(in irtlib v0.1.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">QuadratureGrid</span></code></a>. The default has 121 equally
+weighted nodes on <span class="math notranslate nohighlight">\([-6, 6]\)</span>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">log_prior</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">normal_log_prior()</span></code></p></td>
+<td><p>The log-density of the prior, such as irtlib’s
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/quadrature.html#irtlib.quadrature.normal_log_prior" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">normal_log_prior()</span></code></a>. The default is the standard
+normal.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">r_max</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1.0</span></code></p></td>
+<td><p>Maximum exposure rate, in <span class="math notranslate nohighlight">\((0, 1]\)</span>. Items at or above it are left
+out before the weighted information is computed, unless every remaining
+item is.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="behavior-and-comparison">
+<h2>Behavior and Comparison<a class="headerlink" href="#behavior-and-comparison" title="Link to this heading">#</a></h2>
+<p>MPWI and MLWI differ only by the prior in the weight. Before the first
+response MLWI’s weight is flat over its grid, so it prefers the item with the
+most information in total, wherever that information lies. MPWI’s weight is
+the prior, so under the default standard normal prior it prefers items that
+are informative near the prior’s center. As responses accumulate, the
+likelihood takes over the weight, and the prior’s influence fades.</p>
+<p>Two sessions with the same administered items and responses get the same item
+from MPWI, ties aside, whatever their estimates, since the estimate does not
+enter the criterion. The
+<a class="reference internal" href="klp-selector.html"><span class="doc">KLP selector</span></a> also weights by the posterior, but it
+weights the divergence from the current estimate, so its choice depends on the
+estimator the test uses.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Comparison with catR</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The selector is catR’s <code class="docutils literal notranslate"><span class="pre">nextItem</span></code> with <code class="docutils literal notranslate"><span class="pre">criterion</span> <span class="pre">=</span> <span class="pre">&quot;MPWI&quot;</span></code>
+(<a class="reference external" href="https://github.com/cran/catR/blob/master/R/MWI.R"><code class="docutils literal notranslate"><span class="pre">MWI.R</span></code></a>, called from
+<a class="reference external" href="https://github.com/cran/catR/blob/master/R/nextItem.R"><code class="docutils literal notranslate"><span class="pre">nextItem.R</span></code></a>), with
+the same criterion: Fisher information weighted by the prior density times the
+likelihood, and by default the same prior, the standard normal. catR
+integrates without dividing by the posterior’s normalizing constant, by the
+trapezoid rule on its grid <code class="docutils literal notranslate"><span class="pre">parInt</span></code>, by default 33 nodes on <span class="math notranslate nohighlight">\([-4, 4]\)</span>. The
+constant is the same for every candidate, so it does not change the selected
+item. On those nodes with the trapezoid rule’s weights, <code class="docutils literal notranslate"><span class="pre">MPWISelector</span></code>
+computes catR’s integral divided by that constant: the parity tests
+(<a class="reference internal" href="../../../adr/0020-catr-as-the-reference.html"><span class="doc">ADR-0020</span></a>) find catR’s
+<code class="docutils literal notranslate"><span class="pre">MWI(type</span> <span class="pre">=</span> <span class="pre">&quot;MPWI&quot;)</span></code> values, each divided by the largest, and catR’s ranking
+of every remaining item in four contexts. catsim’s default grid, 121 nodes on
+<span class="math notranslate nohighlight">\([-6, 6]\)</span>, gives slightly different scores.</p>
+</div>
+</details></section>
+<section id="guarantees">
+<h2>Guarantees<a class="headerlink" href="#guarantees" title="Link to this heading">#</a></h2>
+<ol class="arabic simple">
+<li><p>Before any response, it selects the item with the most information integrated
+against the prior.</p></li>
+<li><p>Its choice depends on the responses and the prior, not on the current estimate.</p></li>
+<li><p>It never returns an item that was already administered or excluded.</p></li>
+<li><p>When every remaining item is at or above the exposure cap, it falls back to the
+remaining item with the largest weighted information.</p></li>
+<li><p>When no item remains, it raises <code class="docutils literal notranslate"><span class="pre">NoItemsAvailableError</span></code>.</p></li>
+</ol>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
+<div class="docutils container" id="id9">
+<div role="list" class="citation-list">
+<div class="citation" id="id28" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>CS09<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id3">1</a>,<a role="doc-backlink" href="#id7">2</a>)</span>
+<p>S. W. Choi and R. J. Swartz. Comparison of CAT item selection criteria for polytomous items. <em>Applied Psychological Measurement</em>, 33(6):419–440, 2009. Open copy: <a class="reference external" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2791416/">https://pmc.ncbi.nlm.nih.gov/articles/PMC2791416/</a>. <a class="reference external" href="https://doi.org/10.1177/0146621608327801">doi:10.1177/0146621608327801</a>.</p>
+</div>
+<div class="citation" id="id21" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id8">MR12</a><span class="fn-bracket">]</span></span>
+<p>D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. <em>Journal of Statistical Software</em>, 48(8):1–31, 2012. Open access. <a class="reference external" href="https://doi.org/10.18637/jss.v048.i08">doi:10.18637/jss.v048.i08</a>.</p>
+</div>
+<div class="citation" id="id49" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>vdL96<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id2">1</a>,<a role="doc-backlink" href="#id4">2</a>,<a role="doc-backlink" href="#id5">3</a>)</span>
+<p>W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: <a class="reference external" href="https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf">https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf</a>.</p>
+</div>
+<div class="citation" id="id27" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>vdL98<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id1">1</a>,<a role="doc-backlink" href="#id6">2</a>)</span>
+<p>W. J. van der Linden. Bayesian item selection criteria for adaptive testing. <em>Psychometrika</em>, 63(2):201–216, 1998. Not openly available; the 1996 research report of the same title preceded it. <a class="reference external" href="https://doi.org/10.1007/BF02294775">doi:10.1007/BF02294775</a>.</p>
+</div>
+</div>
+</div>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="mlwi-selector.html"><span class="doc">Maximum Likelihood Weighted Information Selector</span></a>, which weights information by the likelihood alone</p>
+</div>
+</section>
+<section id="api-reference">
+<h2>API Reference<a class="headerlink" href="#api-reference" title="Link to this heading">#</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="catsim.selection.MPWISelector">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">catsim.selection.</span></span><span class="sig-name descname"><span class="pre">MPWISelector</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">grid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/quadrature.html#irtlib.quadrature.QuadratureGrid" title="(in irtlib v0.1.0)"><span class="pre">QuadratureGrid</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log_prior</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/quadrature.html#irtlib.quadrature.LogPrior" title="(in irtlib v0.1.0)"><span class="pre">LogPrior</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_max</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/catsim/selection/weighted_info.html#MPWISelector"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.selection.MPWISelector" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference internal" href="index.html#catsim.selection.BaseSelector" title="catsim.selection.base.BaseSelector"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseSelector</span></code></a></p>
+<p>Maximum Posterior Weighted Information selector.</p>
+<p>Scores each candidate item by its information averaged over a quadrature grid, weighted by the
+posterior of the responses so far, and selects the highest score. The posterior is computed from
+the context’s items and responses at each call; the context’s <code class="docutils literal notranslate"><span class="pre">theta</span></code> is not used. For full
+algorithmic details, see <a class="reference internal" href="#"><span class="doc">Maximum Posterior Weighted Information Selector</span></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>grid</strong><span class="classifier">QuadratureGrid or None, optional</span></dt><dd><p>irtlib’s <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/quadrature.html#irtlib.quadrature.QuadratureGrid" title="(in irtlib v0.1.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">QuadratureGrid</span></code></a> over which the posterior is computed.
+Default is <code class="docutils literal notranslate"><span class="pre">QuadratureGrid.uniform()</span></code>, 121 nodes on [-6, 6].</p>
+</dd>
+<dt><strong>log_prior</strong><span class="classifier">LogPrior or None, optional</span></dt><dd><p>Vectorized log-density of the prior, such as irtlib’s <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/quadrature.html#irtlib.quadrature.normal_log_prior" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">normal_log_prior()</span></code></a>.
+Default is <code class="docutils literal notranslate"><span class="pre">normal_log_prior()</span></code>, the standard normal.</p>
+</dd>
+<dt><strong>r_max</strong><span class="classifier">float, optional</span></dt><dd><p>Maximum exposure rate for items. Items with exposure rates &gt;= r_max are only selected when no
+other item remains. Default is 1 (no restriction).</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>ValueError</dt><dd><p>If r_max is not in (0, 1], or if the prior is NaN or <span class="math notranslate nohighlight">\(+\infty\)</span> at a node of the grid, or
+has no mass at any node.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ItemBank</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">catsim</span><span class="w"> </span><span class="kn">import</span> <span class="n">StepContext</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">bank</span> <span class="o">=</span> <span class="n">ItemBank</span><span class="p">(</span><span class="n">numpy</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.5</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]]))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">MPWISelector</span><span class="p">()</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">StepContext</span><span class="p">(</span><span class="n">item_bank</span><span class="o">=</span><span class="n">bank</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)))</span>
+<span class="go">1</span>
+</pre></div>
+</div>
+<dl class="py property">
+<dt class="sig sig-object py" id="catsim.selection.MPWISelector.grid">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">grid</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/quadrature.html#irtlib.quadrature.QuadratureGrid" title="(in irtlib v0.1.0)"><span class="pre">QuadratureGrid</span></a></span><a class="headerlink" href="#catsim.selection.MPWISelector.grid" title="Link to this definition">#</a></dt>
+<dd><p>Return the quadrature grid over which the posterior is computed.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="catsim.selection.MPWISelector.r_max">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">r_max</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><a class="headerlink" href="#catsim.selection.MPWISelector.r_max" title="Link to this definition">#</a></dt>
+<dd><p>Return the maximum exposure rate accepted by the selector.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="catsim.selection.MPWISelector.select">
+<span class="sig-name descname"><span class="pre">select</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../context.html#catsim.StepContext" title="catsim.context.StepContext"><span class="pre">StepContext</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></span><a class="reference internal" href="../../../_modules/catsim/selection/weighted_info.html#MPWISelector.select"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.selection.MPWISelector.select" title="Link to this definition">#</a></dt>
+<dd><p>Return the available item with the largest information weighted by the posterior of the responses.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>context</strong><span class="classifier">StepContext</span></dt><dd><p>The session to select for.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>int</dt><dd><p>Index of the selected item.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="mlwi-selector.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Maximum Likelihood Weighted Information Selector</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="random-selector.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Random Selector</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#motivation">Motivation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#definition">Definition</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#computation">Computation</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#parameters">Parameters</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#behavior-and-comparison">Behavior and Comparison</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#guarantees">Guarantees</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#api-reference">API Reference</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.selection.MPWISelector"><code class="docutils literal notranslate"><span class="pre">MPWISelector</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.selection.MPWISelector.grid"><code class="docutils literal notranslate"><span class="pre">MPWISelector.grid</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.selection.MPWISelector.r_max"><code class="docutils literal notranslate"><span class="pre">MPWISelector.r_max</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.selection.MPWISelector.select"><code class="docutils literal notranslate"><span class="pre">MPWISelector.select()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/api/techniques/selection/mpwi-selector.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2015-2026, Douglas De Rizzo Meneghetti and the catsim contributors.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

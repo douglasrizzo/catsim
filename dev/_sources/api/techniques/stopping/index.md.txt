@@ -17,6 +17,7 @@ max-length-stopper
 standard-error-stopper
 confidence-interval-stopper
 min-info-bank-stopper
+sprt-stopper
 ```
 
 (combining-stopping-rules)=
@@ -53,7 +54,7 @@ also stops as soon as any rule of its `stop` list holds, as a rule of the
 matching stoppers does; the parity tests
 ({doc}`ADR-0020 </adr/0020-catr-as-the-reference>`) find catR's decisions for a
 length and a precision rule together and for two classification thresholds, and
-each stopper's page says which catR rule it is.
+the page of each stopper with a catR counterpart says which catR rule it is.
 :::
 
 Stoppers are pure, so a rule can be asked again after a run.
@@ -68,6 +69,47 @@ item left to give, the engine ends the session itself.
 .. autoclass:: catsim.stopping.StopRule
    :members:
    :show-inheritance:
+```
+
+(classifying-examinees)=
+
+## Classifying examinees
+
+A classification stopper, such as the
+{doc}`SPRT stopper </api/techniques/stopping/sprt-stopper>`, ends the test once the
+responses place the examinee on one side of a cut score. Its `classify` method
+returns that side as a {class}`~catsim.stopping.Classification`. Asked with a
+finished session's context, it classifies the session whichever stopper ended it,
+the length cap included; {meth}`~catsim.stopping.StopRule.satisfied` with the same
+context tells which stoppers hold.
+
+```python
+from irtlib import ItemBank
+
+from catsim import CatEngine, simulate
+from catsim.estimation import MLEstimator
+from catsim.initialization import FixedPointInitializer
+from catsim.selection import MaxInfoSelector
+from catsim.stopping import MaxLengthStopper, SPRTStopper, StopRule
+
+sprt = SPRTStopper(cut_score=0.0, indifference=0.3)
+rule = StopRule(sprt, MaxLengthStopper(30), min_items=5)
+engine = CatEngine(ItemBank.generate(300, rng=0), FixedPointInitializer(0.0), MaxInfoSelector(), MLEstimator(), rule)
+
+result = simulate(engine, true_thetas=[-1.5, -0.2, 0.2, 1.5], rng=0)
+for session in result.sessions:
+    context = engine.context(session)
+    print(len(session.administered_items), sprt.classify(context), rule.satisfied(context))
+```
+
+Here the SPRT ends the tests of the examinees at -1.5 and 0.2, and that of the
+examinee at -0.2 on the 30th item, where the cap holds too; the examinee at 1.5
+runs to the cap of 30 items, and `classify` places that examinee on the side the
+responses favor.
+
+```{eval-rst}
+.. autoclass:: catsim.stopping.Classification
+   :members:
 ```
 
 ## Class Hierarchy

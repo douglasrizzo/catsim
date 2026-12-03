@@ -7,8 +7,9 @@
 
 MLWI softens local maximum-information selection by weighting each item's
 information curve by the likelihood of ability values given the observed
-responses. This makes it a frequentist analogue of posterior-weighted selectors:
-it spreads attention across plausible ability values without introducing a prior.
+responses. This makes it a frequentist analogue of posterior-weighted selectors
+such as {doc}`MPWI <mpwi-selector>`: it spreads attention across plausible
+ability values without introducing a prior.
 
 ## Definition
 

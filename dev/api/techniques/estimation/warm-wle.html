@@ -460,7 +460,7 @@
 <dd class="field-odd"><p><a class="reference internal" href="#catsim.estimation.WarmLikelihoodEstimator" title="catsim.estimation.WarmLikelihoodEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">catsim.estimation.WarmLikelihoodEstimator</span></code></a></p>
 </dd>
 <dt class="field-even">Sources<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="bibtex-citation" id="id1">Warm [<a class="reference internal" href="#id37" title="T. A. Warm. Weighted likelihood estimation of ability in item response theory. Psychometrika, 54(3):427–450, 1989. Not openly available; Warm (1985), https://shareok.org/handle/11244/5356, derives the same estimator. doi:10.1007/BF02294627.">1989</a>]</span></p>
+<dd class="field-even"><p><span class="bibtex-citation" id="id1">Warm [<a class="reference internal" href="#id39" title="T. A. Warm. Weighted likelihood estimation of ability in item response theory. Psychometrika, 54(3):427–450, 1989. Not openly available; Warm (1985), https://shareok.org/handle/11244/5356, derives the same estimator. doi:10.1007/BF02294627.">1989</a>]</span></p>
 </dd>
 </dl>
 <section id="motivation">
@@ -526,7 +526,7 @@ is that of catR’s <code class="docutils literal notranslate"><span class="pre"
 catR has given the WLE since version 3.0, because the corrected formula sometimes
 led to mathematical problems (<a class="reference external" href="https://github.com/cran/catR/blob/master/NEWS">catR’s
 NEWS</a>); its <code class="docutils literal notranslate"><span class="pre">sem.type</span> <span class="pre">=</span> <span class="pre">&quot;new&quot;</span></code> is
-the sandwich formula of <span class="bibtex-citation" id="id2">Magis [<a class="reference internal" href="#id38" title="D. Magis. Efficient standard error formulas of ability estimators with dichotomous item response models. Psychometrika, 81(1):184–200, 2016. Not openly available. doi:10.1007/s11336-015-9443-3.">2016</a>]</span>. irtlib’s parity tests compare the
+the sandwich formula of <span class="bibtex-citation" id="id2">Magis [<a class="reference internal" href="#id40" title="D. Magis. Efficient standard error formulas of ability estimators with dichotomous item response models. Psychometrika, 81(1):184–200, 2016. Not openly available. doi:10.1007/s11336-015-9443-3.">2016</a>]</span>. irtlib’s parity tests compare the
 estimate with catR’s on fixed responses, as irtlib’s
 <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/ability/wle.html" title="(in irtlib v0.1.0)"><span class="xref std std-doc">Weighted Likelihood</span></a> page says. With
 <code class="docutils literal notranslate"><span class="pre">bounds=(-4,</span> <span class="pre">4)</span></code>, catR’s default range, catsim’s parity tests
@@ -563,11 +563,11 @@ the items, so no unconditional bias guarantee is made for that case.</p></li>
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
 <div class="docutils container" id="id3">
 <div role="list" class="citation-list">
-<div class="citation" id="id38" role="doc-biblioentry">
+<div class="citation" id="id40" role="doc-biblioentry">
 <span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id2">Mag16</a><span class="fn-bracket">]</span></span>
 <p>D. Magis. Efficient standard error formulas of ability estimators with dichotomous item response models. <em>Psychometrika</em>, 81(1):184–200, 2016. Not openly available. <a class="reference external" href="https://doi.org/10.1007/s11336-015-9443-3">doi:10.1007/s11336-015-9443-3</a>.</p>
 </div>
-<div class="citation" id="id37" role="doc-biblioentry">
+<div class="citation" id="id39" role="doc-biblioentry">
 <span class="label"><span class="fn-bracket">[</span>War89<span class="fn-bracket">]</span></span>
 <span class="backrefs">(<a role="doc-backlink" href="#id1">1</a>,<a role="doc-backlink" href="#id1">2</a>)</span>
 <p>T. A. Warm. Weighted likelihood estimation of ability in item response theory. <em>Psychometrika</em>, 54(3):427–450, 1989. Not openly available; Warm (1985), <a class="reference external" href="https://shareok.org/handle/11244/5356">https://shareok.org/handle/11244/5356</a>, derives the same estimator. <a class="reference external" href="https://doi.org/10.1007/BF02294627">doi:10.1007/BF02294627</a>.</p>
@@ -581,7 +581,7 @@ the items, so no unconditional bias guarantee is made for that case.</p></li>
 <dt class="sig sig-object py" id="catsim.estimation.WarmLikelihoodEstimator">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">catsim.estimation.</span></span><span class="sig-name descname"><span class="pre">WarmLikelihoodEstimator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1e-06</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bounds</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">(-6.0,</span> <span class="pre">6.0)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/catsim/estimation/wle.html#WarmLikelihoodEstimator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.estimation.WarmLikelihoodEstimator" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="index.html#catsim.estimation.BaseEstimator" title="catsim.estimation.base.BaseEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseEstimator</span></code></a></p>
-<p>Weighted likelihood estimator (WLE) of <span class="bibtex-citation" id="id1">Warm [<a class="reference internal" href="#id37" title="T. A. Warm. Weighted likelihood estimation of ability in item response theory. Psychometrika, 54(3):427–450, 1989. Not openly available; Warm (1985), https://shareok.org/handle/11244/5356, derives the same estimator. doi:10.1007/BF02294627.">1989</a>]</span>.</p>
+<p>Weighted likelihood estimator (WLE) of <span class="bibtex-citation" id="id1">Warm [<a class="reference internal" href="#id39" title="T. A. Warm. Weighted likelihood estimation of ability in item response theory. Psychometrika, 54(3):427–450, 1989. Not openly available; Warm (1985), https://shareok.org/handle/11244/5356, derives the same estimator. doi:10.1007/BF02294627.">1989</a>]</span>.</p>
 <p>The root of Warm’s modified score equation, which removes the MLE’s first-order bias and stays
 finite for all-correct and all-incorrect responses; see
 <a class="reference internal" href="#"><span class="doc">Warm Weighted Likelihood Estimator</span></a>. If the equation has several roots within <code class="docutils literal notranslate"><span class="pre">bounds</span></code>,
