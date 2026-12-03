@@ -50,6 +50,7 @@ from catsim.stopping import (
   GLRStopper,
   MaxLengthStopper,
   MinInfoInBankStopper,
+  PSERStopper,
   SPRTStopper,
   StandardErrorStopper,
   StochasticCurtailmentStopper,
@@ -151,6 +152,13 @@ STRATEGIES = [
       -0.5, indifference=0.4, alpha=0.02, beta=0.1, max_items=12, gamma_above=0.9475, gamma_below=0.95
     ),
     id="StochasticCurtailmentStopper-settings",
+  ),
+  pytest.param(PSERStopper(0.3), id="PSERStopper"),
+  pytest.param(
+    PSERStopper(
+      0.5, hyper=0.05, hypo=0.02, grid=QuadratureGrid.uniform(31, -4.0, 4.0), log_prior=normal_log_prior(0.5, 2.0)
+    ),
+    id="PSERStopper-settings",
   ),
   pytest.param(StopRule(MaxLengthStopper(5), StandardErrorStopper(0.5), min_items=2), id="StopRule"),
   pytest.param(SympsonHetterControl(np.linspace(0.0, 1.0, N_ITEMS)), id="SympsonHetterControl"),
