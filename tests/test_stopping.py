@@ -528,17 +528,20 @@ class TestGLRStopper:
     assert (rule.satisfied(context), glr.classify(context)) == ((cap,), expected)
 
   def test_reads_the_estimate(self) -> None:
-    """A stopper that computes its statistics at a fixed point, or re-estimates ability itself, fails.
+    """A stopper that computes its statistics at a fixed point, such as the cut score, or re-estimates ability itself
+    fails.
 
-    The same fifteen of twenty correct responses with the estimate at 0 instead of log 3: the log-likelihood there is
-    20 log .5 = -13.863, so the statistics are 1.100 and -0.900, and the test goes on.
+    The same fifteen of twenty correct responses with the estimate at 0.5 instead of the maximum-likelihood log 3: the
+    log-likelihood there is 15 log sigma(.5) + 5 log sigma(-.5) = -11.982, so the statistic for classifying above is
+    2.981, just short of log 20 = 2.996, where the maximum-likelihood estimate's 3.716 would stop the test. The
+    estimate is above 0.2, so the statistic for classifying below is not defined.
     """
     item_bank = identical_1pl_bank(20, difficulty=0.0)
     stopper = GLRStopper(0.0)
-    context = make_context(item_bank, range(20), [True] * 15 + [False] * 5, theta=0.0, se=0.5)
+    context = make_context(item_bank, range(20), [True] * 15 + [False] * 5, theta=0.5, se=0.5)
 
     assert (stopper.statistics(context), stopper.stop(context)) == (
-      (pytest.approx(1.099834, abs=1e-6), pytest.approx(-0.900166, abs=1e-6)),
+      (pytest.approx(2.981238, abs=1e-6), -math.inf),
       False,
     )
 
