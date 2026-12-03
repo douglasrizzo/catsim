@@ -196,8 +196,8 @@ pages generate theirs from `sphinx/references.bib`:
    location not read is not cited. Pages are the printed ones, which can differ from the PDF's.
 3. **Definitions and formulas** match the cited equations. Every departure from the source, or from
    catR, is stated explicitly.
-4. **catR** is the reference implementation where it implements the method (KLP, MPWI, MEPV and
-   the minimum-information stopper, among others). The card says where it agrees and where it
+4. **catR** is the reference implementation where it implements the method (MPWI, MEPV and the
+   minimum-information stopper, among others). The card says where it agrees and where it
    departs, which the technique page puts in its closed "Comparison with catR" dropdown, and its
    tests name the parity cases the implementation adds (ADR-0020). A card never says what catR
    lacks.

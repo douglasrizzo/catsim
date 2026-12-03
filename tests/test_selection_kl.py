@@ -5,7 +5,7 @@ from collections.abc import Callable
 import numpy as np
 import pytest
 from irtlib import ItemBank
-from irtlib.quadrature import QuadratureGrid, normal_log_prior
+from irtlib.quadrature import LogPrior, QuadratureGrid, normal_log_prior
 from scipy.integrate import quad
 from scipy.stats import norm
 
@@ -240,27 +240,37 @@ class TestKLPSelector:
 
     np.testing.assert_allclose(scores, reference, rtol=1e-7)
 
-  def test_select_is_global_before_any_response_and_local_after_many(self) -> None:
-    """Under a wide prior the pick is the item whose divergence grows faster away from the estimate, not the most
-    informative one; once the responses narrow the posterior, the pick is the most informative item at the estimate.
+  @pytest.mark.parametrize(
+    ("log_prior", "prior_sd", "first"),
+    [
+      pytest.param(normal_log_prior(0.0, 2.0), 2.0, 1, id="wide_prior"),
+      pytest.param(None, 1.0, 0, id="default_prior"),
+    ],
+  )
+  def test_select_is_global_before_any_response_and_local_after_many(
+    self, log_prior: LogPrior | None, prior_sd: float, first: int
+  ) -> None:
+    """Before any response the pick has the larger divergence averaged under the prior; after many responses that
+    narrow the posterior, it is the most informative item at the estimate.
 
     The two items are Chang and Ying's (1996) Figure 3 items, at an estimate of 0, where Item 1 has the larger Fisher
-    information and Item 2 the larger KL area over a wide interval. A selector that scored information at the estimate
-    would pick Item 1 first; one that ignored the responses would keep picking Item 2.
+    information and Item 2 the larger KL area over a wide interval. Under a prior of sd 2 the first pick is Item 2;
+    under the default standard normal prior the average already favours Item 1. A selector that scored information
+    at the estimate would pick Item 1 under the wide prior; one that ignored the responses would keep picking Item 2.
     """
     figure_3 = np.array([[2.0, -0.1, 0.1, 1.0], [1.5, 0.0, 0.0, 1.0]])
-    # twenty items at the estimate, answered alternately, leave the posterior's sd near 0.45
+    # twenty items at the estimate, answered alternately, leave the posterior's sd near 0.45 under the wide prior
     item_bank = ItemBank(np.vstack([figure_3, np.tile([1.0, 0.0, 0.0, 1.0], (20, 1))]))
     administered = list(range(2, 22))
     responses = [position % 2 == 0 for position in range(20)]
-    selector = KLPSelector(log_prior=normal_log_prior(0.0, 2.0))
-    reference = _klp_reference(figure_3, np.empty((0, 4)), [], 0.0, prior_sd=2.0)
+    selector = KLPSelector(log_prior=log_prior)
+    reference = _klp_reference(figure_3, np.empty((0, 4)), [], 0.0, prior_sd=prior_sd)
 
     early = selector.select(make_context(item_bank, theta=0.0, excluded_items=administered))
     late = selector.select(make_context(item_bank, administered, responses, theta=0.0))
 
-    assert reference[1] > reference[0]
-    assert (early, late) == (1, 0)
+    assert int(np.argmax(reference)) == first
+    assert (early, late) == (first, 0)
 
   def test_select_skips_items_at_the_exposure_cap(self) -> None:
     """The best item is passed over while its exposure rate is at r_max, and chosen again once every item is.

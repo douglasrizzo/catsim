@@ -399,8 +399,7 @@ SELECTION_EXEMPT = {
   "ClusterMethod": "an enum of settings, used by the ClusterSelector cases",
   "check_r_max": "an input check that returns its argument",
   "check_test_size": "an input check that returns its argument",
-  # Added after adda72dc, and tested by tests/test_selection_kl.py and tests/test_parity_catr.py.
-  "KLPSelector": "a selector added after adda72dc",
+  "KLPSelector": "added after adda72dc; tested against scipy and catR in test_selection_kl.py and test_parity_catr.py",
 }
 
 # The stopping family.
