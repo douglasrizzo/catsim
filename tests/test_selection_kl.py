@@ -193,7 +193,8 @@ def _klp_reference(
     return density
 
   def integral(integrand: Callable[[float], float]) -> float:
-    return quad(integrand, -6.0, 6.0, epsabs=0.0, epsrel=1e-12, limit=200)[0]
+    # 1e-10 keeps 1,000 times the 1e-7 margin and stays clear of quad's roundoff detection on every platform
+    return quad(integrand, -6.0, 6.0, epsabs=0.0, epsrel=1e-10, limit=200)[0]
 
   mass = integral(unnormalized_posterior)
   return np.array([

@@ -153,8 +153,12 @@ def _unnormalized_posterior(administered: np.ndarray, responses: list[bool]) -> 
 
 
 def _integral(integrand: Callable[[float], float]) -> float:
-  """Return the integral of ``integrand`` over [-6, 6], by scipy's quad."""
-  return quad(integrand, -6.0, 6.0, epsabs=0.0, epsrel=1e-12, limit=200)[0]
+  """Return the integral of ``integrand`` over [-6, 6], by scipy's quad.
+
+  A relative tolerance of 1e-10 keeps 1,000 times the tests' margin of 1e-7 and stays clear of quad's roundoff
+  detection, which a tolerance of 1e-12 trips on some platforms' maths libraries.
+  """
+  return quad(integrand, -6.0, 6.0, epsabs=0.0, epsrel=1e-10, limit=200)[0]
 
 
 def _mpwi_reference(items: np.ndarray, administered: np.ndarray, responses: list[bool]) -> np.ndarray:
