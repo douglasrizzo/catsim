@@ -38,7 +38,7 @@ gives the better design (`AGENTS.md`).
 
 <!-- backlog-index:start -->
 
-33 cards: 15 ready, 5 needs-research, 7 needs-decision, 2 blocked, 4 parked.
+32 cards: 14 ready, 5 needs-research, 7 needs-decision, 2 blocked, 4 parked.
 
 ## Waiting for the maintainer
 
