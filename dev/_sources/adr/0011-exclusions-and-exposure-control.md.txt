@@ -42,6 +42,10 @@ must not be given although it has not had them.
 
 - Sympson-Hetter is a control of a few lines. An item is proposed at most once per examinee, so
   `proposal_rates` is the share its calibration needs.
+- A calibration such as `catsim.exposure.calibrate` takes the simulation as a function of the
+  control's parameters, which returns the proposal rates. The exposure controls sit below the engine
+  and the simulation runner, which they may not import, and the function is where the user sets the
+  design, the population and the seeds that the parameters belong to.
 - Without a control nothing draws, so the mechanism changes no seeded run that does not use it.
 - Exclusions are only added during a test, never removed: each decline is already counted as a
   proposal.

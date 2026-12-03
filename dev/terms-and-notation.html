@@ -566,9 +566,12 @@ limit it with a cap, <code class="docutils literal notranslate"><span class="pre
 <dt>exposure feedback</dt><dd><p>The dependence of a session on the sessions before it through the exposure rates it sees, under a
 selector’s <code class="docutils literal notranslate"><span class="pre">r_max</span></code> cap or an exposure control that reads the rates.</p>
 </dd>
-<dt>proposal rate</dt><dd><p>The share of examinees for whom the selector proposed item <span class="math notranslate nohighlight">\(i\)</span>: the item was given or the
+<dt>proposal rate <span class="math notranslate nohighlight">\(s_i\)</span></dt><dd><p>The share of examinees for whom the selector proposed item <span class="math notranslate nohighlight">\(i\)</span>: the item was given or the
 exposure control declined it. In the API: <code class="docutils literal notranslate"><span class="pre">proposal_rates()</span></code> of a simulation result. Without an
 exposure control it equals the exposure rate.</p>
+</dd>
+<dt>acceptance probability <span class="math notranslate nohighlight">\(K_i\)</span></dt><dd><p>The probability that an exposure control administers item <span class="math notranslate nohighlight">\(i\)</span> when the selector proposes it, as
+in Sympson and Hetter’s method. In the API: the <code class="docutils literal notranslate"><span class="pre">k_values</span></code> of <code class="docutils literal notranslate"><span class="pre">SympsonHetterControl</span></code>.</p>
 </dd>
 <dt>overlap rate</dt><dd><p>The expected share of items that two examinees have in common. In the API: <code class="docutils literal notranslate"><span class="pre">overlap_rate()</span></code> of a
 simulation result, <code class="docutils literal notranslate"><span class="pre">None</span></code> unless every session has the same test length.</p>
@@ -695,6 +698,14 @@ In the API: <code class="docutils literal notranslate"><span class="pre">deciles
 <tr class="row-even"><td><p><span class="math notranslate nohighlight">\(r_{\max}\)</span></p></td>
 <td><p>exposure cap</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">r_max</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(s_i\)</span></p></td>
+<td><p>proposal rate of item <span class="math notranslate nohighlight">\(i\)</span></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">proposal_rates</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(K_i\)</span></p></td>
+<td><p>acceptance probability of item <span class="math notranslate nohighlight">\(i\)</span></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">k_values</span></code></p></td>
 </tr>
 </tbody>
 </table>

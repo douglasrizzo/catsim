@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Sympson-Hetter Exposure Control &#8212; catsim 0.21.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/catsim.css?v=9080ad15" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/mermaid.css?v=3d2a72d1" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+
+    <script src="../../../_static/documentation_options.js?v=c4f92b34"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'api/techniques/exposure/sympson-hetter';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="icon" href="../../../_static/favicon.svg"/>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="API Reference" href="../../index.html" />
+    <link rel="prev" title="Exposure Control Techniques" href="index.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.21.0" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../_static/horizontal-light.svg" class="logo__image only-light" alt="catsim 0.21.0 documentation - Home"/>
+    <img src="../../../_static/horizontal-dark.svg" class="logo__image only-dark pst-js-only" alt="catsim 0.21.0 documentation - Home"/>
+  
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../getting-started.html">
+    Getting started
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Techniques
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../architecture_decisions.html">
+    Architecture decisions
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../contributing.html">
+    Contributing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../references.html">
+    Bibliography
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/douglasrizzo/catsim" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../getting-started.html">
+    Getting started
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Techniques
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../index.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../architecture_decisions.html">
+    Architecture decisions
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../contributing.html">
+    Contributing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../references.html">
+    Bibliography
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/douglasrizzo/catsim" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../selection/index.html">Selection Techniques</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimation/index.html">Estimation Techniques</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../stopping/index.html">Stopping Criteria</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../initialization/index.html">Initialization Techniques</a></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Exposure Control Techniques</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">Sympson-Hetter Exposure Control</a></li>
+</ul>
+</details></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Techniques</a></li>
+    
+    
+    <li class="breadcrumb-item"><a href="index.html" class="nav-link">Exposure Control Techniques</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Sympson-Hetter Exposure Control</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="sympson-hetter-exposure-control">
+<h1>Sympson-Hetter Exposure Control<a class="headerlink" href="#sympson-hetter-exposure-control" title="Link to this heading">#</a></h1>
+<dl class="myst field-list simple">
+<dt class="field-odd">Class<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#catsim.exposure.SympsonHetterControl" title="catsim.exposure.SympsonHetterControl"><code class="xref py py-class docutils literal notranslate"><span class="pre">catsim.exposure.SympsonHetterControl</span></code></a></p>
+</dd>
+<dt class="field-even">Sources<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="bibtex-citation" id="id1">Sympson and Hetter [<a class="reference internal" href="#id47" title="J. B. Sympson and R. D. Hetter. Controlling item-exposure rates in computerized adaptive testing. In Proceedings of the 27th Annual Meeting of the Military Testing Association, 973–977. San Diego, CA, 1985. Navy Personnel Research and Development Center. Not openly available; Barrada et al. (2008), Georgiadou et al. (2007) and Stocking and Lewis (1995) describe the method.">1985</a>]</span>; <span class="bibtex-citation" id="id2">Stocking and Lewis [<a class="reference internal" href="#id49" title="M. L. Stocking and C. Lewis. Controlling item exposure conditional on ability in computerized adaptive testing. Research Report RR-95-24, Educational Testing Service, Princeton, NJ, 1995. Open copy: https://files.eric.ed.gov/fulltext/ED389740.pdf. doi:10.1002/j.2333-8504.1995.tb01659.x.">1995</a>]</span>; <span class="bibtex-citation" id="id3">Barrada <em>et al.</em> [<a class="reference internal" href="#id64" title="Juan Ramón Barrada, Julio Olea, Vicente Ponsoda, and Francisco J. Abad. Incorporating randomness in the Fisher information for improving item-exposure control in CATs. British Journal of Mathematical and Statistical Psychology, 61(2):493–513, 2008. Open copy: https://personal.unizar.es/barrada/papers/08_BJMSP_Barrada.pdf. doi:10.1348/000711007X230937.">2008</a>]</span>; <span class="bibtex-citation" id="id4">Georgiadou <em>et al.</em> [<a class="reference internal" href="#id73" title="E. G. Georgiadou, E. Triantafillou, and A. A. Economides. A review of item exposure control strategies for computerized adaptive testing developed from 1983 to 2005. The Journal of Technology, Learning, and Assessment, 5(8):1–39, 2007. Open access. URL: https://ejournals.bc.edu/index.php/jtla/article/view/1647.">2007</a>]</span></p>
+</dd>
+</dl>
+<section id="motivation">
+<h2>Motivation<a class="headerlink" href="#motivation" title="Link to this heading">#</a></h2>
+<p>Sympson and Hetter’s method <span class="bibtex-citation" id="id5">[<a class="reference internal" href="#id47" title="J. B. Sympson and R. D. Hetter. Controlling item-exposure rates in computerized adaptive testing. In Proceedings of the 27th Annual Meeting of the Military Testing Association, 973–977. San Diego, CA, 1985. Navy Personnel Research and Development Center. Not openly available; Barrada et al. (2008), Georgiadou et al. (2007) and Stocking and Lewis (1995) describe the method.">Sympson and Hetter, 1985</a>]</span> is the most commonly used way of keeping every
+item’s exposure rate below a maximum <span class="bibtex-citation" id="id6">[<a class="reference internal" href="#id64" title="Juan Ramón Barrada, Julio Olea, Vicente Ponsoda, and Francisco J. Abad. Incorporating randomness in the Fisher information for improving item-exposure control in CATs. British Journal of Mathematical and Statistical Psychology, 61(2):493–513, 2008. Open copy: https://personal.unizar.es/barrada/papers/08_BJMSP_Barrada.pdf. doi:10.1348/000711007X230937.">Barrada <em>et al.</em>, 2008</a>, p. 495]</span>. It acts after the selector: the
+selector proposes an item, and the control decides, with a probability calibrated for that item,
+whether the item is administered. The same mechanism therefore works with any selector.</p>
+<p>The probabilities belong to one selector, test design and population of examinees. Before live
+testing, the acceptance probabilities are calibrated by simulating that design with examinees from
+a typical ability distribution, and again when the conditions change <span class="bibtex-citation" id="id7">[<a class="reference internal" href="#id49" title="M. L. Stocking and C. Lewis. Controlling item exposure conditional on ability in computerized adaptive testing. Research Report RR-95-24, Educational Testing Service, Princeton, NJ, 1995. Open copy: https://files.eric.ed.gov/fulltext/ED389740.pdf. doi:10.1002/j.2333-8504.1995.tb01659.x.">Stocking and Lewis, 1995</a>, p. 8]</span>;
+<span class="bibtex-citation" id="id8">[<a class="reference internal" href="#id73" title="E. G. Georgiadou, E. Triantafillou, and A. A. Economides. A review of item exposure control strategies for computerized adaptive testing developed from 1983 to 2005. The Journal of Technology, Learning, and Assessment, 5(8):1–39, 2007. Open access. URL: https://ejournals.bc.edu/index.php/jtla/article/view/1647.">Georgiadou <em>et al.</em>, 2007</a>, pp. 11, 27]</span>. They cap exposure in that population only: an item given to
+no more than 20% of all examinees can still be given to every examinee of high ability, which led
+Stocking and Lewis to condition the control on ability <span class="bibtex-citation" id="id9">[<a class="reference internal" href="#id49" title="M. L. Stocking and C. Lewis. Controlling item exposure conditional on ability in computerized adaptive testing. Research Report RR-95-24, Educational Testing Service, Princeton, NJ, 1995. Open copy: https://files.eric.ed.gov/fulltext/ED389740.pdf. doi:10.1002/j.2333-8504.1995.tb01659.x.">Stocking and Lewis, 1995</a>, pp. 4–5]</span>.</p>
+</section>
+<section id="definition">
+<h2>Definition<a class="headerlink" href="#definition" title="Link to this heading">#</a></h2>
+<p>Each item <span class="math notranslate nohighlight">\(i\)</span> has an acceptance probability <span class="math notranslate nohighlight">\(K_i\)</span>: the probability that it is administered when
+the selector proposes it <span class="bibtex-citation" id="id10">[<a class="reference internal" href="#id49" title="M. L. Stocking and C. Lewis. Controlling item exposure conditional on ability in computerized adaptive testing. Research Report RR-95-24, Educational Testing Service, Princeton, NJ, 1995. Open copy: https://files.eric.ed.gov/fulltext/ED389740.pdf. doi:10.1002/j.2333-8504.1995.tb01659.x.">Stocking and Lewis, 1995</a>, p. 8]</span>. A test proceeds as follows
+<span class="bibtex-citation" id="id11">[<a class="reference internal" href="#id73" title="E. G. Georgiadou, E. Triantafillou, and A. A. Economides. A review of item exposure control strategies for computerized adaptive testing developed from 1983 to 2005. The Journal of Technology, Learning, and Assessment, 5(8):1–39, 2007. Open access. URL: https://ejournals.bc.edu/index.php/jtla/article/view/1647.">Georgiadou <em>et al.</em>, 2007</a>, p. 12]</span>; <span class="bibtex-citation" id="id12">[<a class="reference internal" href="#id64" title="Juan Ramón Barrada, Julio Olea, Vicente Ponsoda, and Francisco J. Abad. Incorporating randomness in the Fisher information for improving item-exposure control in CATs. British Journal of Mathematical and Statistical Psychology, 61(2):493–513, 2008. Open copy: https://personal.unizar.es/barrada/papers/08_BJMSP_Barrada.pdf. doi:10.1348/000711007X230937.">Barrada <em>et al.</em>, 2008</a>, p. 495]</span>:</p>
+<ol class="arabic simple">
+<li><p>The selector proposes an item.</p></li>
+<li><p>A uniform random number is drawn; the item is administered if the number is below <span class="math notranslate nohighlight">\(K_i\)</span>.</p></li>
+<li><p>Otherwise the item is not administered, is excluded for the rest of the examinee’s test, and the
+selector proposes another item.</p></li>
+</ol>
+<p>A declined item is lost to that examinee, so an <span class="math notranslate nohighlight">\(n\)</span>-item test is guaranteed only if at least <span class="math notranslate nohighlight">\(n\)</span>
+items have <span class="math notranslate nohighlight">\(K_i = 1\)</span> <span class="bibtex-citation" id="id13">[<a class="reference internal" href="#id49" title="M. L. Stocking and C. Lewis. Controlling item exposure conditional on ability in computerized adaptive testing. Research Report RR-95-24, Educational Testing Service, Princeton, NJ, 1995. Open copy: https://files.eric.ed.gov/fulltext/ED389740.pdf. doi:10.1002/j.2333-8504.1995.tb01659.x.">Stocking and Lewis, 1995</a>, pp. 21–22]</span>. In catsim a session whose remaining items
+are all declined ends with <code class="docutils literal notranslate"><span class="pre">StopReason.NO_ITEMS</span></code>
+(<a class="reference internal" href="../../../adr/0011-exclusions-and-exposure-control.html"><span class="doc">ADR-0011</span></a>). Averaging tables, an option of the
+calibration below, leaves fewer items at 1: an item proposed to more than <span class="math notranslate nohighlight">\(r_{\max}\)</span> of the
+examinees in any averaged iteration ends below 1.</p>
+<p>An item is administered only if it is proposed and then accepted, so its exposure rate is
+<span class="math notranslate nohighlight">\(r_i = K_i s_i\)</span>, where <span class="math notranslate nohighlight">\(s_i\)</span> is its proposal rate, the share of examinees to whom the selector
+proposed it <span class="bibtex-citation" id="id14">[<a class="reference internal" href="#id64" title="Juan Ramón Barrada, Julio Olea, Vicente Ponsoda, and Francisco J. Abad. Incorporating randomness in the Fisher information for improving item-exposure control in CATs. British Journal of Mathematical and Statistical Psychology, 61(2):493–513, 2008. Open copy: https://personal.unizar.es/barrada/papers/08_BJMSP_Barrada.pdf. doi:10.1348/000711007X230937.">Barrada <em>et al.</em>, 2008</a>, p. 495, Equation 4]</span>. The <span class="math notranslate nohighlight">\(K_i\)</span> are calibrated so that no
+exposure rate exceeds an exposure cap <span class="math notranslate nohighlight">\(r_{\max}\)</span>. Starting from <span class="math notranslate nohighlight">\(K_i = 1\)</span> for every item, as
+Sympson and Hetter recommended <span class="bibtex-citation" id="id15">[<a class="reference internal" href="#id49" title="M. L. Stocking and C. Lewis. Controlling item exposure conditional on ability in computerized adaptive testing. Research Report RR-95-24, Educational Testing Service, Princeton, NJ, 1995. Open copy: https://files.eric.ed.gov/fulltext/ED389740.pdf. doi:10.1002/j.2333-8504.1995.tb01659.x.">Stocking and Lewis, 1995</a>, pp. 21–22]</span>, each iteration simulates the test
+with the current values and sets <span class="bibtex-citation" id="id16">[<a class="reference internal" href="#id64" title="Juan Ramón Barrada, Julio Olea, Vicente Ponsoda, and Francisco J. Abad. Incorporating randomness in the Fisher information for improving item-exposure control in CATs. British Journal of Mathematical and Statistical Psychology, 61(2):493–513, 2008. Open copy: https://personal.unizar.es/barrada/papers/08_BJMSP_Barrada.pdf. doi:10.1348/000711007X230937.">Barrada <em>et al.</em>, 2008</a>, p. 495, Equation 5]</span>; <span class="bibtex-citation" id="id17">[<a class="reference internal" href="#id49" title="M. L. Stocking and C. Lewis. Controlling item exposure conditional on ability in computerized adaptive testing. Research Report RR-95-24, Educational Testing Service, Princeton, NJ, 1995. Open copy: https://files.eric.ed.gov/fulltext/ED389740.pdf. doi:10.1002/j.2333-8504.1995.tb01659.x.">Stocking and Lewis, 1995</a>, p. 8]</span></p>
+<div class="math notranslate nohighlight">
+\[\begin{split}K_i^{(k+1)}
+=
+\begin{cases}
+1 &amp; \text{if } s_i^{(k)} \le r_{\max},\\
+r_{\max} / s_i^{(k)} &amp; \text{if } s_i^{(k)} &gt; r_{\max},
+\end{cases}\end{split}\]</div>
+<p>where <span class="math notranslate nohighlight">\(s_i^{(k)}\)</span> is the proposal rate of item <span class="math notranslate nohighlight">\(i\)</span> in iteration <span class="math notranslate nohighlight">\(k\)</span>. Stocking and Lewis
+<span class="bibtex-citation" id="id18">[<a class="reference internal" href="#id49" title="M. L. Stocking and C. Lewis. Controlling item exposure conditional on ability in computerized adaptive testing. Research Report RR-95-24, Educational Testing Service, Princeton, NJ, 1995. Open copy: https://files.eric.ed.gov/fulltext/ED389740.pdf. doi:10.1002/j.2333-8504.1995.tb01659.x.">Stocking and Lewis, 1995</a>, p. 8]</span> iterate until the <span class="math notranslate nohighlight">\(K_i\)</span> have stabilized and the largest exposure rate
+is about <span class="math notranslate nohighlight">\(r_{\max}\)</span>; Barrada et al. <span class="bibtex-citation" id="id19">[<a class="reference internal" href="#id64" title="Juan Ramón Barrada, Julio Olea, Vicente Ponsoda, and Francisco J. Abad. Incorporating randomness in the Fisher information for improving item-exposure control in CATs. British Journal of Mathematical and Statistical Psychology, 61(2):493–513, 2008. Open copy: https://personal.unizar.es/barrada/papers/08_BJMSP_Barrada.pdf. doi:10.1348/000711007X230937.">Barrada <em>et al.</em>, 2008</a>, p. 495]</span> until the largest exposure rate
+has stabilized or a fixed number of iterations has run, 20 in their studies (p. 500).</p>
+<section id="computation">
+<h3>Computation<a class="headerlink" href="#computation" title="Link to this heading">#</a></h3>
+<p><a class="reference internal" href="#catsim.exposure.calibrate" title="catsim.exposure.calibrate"><code class="xref py py-func docutils literal notranslate"><span class="pre">calibrate()</span></code></a> runs the iterations through a function the user writes,
+which simulates the design with the given values and returns the proposal rates. Its defaults are
+Barrada et al.’s: 20 iterations, and the last table. It has no test of stabilization: each
+iteration’s proposal rates carry the sampling error of its examinees, so the <span class="math notranslate nohighlight">\(K_i\)</span> never settle
+exactly. With <code class="docutils literal notranslate"><span class="pre">averaged</span></code>, it returns the mean of the last tables instead, which evens out that
+error. Each call should draw new examinees, at least the 1,000 that Sympson and Hetter recommend
+<span class="bibtex-citation" id="id20">[<a class="reference internal" href="#id49" title="M. L. Stocking and C. Lewis. Controlling item exposure conditional on ability in computerized adaptive testing. Research Report RR-95-24, Educational Testing Service, Princeton, NJ, 1995. Open copy: https://files.eric.ed.gov/fulltext/ED389740.pdf. doi:10.1002/j.2333-8504.1995.tb01659.x.">Stocking and Lewis, 1995</a>, p. 14]</span>. Here a table for 20-item tests is calibrated and then checked on
+10,000 new examinees:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ItemBank</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">catsim</span><span class="w"> </span><span class="kn">import</span> <span class="n">CatEngine</span><span class="p">,</span> <span class="n">simulate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">catsim.estimation</span><span class="w"> </span><span class="kn">import</span> <span class="n">EAPEstimator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">catsim.exposure</span><span class="w"> </span><span class="kn">import</span> <span class="n">SympsonHetterControl</span><span class="p">,</span> <span class="n">calibrate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">catsim.initialization</span><span class="w"> </span><span class="kn">import</span> <span class="n">FixedPointInitializer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">catsim.selection</span><span class="w"> </span><span class="kn">import</span> <span class="n">MaxInfoSelector</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">catsim.stopping</span><span class="w"> </span><span class="kn">import</span> <span class="n">MaxLengthStopper</span>
+
+<span class="n">bank</span> <span class="o">=</span> <span class="n">ItemBank</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="mi">300</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">engine</span><span class="p">(</span><span class="n">k_values</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">CatEngine</span><span class="p">(</span>
+        <span class="n">bank</span><span class="p">,</span> <span class="n">FixedPointInitializer</span><span class="p">(</span><span class="mf">0.0</span><span class="p">),</span> <span class="n">MaxInfoSelector</span><span class="p">(),</span> <span class="n">EAPEstimator</span><span class="p">(),</span> <span class="n">MaxLengthStopper</span><span class="p">(</span><span class="mi">20</span><span class="p">),</span>
+        <span class="n">exposure_control</span><span class="o">=</span><span class="n">SympsonHetterControl</span><span class="p">(</span><span class="n">k_values</span><span class="p">),</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">proposal_rates</span><span class="p">(</span><span class="n">k_values</span><span class="p">):</span>
+    <span class="n">examinees</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mi">1000</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">simulate</span><span class="p">(</span><span class="n">engine</span><span class="p">(</span><span class="n">k_values</span><span class="p">),</span> <span class="n">true_thetas</span><span class="o">=</span><span class="n">examinees</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="n">rng</span><span class="p">)</span><span class="o">.</span><span class="n">proposal_rates</span><span class="p">()</span><span class="o">.</span><span class="n">value</span>
+
+
+<span class="n">k_values</span> <span class="o">=</span> <span class="n">calibrate</span><span class="p">(</span><span class="n">proposal_rates</span><span class="p">,</span> <span class="n">bank</span><span class="o">.</span><span class="n">n_items</span><span class="p">,</span> <span class="n">r_max</span><span class="o">=</span><span class="mf">0.2</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">simulate</span><span class="p">(</span><span class="n">engine</span><span class="p">(</span><span class="n">k_values</span><span class="p">),</span> <span class="n">true_thetas</span><span class="o">=</span><span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mi">10_000</span><span class="p">),</span> <span class="n">rng</span><span class="o">=</span><span class="n">rng</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">int</span><span class="p">((</span><span class="n">k_values</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">exposure_rates</span><span class="p">()</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">max</span><span class="p">()),</span> <span class="mi">3</span><span class="p">))</span>
+</pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>65 0.21
+</pre></div>
+</div>
+<p>Of the 300 items, 65 have <span class="math notranslate nohighlight">\(K_i &lt; 1\)</span>, and no exposure rate exceeds 0.21.</p>
+</section>
+</section>
+<section id="parameters">
+<h2>Parameters<a class="headerlink" href="#parameters" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 15.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">k_values</span></code></p></td>
+<td><p>(required)</p></td>
+<td><p>The acceptance probability of every item of the bank, in bank order, each in [0, 1], as
+<code class="docutils literal notranslate"><span class="pre">calibrate</span></code> returns them.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">r_max</span></code> (<code class="docutils literal notranslate"><span class="pre">calibrate</span></code>)</p></td>
+<td><p>(required)</p></td>
+<td><p>The exposure cap, in (0, 1]; 0.2 and 0.25 in the studies of
+<span class="bibtex-citation" id="id1">Stocking and Lewis [<a class="reference internal" href="#id49" title="M. L. Stocking and C. Lewis. Controlling item exposure conditional on ability in computerized adaptive testing. Research Report RR-95-24, Educational Testing Service, Princeton, NJ, 1995. Open copy: https://files.eric.ed.gov/fulltext/ED389740.pdf. doi:10.1002/j.2333-8504.1995.tb01659.x.">1995</a>]</span> and <span class="bibtex-citation" id="id2">Barrada <em>et al.</em> [<a class="reference internal" href="#id64" title="Juan Ramón Barrada, Julio Olea, Vicente Ponsoda, and Francisco J. Abad. Incorporating randomness in the Fisher information for improving item-exposure control in CATs. British Journal of Mathematical and Statistical Psychology, 61(2):493–513, 2008. Open copy: https://personal.unizar.es/barrada/papers/08_BJMSP_Barrada.pdf. doi:10.1348/000711007X230937.">2008</a>]</span>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">iterations</span></code> (<code class="docutils literal notranslate"><span class="pre">calibrate</span></code>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">20</span></code></p></td>
+<td><p>The number of simulations of the test design. <span class="bibtex-citation" id="id3">Barrada <em>et al.</em> [<a class="reference internal" href="#id64" title="Juan Ramón Barrada, Julio Olea, Vicente Ponsoda, and Francisco J. Abad. Incorporating randomness in the Fisher information for improving item-exposure control in CATs. British Journal of Mathematical and Statistical Psychology, 61(2):493–513, 2008. Open copy: https://personal.unizar.es/barrada/papers/08_BJMSP_Barrada.pdf. doi:10.1348/000711007X230937.">2008</a>, p. 500]</span> used 20;
+<span class="bibtex-citation" id="id4">Stocking and Lewis [<a class="reference internal" href="#id49" title="M. L. Stocking and C. Lewis. Controlling item exposure conditional on ability in computerized adaptive testing. Research Report RR-95-24, Educational Testing Service, Princeton, NJ, 1995. Open copy: https://files.eric.ed.gov/fulltext/ED389740.pdf. doi:10.1002/j.2333-8504.1995.tb01659.x.">1995</a>, p. 21]</span> found five enough for this method.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">averaged</span></code> (<code class="docutils literal notranslate"><span class="pre">calibrate</span></code>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1</span></code></p></td>
+<td><p>The number of final iterations whose tables are averaged; the default keeps the last table,
+as the sources do.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="behavior-and-comparison">
+<h2>Behavior and Comparison<a class="headerlink" href="#behavior-and-comparison" title="Link to this heading">#</a></h2>
+<p>The figures below come from the design of the example, with a table calibrated as there, each
+comparison run on the same 10,000 new examinees.</p>
+<p><strong>Exposure and precision.</strong> Without the control, 33 items were given to more than 22% of the
+examinees, the most exposed to all of them; with the table, the largest rate was 0.221. The price
+was 14 declined proposals per test and an RMSE of 0.291 against 0.275. The selector’s own exposure
+cap, <code class="docutils literal notranslate"><span class="pre">MaxInfoSelector(r_max=0.2)</span></code> (<a class="reference internal" href="../selection/index.html#selection-exposure-cap"><span class="std std-ref">Exposure cap</span></a>), which needs no calibration, gave
+the same RMSE with no rate above 0.200, on the same examinees tested one after another.</p>
+<p><strong>Rates above the cap.</strong> The method reduces overexposure, but does not hold every exposure rate
+below <span class="math notranslate nohighlight">\(r_{\max}\)</span> <span class="bibtex-citation" id="id21">[<a class="reference internal" href="#id64" title="Juan Ramón Barrada, Julio Olea, Vicente Ponsoda, and Francisco J. Abad. Incorporating randomness in the Fisher information for improving item-exposure control in CATs. British Journal of Mathematical and Statistical Psychology, 61(2):493–513, 2008. Open copy: https://personal.unizar.es/barrada/papers/08_BJMSP_Barrada.pdf. doi:10.1348/000711007X230937.">Barrada <em>et al.</em>, 2008</a>, p. 501]</span>.</p>
+<p><strong>Another population or selector.</strong> A table belongs to the item bank and test design it was
+calibrated with <span class="bibtex-citation" id="id22">[<a class="reference internal" href="#id49" title="M. L. Stocking and C. Lewis. Controlling item exposure conditional on ability in computerized adaptive testing. Research Report RR-95-24, Educational Testing Service, Princeton, NJ, 1995. Open copy: https://files.eric.ed.gov/fulltext/ED389740.pdf. doi:10.1002/j.2333-8504.1995.tb01659.x.">Stocking and Lewis, 1995</a>, p. 11]</span>, and to its population and selector. The table above
+let one item reach 0.315 with examinees from <span class="math notranslate nohighlight">\(\mathcal{N}(0.5, 1)\)</span> and 0.262 from
+<span class="math notranslate nohighlight">\(\mathcal{N}(0, 1.5^2)\)</span>; with <a class="reference internal" href="../selection/urry-selector.html#catsim.selection.UrrySelector" title="catsim.selection.UrrySelector"><code class="xref py py-class docutils literal notranslate"><span class="pre">UrrySelector</span></code></a> in place of maximum
+information, 0.597. Calibrate a new table when the bank, the design or the population changes
+<span class="bibtex-citation" id="id23">[<a class="reference internal" href="#id73" title="E. G. Georgiadou, E. Triantafillou, and A. A. Economides. A review of item exposure control strategies for computerized adaptive testing developed from 1983 to 2005. The Journal of Technology, Learning, and Assessment, 5(8):1–39, 2007. Open access. URL: https://ejournals.bc.edu/index.php/jtla/article/view/1647.">Georgiadou <em>et al.</em>, 2007</a>, p. 27]</span>.</p>
+<p><strong>Running out of items.</strong> With a selector that proposes the best remaining item, as above, no test
+ran out; the list of a <a class="reference internal" href="../selection/linear-selector.html"><span class="doc">linear selector</span></a> can.</p>
+<p><strong>Live testing.</strong> The control draws once for each proposal of an item whose acceptance probability
+is below 1, from the generator of the <code class="docutils literal notranslate"><span class="pre">select</span></code> call. A second <code class="docutils literal notranslate"><span class="pre">select</span></code> for the same session, as when
+a page is reloaded, draws again and may give another item: keep the item shown until it is answered
+(<a class="reference internal" href="../../../embedding-catsim.html"><span class="doc">Embedding catsim</span></a>).</p>
+</section>
+<section id="guarantees">
+<h2>Guarantees<a class="headerlink" href="#guarantees" title="Link to this heading">#</a></h2>
+<ol class="arabic simple">
+<li><p>An item whose acceptance probability is 1 is administered whenever it is proposed, and a table of
+ones gives the same tests as no control, seed for seed.</p></li>
+<li><p>An item whose acceptance probability is 0 is never administered, and an item declined once is
+not given to that examinee for the rest of the test.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">calibrate</span></code> returns 1 for every item that no averaged iteration proposed to more than
+<span class="math notranslate nohighlight">\(r_{\max}\)</span> of its examinees, and a value in <span class="math notranslate nohighlight">\([r_{\max}, 1]\)</span> for the others.</p></li>
+<li><p>A table of another length than the bank raises an error when the control is asked about a
+proposal.</p></li>
+</ol>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
+<div class="docutils container" id="id24">
+<div role="list" class="citation-list">
+<div class="citation" id="id64" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>BOPA08<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id3">1</a>,<a role="doc-backlink" href="#id6">2</a>,<a role="doc-backlink" href="#id12">3</a>,<a role="doc-backlink" href="#id14">4</a>,<a role="doc-backlink" href="#id16">5</a>,<a role="doc-backlink" href="#id19">6</a>,<a role="doc-backlink" href="#id2">7</a>,<a role="doc-backlink" href="#id3">8</a>,<a role="doc-backlink" href="#id21">9</a>)</span>
+<p>Juan Ramón Barrada, Julio Olea, Vicente Ponsoda, and Francisco J. Abad. Incorporating randomness in the Fisher information for improving item-exposure control in CATs. <em>British Journal of Mathematical and Statistical Psychology</em>, 61(2):493–513, 2008. Open copy: <a class="reference external" href="https://personal.unizar.es/barrada/papers/08_BJMSP_Barrada.pdf">https://personal.unizar.es/barrada/papers/08_BJMSP_Barrada.pdf</a>. <a class="reference external" href="https://doi.org/10.1348/000711007X230937">doi:10.1348/000711007X230937</a>.</p>
+</div>
+<div class="citation" id="id73" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>GTE07<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id4">1</a>,<a role="doc-backlink" href="#id8">2</a>,<a role="doc-backlink" href="#id11">3</a>,<a role="doc-backlink" href="#id23">4</a>)</span>
+<p>E. G. Georgiadou, E. Triantafillou, and A. A. Economides. A review of item exposure control strategies for computerized adaptive testing developed from 1983 to 2005. <em>The Journal of Technology, Learning, and Assessment</em>, 5(8):1–39, 2007. Open access. URL: <a class="reference external" href="https://ejournals.bc.edu/index.php/jtla/article/view/1647">https://ejournals.bc.edu/index.php/jtla/article/view/1647</a>.</p>
+</div>
+<div class="citation" id="id49" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>SL95<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id2">1</a>,<a role="doc-backlink" href="#id7">2</a>,<a role="doc-backlink" href="#id9">3</a>,<a role="doc-backlink" href="#id10">4</a>,<a role="doc-backlink" href="#id13">5</a>,<a role="doc-backlink" href="#id15">6</a>,<a role="doc-backlink" href="#id17">7</a>,<a role="doc-backlink" href="#id18">8</a>,<a role="doc-backlink" href="#id20">9</a>,<a role="doc-backlink" href="#id1">10</a>,<a role="doc-backlink" href="#id4">11</a>,<a role="doc-backlink" href="#id22">12</a>)</span>
+<p>M. L. Stocking and C. Lewis. Controlling item exposure conditional on ability in computerized adaptive testing. Research Report RR-95-24, Educational Testing Service, Princeton, NJ, 1995. Open copy: <a class="reference external" href="https://files.eric.ed.gov/fulltext/ED389740.pdf">https://files.eric.ed.gov/fulltext/ED389740.pdf</a>. <a class="reference external" href="https://doi.org/10.1002/j.2333-8504.1995.tb01659.x">doi:10.1002/j.2333-8504.1995.tb01659.x</a>.</p>
+</div>
+<div class="citation" id="id47" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>SH85<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id1">1</a>,<a role="doc-backlink" href="#id5">2</a>)</span>
+<p>J. B. Sympson and R. D. Hetter. Controlling item-exposure rates in computerized adaptive testing. In <em>Proceedings of the 27th Annual Meeting of the Military Testing Association</em>, 973–977. San Diego, CA, 1985. Navy Personnel Research and Development Center. Not openly available; Barrada et al. (2008), Georgiadou et al. (2007) and Stocking and Lewis (1995) describe the method.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="api-reference">
+<h2>API Reference<a class="headerlink" href="#api-reference" title="Link to this heading">#</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="catsim.exposure.SympsonHetterControl">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">catsim.exposure.</span></span><span class="sig-name descname"><span class="pre">SympsonHetterControl</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k_values</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">npt.ArrayLike</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/catsim/exposure/sympson_hetter.html#SympsonHetterControl"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.exposure.SympsonHetterControl" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference internal" href="../../exposure.html#catsim.exposure.BaseExposureControl" title="catsim.exposure.base.BaseExposureControl"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseExposureControl</span></code></a></p>
+<p>Administer each item the selector proposes with that item’s calibrated acceptance probability.</p>
+<p>This is the exposure control of Sympson and Hetter; see
+<a class="reference internal" href="#"><span class="doc">Sympson-Hetter Exposure Control</span></a>. The engine excludes a declined item from the
+session for the rest of its test and asks the selector again. Each item’s acceptance probability
+comes from <a class="reference internal" href="#catsim.exposure.calibrate" title="catsim.exposure.calibrate"><code class="xref py py-func docutils literal notranslate"><span class="pre">calibrate()</span></code></a>, run with the selector, the test design and the population the
+control is used with. An item whose probability is 1 is accepted without a random draw.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>k_values</strong><span class="classifier">array-like of float</span></dt><dd><p>The acceptance probability of every item of the bank, in bank order, each in [0, 1].</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>TypeError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">k_values</span></code> are not real numbers.</p>
+</dd>
+<dt>ValueError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">k_values</span></code> is not a non-empty one-dimensional sequence, or a value is not in [0, 1].</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<p>Item 0, the most informative at the start, has probability 0, so the engine gives item 1 instead:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ItemBank</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">catsim</span><span class="w"> </span><span class="kn">import</span> <span class="n">CatEngine</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">catsim.estimation</span><span class="w"> </span><span class="kn">import</span> <span class="n">EAPEstimator</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">catsim.initialization</span><span class="w"> </span><span class="kn">import</span> <span class="n">FixedPointInitializer</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">catsim.selection</span><span class="w"> </span><span class="kn">import</span> <span class="n">MaxInfoSelector</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">catsim.stopping</span><span class="w"> </span><span class="kn">import</span> <span class="n">MaxLengthStopper</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">bank</span> <span class="o">=</span> <span class="n">ItemBank</span><span class="p">(</span><span class="n">numpy</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.5</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]]))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">engine</span> <span class="o">=</span> <span class="n">CatEngine</span><span class="p">(</span>
+<span class="gp">... </span>  <span class="n">bank</span><span class="p">,</span> <span class="n">FixedPointInitializer</span><span class="p">(</span><span class="mf">0.0</span><span class="p">),</span> <span class="n">MaxInfoSelector</span><span class="p">(),</span> <span class="n">EAPEstimator</span><span class="p">(),</span> <span class="n">MaxLengthStopper</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span>
+<span class="gp">... </span>  <span class="n">exposure_control</span><span class="o">=</span><span class="n">SympsonHetterControl</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]),</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">selection</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="n">rng</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="n">rng</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">selection</span><span class="o">.</span><span class="n">item</span><span class="p">,</span> <span class="n">selection</span><span class="o">.</span><span class="n">declined</span><span class="p">,</span> <span class="n">selection</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">excluded_items</span>
+<span class="go">(1, (0,), (0,))</span>
+</pre></div>
+</div>
+<dl class="py method">
+<dt class="sig sig-object py" id="catsim.exposure.SympsonHetterControl.accept">
+<span class="sig-name descname"><span class="pre">accept</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../context.html#catsim.StepContext" title="catsim.StepContext"><span class="pre">StepContext</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">item</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="reference internal" href="../../../_modules/catsim/exposure/sympson_hetter.html#SympsonHetterControl.accept"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.exposure.SympsonHetterControl.accept" title="Link to this definition">#</a></dt>
+<dd><p>Return whether the proposed item passes its acceptance draw.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>context</strong><span class="classifier">StepContext</span></dt><dd><p>The context the selector proposed the item from. Its <code class="docutils literal notranslate"><span class="pre">rng</span></code> makes the draw.</p>
+</dd>
+<dt><strong>item</strong><span class="classifier">int</span></dt><dd><p>Index of the proposed item.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>bool</dt><dd><p>True with the item’s acceptance probability; always True, with no draw, for a probability of 1.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt>ValueError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">k_values</span></code> does not hold one probability per item of <code class="docutils literal notranslate"><span class="pre">context.item_bank</span></code>.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="catsim.exposure.SympsonHetterControl.k_values">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">k_values</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">FloatArray</span></span><a class="headerlink" href="#catsim.exposure.SympsonHetterControl.k_values" title="Link to this definition">#</a></dt>
+<dd><p>Return the acceptance probabilities, one per item, as a read-only array.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="catsim.exposure.calibrate">
+<span class="sig-prename descclassname"><span class="pre">catsim.exposure.</span></span><span class="sig-name descname"><span class="pre">calibrate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">proposal_rates</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Callable</span><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><span class="pre">FloatArray</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">npt.ArrayLike</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_items</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_max</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">iterations</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">averaged</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">FloatArray</span></span></span><a class="reference internal" href="../../../_modules/catsim/exposure/sympson_hetter.html#calibrate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.exposure.calibrate" title="Link to this definition">#</a></dt>
+<dd><p>Return acceptance probabilities that keep every item’s exposure rate near <code class="docutils literal notranslate"><span class="pre">r_max</span></code> in a simulated design.</p>
+<p>Every item starts at probability 1. Each iteration calls <code class="docutils literal notranslate"><span class="pre">proposal_rates</span></code> with the current probabilities and
+replaces them with <a class="reference internal" href="#catsim.exposure.sympson_hetter_update" title="catsim.exposure.sympson_hetter_update"><code class="xref py py-func docutils literal notranslate"><span class="pre">sympson_hetter_update()</span></code></a> of the rates it returns. The result is the mean of the
+probabilities that the last <code class="docutils literal notranslate"><span class="pre">averaged</span></code> iterations give, by default the last iteration’s alone. See
+<a class="reference internal" href="#"><span class="doc">Sympson-Hetter Exposure Control</span></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>proposal_rates</strong><span class="classifier">callable</span></dt><dd><p>Called with the current probabilities, one per item; simulates the test design with a
+<a class="reference internal" href="#catsim.exposure.SympsonHetterControl" title="catsim.exposure.SympsonHetterControl"><code class="xref py py-class docutils literal notranslate"><span class="pre">SympsonHetterControl</span></code></a> of those probabilities and returns each item’s proposal rate as an array, such as
+<code class="docutils literal notranslate"><span class="pre">result.proposal_rates().value</span></code> for the run’s <a class="reference internal" href="../../simulation.html#catsim.SimulationResult" title="catsim.SimulationResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">SimulationResult</span></code></a> <code class="docutils literal notranslate"><span class="pre">result</span></code>. Each call should
+draw new examinees from the population.</p>
+</dd>
+<dt><strong>n_items</strong><span class="classifier">int</span></dt><dd><p>The number of items in the bank.</p>
+</dd>
+<dt><strong>r_max</strong><span class="classifier">float</span></dt><dd><p>The exposure cap, in (0, 1].</p>
+</dd>
+<dt><strong>iterations</strong><span class="classifier">int, optional</span></dt><dd><p>The number of calls to <code class="docutils literal notranslate"><span class="pre">proposal_rates</span></code>. Default is 20.</p>
+</dd>
+<dt><strong>averaged</strong><span class="classifier">int, optional</span></dt><dd><p>The number of final iterations whose probabilities are averaged, from 1, for the last iteration’s alone, to
+<code class="docutils literal notranslate"><span class="pre">iterations</span></code>. Default is 1.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>numpy.ndarray</dt><dd><p>The acceptance probability of every item, each in [0, 1].</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt>TypeError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">n_items</span></code>, <code class="docutils literal notranslate"><span class="pre">iterations</span></code> or <code class="docutils literal notranslate"><span class="pre">averaged</span></code> is not an integer, <code class="docutils literal notranslate"><span class="pre">r_max</span></code> is not a real number, or
+<code class="docutils literal notranslate"><span class="pre">proposal_rates</span></code> returns values that are not real numbers.</p>
+</dd>
+<dt>ValueError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">n_items</span></code> or <code class="docutils literal notranslate"><span class="pre">iterations</span></code> is below 1, <code class="docutils literal notranslate"><span class="pre">averaged</span></code> is not between 1 and <code class="docutils literal notranslate"><span class="pre">iterations</span></code>, <code class="docutils literal notranslate"><span class="pre">r_max</span></code> is not in
+(0, 1], or <code class="docutils literal notranslate"><span class="pre">proposal_rates</span></code> does not return one rate in [0, 1] per item.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<p>One-item tests from a bank of five items of the same difficulty, by maximum information: each
+examinee is proposed the most discriminating item the control has not declined, so with
+<code class="docutils literal notranslate"><span class="pre">r_max</span> <span class="pre">=</span> <span class="pre">0.3</span></code> the three most discriminating items are capped.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ItemBank</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">catsim</span><span class="w"> </span><span class="kn">import</span> <span class="n">CatEngine</span><span class="p">,</span> <span class="n">simulate</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">catsim.estimation</span><span class="w"> </span><span class="kn">import</span> <span class="n">EAPEstimator</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">catsim.initialization</span><span class="w"> </span><span class="kn">import</span> <span class="n">FixedPointInitializer</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">catsim.selection</span><span class="w"> </span><span class="kn">import</span> <span class="n">MaxInfoSelector</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">catsim.stopping</span><span class="w"> </span><span class="kn">import</span> <span class="n">MaxLengthStopper</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">bank</span> <span class="o">=</span> <span class="n">ItemBank</span><span class="p">(</span><span class="n">numpy</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="n">a</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">1.8</span><span class="p">,</span> <span class="mf">1.6</span><span class="p">,</span> <span class="mf">1.4</span><span class="p">,</span> <span class="mf">1.2</span><span class="p">)]))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">rng</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">def</span><span class="w"> </span><span class="nf">proposal_rates</span><span class="p">(</span><span class="n">k_values</span><span class="p">):</span>
+<span class="gp">... </span>  <span class="n">engine</span> <span class="o">=</span> <span class="n">CatEngine</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">bank</span><span class="p">,</span> <span class="n">FixedPointInitializer</span><span class="p">(</span><span class="mf">0.0</span><span class="p">),</span> <span class="n">MaxInfoSelector</span><span class="p">(),</span> <span class="n">EAPEstimator</span><span class="p">(),</span> <span class="n">MaxLengthStopper</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">exposure_control</span><span class="o">=</span><span class="n">SympsonHetterControl</span><span class="p">(</span><span class="n">k_values</span><span class="p">),</span>
+<span class="gp">... </span>  <span class="p">)</span>
+<span class="gp">... </span>  <span class="n">result</span> <span class="o">=</span> <span class="n">simulate</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">true_thetas</span><span class="o">=</span><span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="mi">1000</span><span class="p">),</span> <span class="n">rng</span><span class="o">=</span><span class="n">rng</span><span class="p">)</span>
+<span class="gp">... </span>  <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">proposal_rates</span><span class="p">()</span><span class="o">.</span><span class="n">value</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">calibrate</span><span class="p">(</span><span class="n">proposal_rates</span><span class="p">,</span> <span class="n">bank</span><span class="o">.</span><span class="n">n_items</span><span class="p">,</span> <span class="n">r_max</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="go">array([0.3 , 0.42, 0.75, 1.  , 1.  ])</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="catsim.exposure.sympson_hetter_update">
+<span class="sig-prename descclassname"><span class="pre">catsim.exposure.</span></span><span class="sig-name descname"><span class="pre">sympson_hetter_update</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">proposal_rates</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">npt.ArrayLike</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_max</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">FloatArray</span></span></span><a class="reference internal" href="../../../_modules/catsim/exposure/sympson_hetter.html#sympson_hetter_update"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.exposure.sympson_hetter_update" title="Link to this definition">#</a></dt>
+<dd><p>Return the acceptance probabilities that cap each item’s exposure rate at <code class="docutils literal notranslate"><span class="pre">r_max</span></code>, given its proposal rate.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>proposal_rates</strong><span class="classifier">array-like of float</span></dt><dd><p>Each item’s proposal rate: the share of the simulated examinees to whom the selector proposed it.</p>
+</dd>
+<dt><strong>r_max</strong><span class="classifier">float</span></dt><dd><p>The exposure cap, in (0, 1].</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>numpy.ndarray</dt><dd><p>1 for every item proposed to at most <code class="docutils literal notranslate"><span class="pre">r_max</span></code> of the examinees, and <code class="docutils literal notranslate"><span class="pre">r_max</span></code> over its proposal rate for
+the others.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt>TypeError</dt><dd><p>If the proposal rates or <code class="docutils literal notranslate"><span class="pre">r_max</span></code> are not real numbers.</p>
+</dd>
+<dt>ValueError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">r_max</span></code> is not in (0, 1], or the proposal rates are not a non-empty one-dimensional sequence of values in
+[0, 1].</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="index.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Exposure Control Techniques</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../../index.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">API Reference</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#motivation">Motivation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#definition">Definition</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#computation">Computation</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#parameters">Parameters</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#behavior-and-comparison">Behavior and Comparison</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#guarantees">Guarantees</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#api-reference">API Reference</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.exposure.SympsonHetterControl"><code class="docutils literal notranslate"><span class="pre">SympsonHetterControl</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.exposure.SympsonHetterControl.accept"><code class="docutils literal notranslate"><span class="pre">SympsonHetterControl.accept()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.exposure.SympsonHetterControl.k_values"><code class="docutils literal notranslate"><span class="pre">SympsonHetterControl.k_values</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.exposure.calibrate"><code class="docutils literal notranslate"><span class="pre">calibrate()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.exposure.sympson_hetter_update"><code class="docutils literal notranslate"><span class="pre">sympson_hetter_update()</span></code></a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/api/techniques/exposure/sympson-hetter.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2015-2026, Douglas De Rizzo Meneghetti and the catsim contributors.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

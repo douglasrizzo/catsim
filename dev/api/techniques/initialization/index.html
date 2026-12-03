@@ -410,7 +410,7 @@ window.runMermaid = runMermaid;</script>
     <link rel="icon" href="../../../_static/favicon.svg"/>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
-    <link rel="next" title="API Reference" href="../../index.html" />
+    <link rel="next" title="Exposure Control Techniques" href="../exposure/index.html" />
     <link rel="prev" title="Stochastic Curtailment Stopper" href="../stopping/stochastic-curtailment-stopper.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
@@ -742,6 +742,7 @@ window.runMermaid = runMermaid;</script>
 <li class="toctree-l1"><a class="reference internal" href="../estimation/index.html">Estimation Techniques</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../stopping/index.html">Stopping Criteria</a></li>
 <li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Initialization Techniques</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../exposure/index.html">Exposure Control Techniques</a></li>
 </ul>
 </div>
 </nav></div>
@@ -815,7 +816,7 @@ window.runMermaid = runMermaid;</script>
 <dd class="field-odd"><p><a class="reference internal" href="#catsim.initialization.NormalInitializer" title="catsim.initialization.NormalInitializer"><code class="xref py py-class docutils literal notranslate"><span class="pre">catsim.initialization.NormalInitializer</span></code></a></p>
 </dd>
 <dt class="field-even">Sources<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="bibtex-citation" id="id1">Barrada <em>et al.</em> [<a class="reference internal" href="#id20" title="Juan Ramón Barrada, Paloma Mazuela, and Julio Olea. Maximum information stratification method for controlling item exposure in computerized adaptive testing. Psicothema, 18(1):156–159, 2006. Open access. URL: https://www.psicothema.com/pdf/3191.pdf.">2006</a>]</span>; <span class="bibtex-citation" id="id2">Barrada <em>et al.</em> [<a class="reference internal" href="#id44" title="Juan Ramón Barrada, Julio Olea, Vicente Ponsoda, and Francisco J. Abad. Incorporating randomness in the Fisher information for improving item-exposure control in CATs. British Journal of Mathematical and Statistical Psychology, 61(2):493–513, 2008. Open copy: https://personal.unizar.es/barrada/papers/08_BJMSP_Barrada.pdf. doi:10.1348/000711007X230937.">2008</a>]</span></p>
+<dd class="field-even"><p><span class="bibtex-citation" id="id1">Barrada <em>et al.</em> [<a class="reference internal" href="#id20" title="Juan Ramón Barrada, Paloma Mazuela, and Julio Olea. Maximum information stratification method for controlling item exposure in computerized adaptive testing. Psicothema, 18(1):156–159, 2006. Open access. URL: https://www.psicothema.com/pdf/3191.pdf.">2006</a>]</span>; <span class="bibtex-citation" id="id2">Barrada <em>et al.</em> [<a class="reference internal" href="#id45" title="Juan Ramón Barrada, Julio Olea, Vicente Ponsoda, and Francisco J. Abad. Incorporating randomness in the Fisher information for improving item-exposure control in CATs. British Journal of Mathematical and Statistical Psychology, 61(2):493–513, 2008. Open copy: https://personal.unizar.es/barrada/papers/08_BJMSP_Barrada.pdf. doi:10.1348/000711007X230937.">2008</a>]</span></p>
 </dd>
 </dl>
 <section id="motivation">
@@ -889,7 +890,7 @@ for every examinee:</p>
 </table>
 </div>
 <p>The default uniform range, <span class="math notranslate nohighlight">\((-0.5, 0.5)\)</span>, is the starting rule of
-<span class="bibtex-citation" id="id3">Barrada <em>et al.</em> [<a class="reference internal" href="#id20" title="Juan Ramón Barrada, Paloma Mazuela, and Julio Olea. Maximum information stratification method for controlling item exposure in computerized adaptive testing. Psicothema, 18(1):156–159, 2006. Open access. URL: https://www.psicothema.com/pdf/3191.pdf.">2006</a>, p. 158]</span> and <span class="bibtex-citation" id="id4">Barrada <em>et al.</em> [<a class="reference internal" href="#id44" title="Juan Ramón Barrada, Julio Olea, Vicente Ponsoda, and Francisco J. Abad. Incorporating randomness in the Fisher information for improving item-exposure control in CATs. British Journal of Mathematical and Statistical Psychology, 61(2):493–513, 2008. Open copy: https://personal.unizar.es/barrada/papers/08_BJMSP_Barrada.pdf. doi:10.1348/000711007X230937.">2008</a>, p. 499]</span>, who drew the first
+<span class="bibtex-citation" id="id3">Barrada <em>et al.</em> [<a class="reference internal" href="#id20" title="Juan Ramón Barrada, Paloma Mazuela, and Julio Olea. Maximum information stratification method for controlling item exposure in computerized adaptive testing. Psicothema, 18(1):156–159, 2006. Open access. URL: https://www.psicothema.com/pdf/3191.pdf.">2006</a>, p. 158]</span> and <span class="bibtex-citation" id="id4">Barrada <em>et al.</em> [<a class="reference internal" href="#id45" title="Juan Ramón Barrada, Julio Olea, Vicente Ponsoda, and Francisco J. Abad. Incorporating randomness in the Fisher information for improving item-exposure control in CATs. British Journal of Mathematical and Statistical Psychology, 61(2):493–513, 2008. Open copy: https://personal.unizar.es/barrada/papers/08_BJMSP_Barrada.pdf. doi:10.1348/000711007X230937.">2008</a>, p. 499]</span>, who drew the first
 estimate from it for examinees simulated from <span class="math notranslate nohighlight">\(\mathcal{N}(0, 1)\)</span>. The normal
 default, <span class="math notranslate nohighlight">\(\mathcal{N}(0, 1)\)</span>, is not taken from a source; it matches the
 ability distribution those studies simulate.</p>
@@ -932,7 +933,7 @@ so the same seed gives the same initial estimates.</p></li>
 <span class="backrefs">(<a role="doc-backlink" href="#id1">1</a>,<a role="doc-backlink" href="#id3">2</a>)</span>
 <p>Juan Ramón Barrada, Paloma Mazuela, and Julio Olea. Maximum information stratification method for controlling item exposure in computerized adaptive testing. <em>Psicothema</em>, 18(1):156–159, 2006. Open access. URL: <a class="reference external" href="https://www.psicothema.com/pdf/3191.pdf">https://www.psicothema.com/pdf/3191.pdf</a>.</p>
 </div>
-<div class="citation" id="id44" role="doc-biblioentry">
+<div class="citation" id="id45" role="doc-biblioentry">
 <span class="label"><span class="fn-bracket">[</span>BOPA08<span class="fn-bracket">]</span></span>
 <span class="backrefs">(<a role="doc-backlink" href="#id2">1</a>,<a role="doc-backlink" href="#id4">2</a>)</span>
 <p>Juan Ramón Barrada, Julio Olea, Vicente Ponsoda, and Francisco J. Abad. Incorporating randomness in the Fisher information for improving item-exposure control in CATs. <em>British Journal of Mathematical and Statistical Psychology</em>, 61(2):493–513, 2008. Open copy: <a class="reference external" href="https://personal.unizar.es/barrada/papers/08_BJMSP_Barrada.pdf">https://personal.unizar.es/barrada/papers/08_BJMSP_Barrada.pdf</a>. <a class="reference external" href="https://doi.org/10.1348/000711007X230937">doi:10.1348/000711007X230937</a>.</p>
@@ -1157,11 +1158,11 @@ made from the <code class="docutils literal notranslate"><span class="pre">rng</
       </div>
     </a>
     <a class="right-next"
-       href="../../index.html"
+       href="../exposure/index.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">API Reference</p>
+        <p class="prev-next-title">Exposure Control Techniques</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

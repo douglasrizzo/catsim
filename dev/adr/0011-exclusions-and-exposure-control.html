@@ -507,6 +507,10 @@ ignores the exclusions fails at once.</p></li>
 <ul class="simple">
 <li><p>Sympson-Hetter is a control of a few lines. An item is proposed at most once per examinee, so
 <code class="docutils literal notranslate"><span class="pre">proposal_rates</span></code> is the share its calibration needs.</p></li>
+<li><p>A calibration such as <code class="docutils literal notranslate"><span class="pre">catsim.exposure.calibrate</span></code> takes the simulation as a function of the
+control’s parameters, which returns the proposal rates. The exposure controls sit below the engine
+and the simulation runner, which they may not import, and the function is where the user sets the
+design, the population and the seeds that the parameters belong to.</p></li>
 <li><p>Without a control nothing draws, so the mechanism changes no seeded run that does not use it.</p></li>
 <li><p>Exclusions are only added during a test, never removed: each decline is already counted as a
 proposal.</p></li>
