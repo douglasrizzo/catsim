@@ -1,19 +1,29 @@
-"""The Bayesian ability estimators, EAP and MAP, which irtlib's estimators compute for a session."""
+"""The Bayesian ability estimators: EAP and MAP, which irtlib's estimators compute for a session, and Owen's."""
 
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING, override
 
+import numpy
 from irtlib import ability
 from irtlib.irt import THETA_MAX_EXTENDED, THETA_MIN_EXTENDED
 from irtlib.quadrature import GridPrior, LogPrior, QuadratureGrid, normal_log_prior
 
+from ..checks import _integer
+from ..context import Estimate
 from .base import BaseEstimator, _session_estimate
 
 if TYPE_CHECKING:
-  from ..context import Estimate, StepContext
+  from ..context import StepContext
 
-__all__ = ["EAPEstimator", "MAPEstimator"]
+__all__ = ["EAPEstimator", "MAPEstimator", "OwenEstimator"]
+
+# The fewest nodes of the local grid of an update of OwenEstimator, as MLWISelector's grid.
+_MIN_LOCAL_NODES = 5
+# The smallest standard deviation OwenEstimator carries to its next update. An item steep enough to put the whole
+# posterior on one node of the local grid gives a standard deviation that rounds to 0, whose grid would have no width.
+_MIN_SD = 1e-5
 
 
 class EAPEstimator(BaseEstimator):
@@ -162,3 +172,112 @@ class MAPEstimator(BaseEstimator):
       [context.responses], items, log_prior=self._log_prior, bounds=self._bounds, tol=self._tol
     )
     return _session_estimate(estimates)
+
+
+class OwenEstimator(BaseEstimator):
+  r"""Owen's sequential Bayesian estimator: a normal approximation of the posterior, updated one response at a time.
+
+  Each response, in administration order, turns the current normal approximation, at first the
+  prior, into the normal with the mean and standard deviation of that approximation times the
+  response's likelihood; see :doc:`/api/techniques/estimation/owen-estimator`. Each update is
+  irtlib's EAP estimate on a grid of ``n_nodes`` nodes spanning ``half_width`` standard deviations
+  either side of the mean. The estimator keeps nothing between calls: each call replays the
+  context's responses from the prior.
+
+  Parameters
+  ----------
+  prior_mean : float, optional
+      Mean of the normal prior. Default is 0.
+  prior_sd : float, optional
+      Standard deviation of the normal prior. Default is 1.
+  n_nodes : int, optional
+      Number of nodes of the grid of each update, both ends included. Default is 21.
+  half_width : float, optional
+      Half the width of the grid of each update, in standard deviations of the approximation it
+      updates. Default is 5.
+
+  Raises
+  ------
+  TypeError
+      If ``n_nodes`` is not an integer.
+  ValueError
+      If ``prior_mean`` is not finite, ``prior_sd`` or ``half_width`` is not finite and positive,
+      or ``n_nodes`` is below 5.
+
+  Examples
+  --------
+  The same two responses, given in the other order, give another estimate:
+
+  >>> import numpy
+  >>> from catsim import StepContext
+  >>> from irtlib import ItemBank
+  >>> bank = ItemBank(numpy.array([[1.0, 0.0, 0.0, 1.0], [1.5, 1.0, 0.0, 1.0]]))
+  >>> def session(administered_items, responses):
+  ...   return StepContext(bank, numpy.random.default_rng(0), administered_items, responses)
+  >>> first = OwenEstimator().estimate(session((0, 1), (True, False)))
+  >>> second = OwenEstimator().estimate(session((1, 0), (False, True)))
+  >>> round(first.theta, 4), round(first.se, 4), first.evaluations
+  (0.0943, 0.8046, 42)
+  >>> round(second.theta, 4), round(second.se, 4)
+  (0.0972, 0.8213)
+  """
+
+  def __init__(
+    self, prior_mean: float = 0.0, prior_sd: float = 1.0, n_nodes: int = 21, half_width: float = 5.0
+  ) -> None:
+    if not math.isfinite(prior_mean):
+      msg = f"prior_mean must be finite, got {prior_mean}"
+      raise ValueError(msg)
+    if not (math.isfinite(prior_sd) and prior_sd > 0):
+      msg = f"prior_sd must be positive and finite, got {prior_sd}"
+      raise ValueError(msg)
+    n_nodes = _integer("n_nodes", n_nodes)
+    if n_nodes < _MIN_LOCAL_NODES:
+      msg = f"n_nodes must be at least {_MIN_LOCAL_NODES}, got {n_nodes}"
+      raise ValueError(msg)
+    if not (math.isfinite(half_width) and half_width > 0):
+      msg = f"half_width must be positive and finite, got {half_width}"
+      raise ValueError(msg)
+    self._prior_mean = float(prior_mean)
+    self._prior_sd = float(prior_sd)
+    self._n_nodes = n_nodes
+    self._half_width = float(half_width)
+
+  @override
+  def __repr__(self) -> str:
+    """Return the estimator as a constructor call that names every argument."""
+    return (
+      f"{type(self).__name__}(prior_mean={self._prior_mean!r}, prior_sd={self._prior_sd!r}, "
+      f"n_nodes={self._n_nodes!r}, half_width={self._half_width!r})"
+    )
+
+  @override
+  def estimate(self, context: StepContext) -> Estimate:
+    r"""Return the mean and the standard deviation of the normal approximation after the last response.
+
+    The estimate is the mean, kept within ``[THETA_MIN_EXTENDED, THETA_MAX_EXTENDED]``; the updates
+    carry the mean itself. With no administered item, the estimate and its standard error are the
+    prior's mean and standard deviation. The evaluation count adds up the nodes of every update's
+    grid.
+
+    Parameters
+    ----------
+    context : StepContext
+        The session to estimate for. Its ``theta`` and ``se`` are not used.
+
+    Returns
+    -------
+    Estimate
+        The mean of the last approximation, its standard deviation as the standard error, and the
+        number of nodes evaluated over all the updates.
+    """
+    mean, sd, evaluations = self._prior_mean, self._prior_sd, 0
+    items = context.item_bank.get_items(context.administered_items)
+    for item, response in zip(items, context.responses, strict=True):
+      grid = QuadratureGrid.uniform(self._n_nodes, mean - self._half_width * sd, mean + self._half_width * sd)
+      update = ability.expected_a_posteriori(
+        [[response]], item[numpy.newaxis], grid=grid, log_prior=normal_log_prior(mean, sd)
+      )
+      mean, sd = float(update.theta[0]), max(float(update.standard_errors[0]), _MIN_SD)
+      evaluations += int(update.evaluations[0])
+    return Estimate(theta=min(max(mean, THETA_MIN_EXTENDED), THETA_MAX_EXTENDED), se=sd, evaluations=evaluations)

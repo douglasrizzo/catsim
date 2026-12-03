@@ -26,6 +26,7 @@ from catsim.estimation import (
   EAPEstimator,
   MAPEstimator,
   MLEstimator,
+  OwenEstimator,
   WarmLikelihoodEstimator,
 )
 from tests.contexts import make_context
@@ -180,6 +181,7 @@ ESTIMATORS = [
   pytest.param(EAPEstimator, id="eap"),
   pytest.param(MAPEstimator, id="map"),
   pytest.param(WarmLikelihoodEstimator, id="wle"),
+  pytest.param(OwenEstimator, id="owen"),
 ]
 
 
@@ -187,9 +189,9 @@ ESTIMATORS = [
 def test_estimate_takes_a_minimal_context(make_estimator: Callable[[], BaseEstimator]) -> None:
   """Given only an item bank and a generator, every estimator returns an Estimate of 0.0 as a builtin float.
 
-  With no response, MLE and WLE keep the context's theta, 0 by default, and EAP and MAP give the mean and the mode of
-  their standard normal prior, 0 too. An estimator that still took the old arguments, or that needs a field the
-  minimal context leaves at its default, fails here.
+  With no response, MLE and WLE keep the context's theta, 0 by default, and EAP, MAP and Owen's estimator give the
+  mean or the mode of their standard normal prior, 0 too. An estimator that still took the old arguments, or that needs
+  a field the minimal context leaves at its default, fails here.
   """
   context = StepContext(item_bank=ItemBank.generate(5, rng=0), rng=np.random.default_rng(0))
 
@@ -205,6 +207,7 @@ ESTIMATOR_REPRS = {
   "EAPEstimator": "EAPEstimator(grid=None, log_prior=None)",
   "MAPEstimator": "MAPEstimator(log_prior=None, tol=0.001, bounds=(-4.0, 4.0))",
   "WarmLikelihoodEstimator": "WarmLikelihoodEstimator(tol=0.001, bounds=(-4.0, 4.0))",
+  "OwenEstimator": "OwenEstimator(prior_mean=0.5, prior_sd=2.0, n_nodes=31, half_width=6.0)",
 }
 
 
@@ -879,6 +882,234 @@ class TestWarmLikelihoodEstimator:
       assert abs(wle_bias) < 0.1
       if abs(mle_bias) > 0.05:
         assert abs(wle_bias) < 0.5 * abs(mle_bias)
+
+
+class TestOwenEstimator:
+  """Tests for Owen's sequential Bayesian estimator.
+
+  The tests that compare with SciPy's integrals to 1e-9 give each update a grid of 401 nodes over 10 SDs either side,
+  whose sums match the integrals to rounding.
+  """
+
+  def test_estimate_without_items_is_the_prior(self) -> None:
+    """With no response the estimate and SE are the prior's mean and SD, whatever the context says, after no update.
+
+    An estimator that returned the context's theta and se (-1.0 and 0.5 here), or the standard normal's 0 and 1, fails.
+    """
+    estimator = OwenEstimator(prior_mean=0.4, prior_sd=1.3)
+
+    estimate = estimator.estimate(make_context(ItemBank.generate(5, rng=0), [], [], theta=-1.0, se=0.5))
+
+    assert estimate == Estimate(theta=0.4, se=1.3, evaluations=0)
+
+  def test_each_response_updates_the_normal_approximation_of_the_responses_before_it(self) -> None:
+    """After each response, the estimate and SE are the moments of the previous approximation times its likelihood.
+
+    The reference chains SciPy integrals of the normal density times one 4PL response's likelihood, from the
+    N(0.3, 1.2^2) prior, in administration order, which is not the items' index order. An estimator that computed the
+    full posterior of all the responses (EAP), carried the variance where the SD belongs, updated the prior afresh at
+    each response, or took the items in index order fails.
+    """
+    items = np.array([[1.4, -0.5, 0.0, 1.0], [0.9, 0.8, 0.15, 0.95], [1.8, 0.2, 0.0, 1.0]])
+    administered_items, responses = [2, 0, 1], [True, False, True]
+    reference = _owen_moments(0.3, 1.2, items[administered_items], responses)
+    estimator = OwenEstimator(prior_mean=0.3, prior_sd=1.2, n_nodes=401, half_width=10.0)
+
+    estimates = [
+      estimator.estimate(make_context(ItemBank(items), administered_items[:n], responses[:n])) for n in range(1, 4)
+    ]
+
+    assert [(estimate.theta, estimate.se) for estimate in estimates] == [
+      pytest.approx(moments, abs=1e-9) for moments in reference[1:]
+    ]
+
+  def test_each_update_sums_over_its_grid_around_the_mean_of_the_approximation(self) -> None:
+    """Each update weighs n_nodes equally spaced nodes, half_width SDs either side of the current mean.
+
+    With 5 nodes 2 SDs either side, the reference writes out each update's sums on the nodes mean + sd * (-2, -1, 0,
+    1, 2), each weighed by the normal density there and the response's likelihood. A grid that stayed on the prior's
+    mean or kept the prior's width at the second update, that halved the end nodes' weights, or that had another
+    number of nodes fails.
+    """
+    items = np.array([[1.0, 0.0, 0.0, 1.0], [2.0, 1.5, 0.2, 1.0]])
+    responses = [True, False]
+    steps = np.array([-2.0, -1.0, 0.0, 1.0, 2.0])
+    mean, sd = 1.0, 2.0
+    for (a, b, c, d), correct in zip(items, responses, strict=True):
+      nodes = mean + sd * steps
+      p = c + (d - c) * expit(a * (nodes - b))
+      mass = np.exp(-0.5 * steps**2) * (p if correct else 1.0 - p)
+      mass /= mass.sum()
+      mean = float(mass @ nodes)
+      sd = math.sqrt(mass @ (nodes - mean) ** 2)
+    estimator = OwenEstimator(prior_mean=1.0, prior_sd=2.0, n_nodes=5, half_width=2.0)
+
+    estimate = estimator.estimate(make_context(ItemBank(items), [0, 1], responses))
+
+    assert (estimate.theta, estimate.se) == pytest.approx((mean, sd), rel=1e-12)
+
+  def test_estimate_depends_on_the_order_of_the_responses(self) -> None:
+    """The same two responses in the two orders give opposite estimates, where EAP gives 0 for both.
+
+    A correct answer to an item at b = 1.5 and an incorrect one to an item at b = -1.5, both of a = 2.5, mirror each
+    other about 0, as does the N(0, 1) prior: the full posterior is symmetric, so EAP's estimate is 0, and either
+    order is the mirror image of the other, so the two estimates are opposite. The approximation after the first
+    response is not the posterior, so they are not 0: the chain of SciPy integrals gives 0.1704. An estimator that
+    sorted the items or computed the full posterior gives one estimate for both orders.
+    """
+    items = np.array([[2.5, 1.5, 0.0, 1.0], [2.5, -1.5, 0.0, 1.0]])
+    item_bank = ItemBank(items)
+    eap = EAPEstimator(log_prior=normal_log_prior())
+    reference = _owen_moments(0.0, 1.0, items, [True, False])[-1][0]
+    contexts = [make_context(item_bank, [0, 1], [True, False]), make_context(item_bank, [1, 0], [False, True])]
+
+    forward, backward = (OwenEstimator().estimate(context).theta for context in contexts)
+    eap_estimates = [eap.estimate(context).theta for context in contexts]
+
+    assert reference == pytest.approx(0.1704, abs=1e-4)
+    assert forward == pytest.approx(reference, abs=1e-3)
+    assert backward == pytest.approx(-forward, abs=1e-12)
+    assert eap_estimates == pytest.approx([0.0, 0.0], abs=1e-12)
+
+  def test_estimate_reads_only_the_items_and_responses(self) -> None:
+    """The context's theta and se, and the sessions estimated before, leave the estimate unchanged.
+
+    The context's estimate is the previous one only when this estimator made it for this session. An estimator that
+    updated it with the newest response, rather than replaying the responses from the prior, or that kept the moments
+    of the last session it estimated, fails.
+    """
+    item_bank = ItemBank.generate(10, rng=3)
+    session = make_context(item_bank, [4, 1, 7], [True, False, True])
+    seeded = make_context(item_bank, [4, 1, 7], [True, False, True], theta=2.5, se=0.3)
+    other = make_context(item_bank, [2, 9], [False, False])
+    alone = OwenEstimator().estimate(session)
+    estimator = OwenEstimator()
+
+    interleaved = [estimator.estimate(context) for context in (session, other, session, seeded)]
+
+    assert interleaved[0] == interleaved[2] == interleaved[3] == alone
+
+  def test_estimate_is_kept_on_the_ability_scale_while_the_updates_carry_the_mean(self) -> None:
+    """A mean past 6 is reported as 6, and the next response updates the mean itself, not the 6 reported.
+
+    From the N(5.5, 1) prior, a correct answer to an item at b = 9 moves the mean to 7.32 (SciPy's integrals), and an
+    incorrect answer to an item at b = 4.5 then moves it to 5.33; starting that update from 6 would give 4.63. An
+    estimator that reported 7.32, or that carried the reported 6 to the next update, fails.
+    """
+    items = np.array([[2.0, 9.0, 0.0, 1.0], [3.0, 4.5, 0.0, 1.0]])
+    reference = _owen_moments(5.5, 1.0, items, [True, False])
+    estimator = OwenEstimator(prior_mean=5.5, n_nodes=401, half_width=10.0)
+
+    first = estimator.estimate(make_context(ItemBank(items), [0], [True]))
+    second = estimator.estimate(make_context(ItemBank(items), [0, 1], [True, False]))
+
+    assert reference[1][0] == pytest.approx(7.32, abs=0.01)
+    assert (first.theta, first.se) == (irt.THETA_MAX_EXTENDED, pytest.approx(reference[1][1], abs=1e-9))
+    assert (second.theta, second.se) == pytest.approx(reference[2], abs=1e-9)
+
+  def test_a_posterior_on_one_node_keeps_a_positive_spread(self) -> None:
+    """An item steep enough to put the whole posterior on one node of the grid leaves the next update a grid to use.
+
+    With the default 21 nodes, 0.5 apart on [-5, 5], a correct answer to an item of a = 1000 at b = 4.75 leaves
+    mass only on the node at 5: the mean is 5 and the SD rounds to nothing. The SD carried on is floored at 1e-5, so
+    the next update's grid, 5 +- 5e-5, is not a single point, and an ordinary item barely moves the mean. Without
+    the floor, building the next update's grid raises.
+    """
+    item_bank = ItemBank(np.array([[1000.0, 4.75, 0.0, 1.0], [1.0, 0.0, 0.0, 1.0]]))
+    estimator = OwenEstimator()
+
+    first = estimator.estimate(make_context(item_bank, [0], [True]))
+    second = estimator.estimate(make_context(item_bank, [0, 1], [True, False]))
+
+    assert (first.theta, first.se) == (pytest.approx(5.0, abs=1e-12), 1e-5)
+    assert (second.theta, second.se) == pytest.approx((5.0, 1e-5), abs=1e-8)
+
+  def test_evaluations_count_every_node_of_every_update(self) -> None:
+    """Each call replays every response, and counts each update's nodes: 3 responses on 31 nodes are 93 evaluations.
+
+    A count of the last update's nodes only (31), or of one per update (3), fails.
+    """
+    item_bank = ItemBank.generate(10, rng=3)
+
+    estimate = OwenEstimator(n_nodes=31).estimate(make_context(item_bank, [4, 1, 7], [True, False, True]))
+
+    assert estimate.evaluations == 93
+
+  def test_estimate_stays_close_to_eap_on_a_short_test(self) -> None:
+    """On every pattern of a 5-item test, the estimate is within 0.1 standard errors of EAP's under the same prior.
+
+    The reference is EAP's posterior mean on a grid 0.01 apart. The largest difference, 0.035, is 0.042 of EAP's
+    standard error; it comes from the normal approximation, which is not the posterior once a second response is in.
+    A grid too coarse to keep the approximation's spread (5 nodes over 5 SDs either side are 1.18 standard errors
+    away), or an update that dropped the responses before it, fails the first assertion; an estimator that computed
+    the full posterior fails the second.
+    """
+    item_bank = ItemBank.generate(5, rng=0)
+    eap = EAPEstimator(grid=QuadratureGrid.uniform(n_nodes=1201), log_prior=normal_log_prior())
+    contexts = [make_context(item_bank, range(5), pattern) for pattern in product([False, True], repeat=5)]
+
+    differences = [
+      (abs(OwenEstimator().estimate(context).theta - reference.theta), reference.se)
+      for context in contexts
+      for reference in [eap.estimate(context)]
+    ]
+
+    assert all(difference < 0.1 * se for difference, se in differences)
+    assert max(difference for difference, _ in differences) > 1e-3
+
+  @pytest.mark.parametrize(
+    ("settings", "error", "message"),
+    [
+      pytest.param({"prior_mean": math.nan}, ValueError, "prior_mean must be finite", id="nan_mean"),
+      pytest.param({"prior_mean": math.inf}, ValueError, "prior_mean must be finite", id="infinite_mean"),
+      pytest.param({"prior_sd": 0.0}, ValueError, "prior_sd must be positive and finite", id="zero_sd"),
+      pytest.param({"prior_sd": -1.0}, ValueError, "prior_sd must be positive and finite", id="negative_sd"),
+      pytest.param({"prior_sd": math.inf}, ValueError, "prior_sd must be positive and finite", id="infinite_sd"),
+      pytest.param({"n_nodes": 4}, ValueError, "n_nodes must be at least 5", id="four_nodes"),
+      pytest.param({"n_nodes": 21.0}, TypeError, "n_nodes is 21.0", id="float_nodes"),
+      pytest.param({"half_width": 0.0}, ValueError, "half_width must be positive and finite", id="zero_width"),
+      pytest.param({"half_width": math.nan}, ValueError, "half_width must be positive and finite", id="nan_width"),
+    ],
+  )
+  def test_constructor_rejects_settings_that_give_no_grid(
+    self, settings: dict[str, float], error: type[Exception], message: str
+  ) -> None:
+    """Settings that leave an update no normal prior or no grid fail at construction, not at a session's first estimate.
+
+    A NaN or infinite prior, or a grid of no width, would give NaN estimates or an error from irtlib mid-session.
+    """
+    with pytest.raises(error, match=message):
+      OwenEstimator(**settings)  # ty: ignore[invalid-argument-type]
+
+
+def _owen_moments(mean: float, sd: float, items: np.ndarray, responses: list[bool]) -> list[tuple[float, float]]:
+  """The mean and SD of Owen's normal approximation before any response and after each, in order."""
+  moments = [(mean, sd)]
+  for item, correct in zip(items, responses, strict=True):
+    moments.append(_normal_times_response_moments(*moments[-1], item, correct))
+  return moments
+
+
+def _normal_times_response_moments(mean: float, sd: float, item: np.ndarray, correct: bool) -> tuple[float, float]:
+  """The mean and SD of the N(mean, sd^2) density times one 4PL response's likelihood, by SciPy's quad.
+
+  The integrals run over 12 SDs either side of the mean, split at the item's difficulty.
+  """
+  a, b, c, d = item
+
+  def density(theta: float) -> float:
+    p = c + (d - c) * expit(a * (theta - b))
+    return math.exp(-0.5 * ((theta - mean) / sd) ** 2) * (p if correct else 1.0 - p)
+
+  def integral(function: Callable[[float], float]) -> float:
+    low, high = mean - 12.0 * sd, mean + 12.0 * sd
+    points = [b] if low < b < high else None
+    return quad(function, low, high, points=points, epsabs=1e-13, epsrel=1e-10, limit=200)[0]
+
+  mass = integral(density)
+  posterior_mean = integral(lambda theta: theta * density(theta)) / mass
+  variance = integral(lambda theta: (theta - posterior_mean) ** 2 * density(theta)) / mass
+  return posterior_mean, math.sqrt(variance)
 
 
 def _information(theta: float, items: np.ndarray) -> float:

@@ -45,6 +45,9 @@ What each estimator does with an all-correct or all-incorrect pattern:
 - `EAPEstimator`, `MAPEstimator` and `WarmLikelihoodEstimator` return irtlib's estimates, which are
   finite for these patterns within their grid or bounds. irtlib's ADR-0010 and its method pages give
   what each returns.
+- `OwenEstimator` returns the mean of its normal approximation of the posterior, which is finite
+  for these patterns but has no bounds of its own, so the estimate is that mean clipped to
+  [-6, 6].
 
 `THETA_MIN_TYPICAL` and `THETA_MAX_TYPICAL` do not bound any estimate.
 
