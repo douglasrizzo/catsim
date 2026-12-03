@@ -34,7 +34,8 @@ The three are set together, by simulation, so that the test has the target error
 $\theta_+$, a share $\varepsilon$ of the rate of classifying below the cut goes to the early
 decisions and the rest to the forced one (Equations 12 and 13). At $\theta_-^{(N)}$, only the early
 decisions above the cut are set, to their share $\varepsilon$ of that error rate (Equation 11): the
-rate there is "close to" its target (Section 2.1). Wald's approximations do not apply to GLR statistics (Section 2.1).
+rate there is "close to" its target (Section 2.1). Wald's approximations do not apply to GLR
+statistics (Section 2.1).
 
 `GLRStopper` has one threshold for both early decisions, by default $\log(1/\alpha)$, about 3.0 at
 $\alpha = .05$. Its error rates are unknown. It compares $\Lambda^{+}$ with $\theta_c - \delta$
@@ -97,11 +98,13 @@ $N$ and the minimum length $\rho N$.
    gives, so the helper simulates the user's own design, as Bartroff et al. simulated theirs. As
    Sympson-Hetter's `calibrate` does, it takes the simulation as a callable: `tests(theta)` runs
    tests of $N$ items, capped by a `MaxLengthStopper(N)` with nothing stopping them earlier, for
-   examinees at ability `theta`, and returns their sessions. The helper reads the sessions'
-   estimates, as the stopper does, so the engine's estimator should be `MLEstimator`, the estimate
-   Bartroff et al.'s statistics are defined on. While every response is correct, or every one
-   incorrect, `MLEstimator` takes Dodd's step instead of the maximum-likelihood estimate, which does
-   not exist (Open Question 7).
+   examinees at ability `theta`, and returns their sessions. The engine's estimator should be
+   `MLEstimator`, the estimate Bartroff et al.'s statistics are defined on. The helper computes the
+   statistics from each session's items, responses and estimates by the same rule as the stopper.
+   Where the maximum-likelihood estimate does not exist, as with responses all correct or all
+   incorrect, that rule is Open Question 7. The card assumes the likelihood's supremum there,
+   computed from the responses and the items, not the Dodd's step estimate that `MLEstimator`
+   records.
 2. **One set of full-length tests per ability.** The thresholds do not change which items an
    examinee gets before the test stops. A stopped test is therefore a prefix of the full-length
    test of the same examinee, given the same random streams (ADR-0013). The helper replays the
@@ -159,9 +162,9 @@ such as `calibrate_glr`. `catsim.exposure` already exports a `calibrate`.
   stopper in a `StopRule(min_items=ρN)`, with the same seeds.
 - **Brute force:** on a bank of four items given in a fixed order (`LinearSelector`), with $N = 4$,
   enumerate the 16 sets of responses with their exact probabilities at $\theta_+$ and at
-  $\theta_-$, with the stopper's rule for responses all correct or all incorrect (Open Question
-  7). The error rates the helper reports for given thresholds must match the enumeration's within
-  three Monte Carlo standard errors.
+  $\theta_-$, with the supremum for responses all correct or all incorrect, the rule Open
+  Question 7 assumes. The error rates the helper reports for given thresholds must match the
+  enumeration's within three Monte Carlo standard errors.
 - **Hitting the targets:** a fresh simulation, on other seeds, with the calibrated stopper gives
   error rates within three Monte Carlo standard errors of $\varepsilon\alpha$, $\varepsilon\beta$
   and $(1 - \varepsilon)\beta$ at the abilities of Equations 11 to 13.
@@ -185,7 +188,8 @@ such as `calibrate_glr`. `catsim.exposure` already exports a `calibrate`.
 4. **The normal approximation:** Equations 15 to 17, solved by recursive numerical integration
    (Jennison & Turnbull, 2000, Chapter 19, as cited there), and Equations 18 and 19, Siegmund's
    (1985) closed forms, give $A$, $B$ and $C$ from $N$, $\rho N$, the error rates and
-   $\varepsilon$ alone, with no simulation, though not the implied alternative. The card leaves it out: Bartroff et al.'s example used Monte Carlo.
+   $\varepsilon$ alone, with no simulation, though not the implied alternative. The card leaves it
+   out: Bartroff et al.'s example used Monte Carlo.
 5. **What the helper returns:** a frozen result with the four values, the error rates they give and
    their Monte Carlo standard errors (assumed), or a ready `GLRStopper`.
 6. **The default $\varepsilon$:** 1/2, as in Bartroff et al.'s examples (assumed).
@@ -198,7 +202,8 @@ such as `calibrate_glr`. `catsim.exposure` already exports a `calibrate`.
    The stopper and the helper could use the supremum in that case, faithful to the source, or keep
    the session's estimate, which agrees with the rest of catsim. The card assumes the supremum, in
    both, so that the calibration targets Bartroff et al.'s test. Under the 3PL and 4PL, a mixed set
-   of responses can also lack a finite maximum, with the same choice.
+   of responses can also leave the likelihood with no finite maximum. The supremum, its limit at
+   that end of the scale, then applies too.
 
 ## References
 

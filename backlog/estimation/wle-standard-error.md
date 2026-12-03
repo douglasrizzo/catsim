@@ -47,7 +47,8 @@ formula's effect.
 - The irtlib commit catsim pins (`pyproject.toml`) already has `WleStandardError` and the `se`
   argument.
 - `catsim.Estimate` rejects a standard error that is not positive, NaN included: `Estimate` in
-  `src/catsim/context.py` calls `_check_se`, from `src/catsim/checks.py`. A NaN from `"corrected"` would raise a `ValueError` mid-simulation.
+  `src/catsim/context.py` calls `_check_se`, from `src/catsim/checks.py`. A NaN from `"corrected"`
+  would raise a `ValueError` mid-simulation.
 - The WLE technique page (`sphinx/api/techniques/estimation/warm-wle.md`) states the Fisher
   standard error in its Definition, its Behavior and Comparison section and Guarantee 6. Its catR
   dropdown names catR's `sem.type` settings.
