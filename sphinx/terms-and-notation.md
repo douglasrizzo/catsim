@@ -162,7 +162,7 @@ decile
 | $\hat{\theta}$ | ability estimate | `theta`, `current_theta` |
 | $i$ | item index | `item`, an item's row in the `ItemBank` |
 | $a_i$, $b_i$, $c_i$, $d_i$ | discrimination, difficulty, guessing parameter and upper asymptote of item $i$ | `discrimination`, `difficulty`, `pseudo_guessing`, `upper_asymptote` |
-| $D$ | scaling constant, which some sources multiply each discrimination by; irtlib's models have none, $D = 1$ | the `D` argument of `ItemBank` and `ItemBank.from_csv` |
+| $D$ | scaling constant, which some sources multiply each discrimination by; irtlib's models have none, $D = 1$ | the `D` argument of `ItemBank`, `ItemBank.from_csv` and `ItemBank.to_csv` |
 | $P_i(\theta)$ | probability of a correct response to item $i$ | `ItemBank.icc` |
 | $Q_i(\theta)$ | $1 - P_i(\theta)$, probability of an incorrect response | |
 | $I_i(\theta)$ | information of item $i$ | `ItemBank.information` |

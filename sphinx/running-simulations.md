@@ -114,7 +114,7 @@ formulas.
 | `overlap_rate()` | the expected share of items two examinees have in common, or `None` |
 
 In this run the bias is close to 0 and the RMSE close to the 0.35 target. Tests take 11.5 items on
-average, and 1% of them end at the 30-item cap, most with a standard error still above 0.35: the
+average, and 3 of the 500 end at the 30-item cap, two with a standard error still above 0.35: the
 bank has too few informative items at those examinees' abilities. The highest exposure rate is 1,
 because every test starts at the same estimate and so with the same item. The overlap rate is
 `None`: its formula assumes that every examinee takes the same number of items, so it exists only

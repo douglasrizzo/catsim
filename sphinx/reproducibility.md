@@ -28,7 +28,7 @@ tie-breaks, and the decisions of the engine's exposure control, if it has one. I
 >>> item_bank = ItemBank.generate(500, rng=42)
 >>> stopper = StopRule(StandardErrorStopper(0.4), MaxLengthStopper(20))
 >>> engine = CatEngine(item_bank, UniformInitializer(), MaxInfoSelector(), MLEstimator(), stopper)
->>> true_thetas = numpy.random.default_rng(7).normal(0, 1, 10)
+>>> true_thetas = numpy.random.default_rng(7).normal(0, 1, 50)
 >>> first = simulate(engine, true_thetas=true_thetas, rng=42)
 >>> first.sessions == simulate(engine, true_thetas=true_thetas, rng=42).sessions
 True
@@ -54,7 +54,7 @@ rules, so a generated bank depends on no run. A calibrated bank read from a file
 
 `simulate` never draws the examinees: their true abilities, or their recorded responses, are an
 input. To simulate a population, draw the abilities with a generator of your own, as
-`numpy.random.default_rng(7).normal(0, 1, 10)` does above, and pass the same array to every engine
+`numpy.random.default_rng(7).normal(0, 1, 50)` does above, and pass the same array to every engine
 you compare, so that every strategy meets the same examinees. Seeding the population apart from the
 run also lets a study hold the examinees fixed while it varies the run's seed, or the reverse.
 
@@ -113,16 +113,14 @@ print(f"Monte Carlo error of the first replication's RMSE {results[0].rmse().mc_
 ```
 
 ```text
-RMSE 0.426, standard deviation over replications 0.204
-Monte Carlo error of the first replication's RMSE 0.082
+RMSE 0.508, standard deviation over replications 0.083
+Monte Carlo error of the first replication's RMSE 0.078
 ```
 
 The whole study repeats from its seeds. Give every configuration you compare the same seeds, so that
 the comparison uses common random numbers. Each run's metrics come with Monte Carlo errors, which
-estimate this spread from the run alone: 0.082 for the first replication, against 0.204 over the
-ten. With ten examinees, both are rough: in the third replication, one estimate 2.69 away from its
-examinee's ability raises the RMSE to 0.941. Under exposure feedback the errors are approximations,
-and replications give the exact spread.
+estimate this spread from the run alone: 0.078 for the first replication, against 0.083 over the
+ten. Under exposure feedback the errors are approximations, and replications give the exact spread.
 
 ## Parts and Workers
 
