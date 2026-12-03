@@ -94,7 +94,6 @@ gives the better design (`AGENTS.md`).
 | [Minimum Expected Posterior Variance Selector](selection/mepv-selector.md) | selection | technique | ready | M |  |  |
 | [thOpt selection (catR `criterion = "thOpt"`)](selection/thopt-selector.md) | selection | technique | needs-research | S |  | catR comparison |
 | [Predicted-SEM Stopper](stopping/predicted-sem-stopper.md) | stopping | technique | ready | M |  |  |
-| [Stochastic Curtailment Stopper](stopping/stochastic-curtailment-stopper.md) | stopping | technique | ready | M |  |  |
 
 ## Priority 4
 

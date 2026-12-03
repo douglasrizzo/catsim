@@ -2,7 +2,7 @@
 
 from .bank import MinInfoInBankStopper
 from .base import BaseStopper
-from .classification import Classification, GLRStopper, SPRTStopper
+from .classification import Classification, GLRStopper, SPRTStopper, StochasticCurtailmentStopper
 from .length import MaxLengthStopper
 from .precision import ConfidenceIntervalStopper, StandardErrorStopper
 from .rule import StopRule
@@ -16,5 +16,6 @@ __all__ = [
   "MinInfoInBankStopper",
   "SPRTStopper",
   "StandardErrorStopper",
+  "StochasticCurtailmentStopper",
   "StopRule",
 ]

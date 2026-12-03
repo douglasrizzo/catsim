@@ -50,6 +50,7 @@ from catsim.stopping import (
   MinInfoInBankStopper,
   SPRTStopper,
   StandardErrorStopper,
+  StochasticCurtailmentStopper,
   StopRule,
 )
 from tests.contexts import make_context
@@ -135,6 +136,13 @@ STRATEGIES = [
   pytest.param(SPRTStopper(-0.5, indifference=0.4, alpha=0.02, beta=0.1), id="SPRTStopper-settings"),
   pytest.param(GLRStopper(0.0), id="GLRStopper"),
   pytest.param(GLRStopper(-0.5, indifference=0.4, alpha=0.01, threshold=3.7), id="GLRStopper-settings"),
+  pytest.param(StochasticCurtailmentStopper(0.0, max_items=30), id="StochasticCurtailmentStopper"),
+  pytest.param(
+    StochasticCurtailmentStopper(
+      -0.5, indifference=0.4, alpha=0.02, beta=0.1, max_items=12, gamma_above=0.9475, gamma_below=0.95
+    ),
+    id="StochasticCurtailmentStopper-settings",
+  ),
   pytest.param(StopRule(MaxLengthStopper(5), StandardErrorStopper(0.5), min_items=2), id="StopRule"),
 ]
 
