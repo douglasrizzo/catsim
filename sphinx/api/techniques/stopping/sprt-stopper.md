@@ -105,9 +105,11 @@ simulated a four-category test. The stopper takes a single cut score.
    * - ``indifference``
      - ``0.2``
      - Half-width :math:`\delta` of the indifference region, positive and finite.
-       :cite:t:`Reckase1981{p. 5}` used one standard error on either side of each
-       cut score, .45 on his ability scale, and
-       :cite:t:`Bartroff2008{Section 3.1}` used .25.
+       The default is the .2 of :cite:t:`Finkelman2008{p. 457}`,
+       who chose it following :cite:t:`Eggen1999`. Other choices are the .45 of
+       :cite:t:`Reckase1981{p. 5}`, one standard error on either side of each cut
+       score on his ability scale, and the .25 of
+       :cite:t:`Bartroff2008{Section 3.1}`.
    * - ``alpha``
      - ``0.05``
      - Nominal probability :math:`\alpha` of classifying above the cut an examinee
