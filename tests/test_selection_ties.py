@@ -179,6 +179,7 @@ class _TieRecordingRng(np.random.Generator):
     pytest.param(MLWISelector, [0, 1, 2], [True, False, True], 0.0, id="MLWISelector"),
     pytest.param(MPWISelector, [0, 1, 2], [True, False, True], 0.0, id="MPWISelector"),
     pytest.param(MEPVSelector, [0, 1, 2], [True, False, True], 0.0, id="MEPVSelector"),
+    pytest.param(MEISelector, [0, 1, 2], [True, False, True], 0.0, id="MEISelector"),
   ],
 )
 def test_selectors_that_integrate_over_ability_tie_identical_items_exactly(
@@ -188,8 +189,8 @@ def test_selectors_that_integrate_over_ability_tie_identical_items_exactly(
 
   A matrix product over the nodes can round identical columns differently, depending on the BLAS and on the table's
   memory layout. On macOS's Accelerate it left KL and KLP two distinct scores here, so the tie was broken among only
-  the copies holding the larger one. MLWI's and MPWI's scores tie there under a matrix product too, so their cases
-  catch the product only where the BLAS separates the columns.
+  the copies holding the larger one. MLWI's, MPWI's and MEI's scores tie there under a matrix product too, so their
+  cases catch the product only where the BLAS separates the columns.
   """
   rng = _TieRecordingRng()
 

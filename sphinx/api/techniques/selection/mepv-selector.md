@@ -18,9 +18,8 @@ score information, MEPV scores the posterior variance itself. The reciprocal
 of the information only approximates the posterior variance in large samples,
 so van der Linden offers MEPV as the small-sample alternative to MEI (p. 206).
 In his simulation with two-parameter logistic items, the mean squared errors
-of the final estimates under MEPV and under MEI, with MEI's two responses
-weighted as MEPV weights them, differed negligibly on tests of 5, 10, 20 and
-30 items (p. 209).
+of the final estimates under MEPV and MEI differed negligibly on tests of 5,
+10, 20 and 30 items (p. 209).
 
 ## Definition
 
@@ -111,9 +110,10 @@ they leave plausible, and MEPV prefers the items that discriminate there.
 
 Two sessions with the same administered items and responses get the same item
 from MEPV, ties aside, whatever their estimates, as from
-{doc}`MPWI <mpwi-selector>`. {doc}`MEI <mei-selector>` instead looks ahead
-from the current estimate, so its choice depends on the estimator the test
-uses.
+{doc}`MPWI <mpwi-selector>` and from {doc}`MEI <mei-selector>` with its
+default look-ahead estimator. A look-ahead estimator that reads the current
+estimate, such as maximum likelihood on responses all correct or all
+incorrect, makes MEI's choice depend on it.
 
 :::{dropdown} Comparison with catR
 

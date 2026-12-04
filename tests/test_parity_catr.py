@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pytest
-from irtlib import ItemBank
+from irtlib import ItemBank, irt
 from irtlib.quadrature import LogPrior, QuadratureGrid, normal_log_prior, uniform_log_prior
 from irtlib.typing import FloatArray
 
@@ -114,10 +114,16 @@ _MLWI_VALUES = (
   "halves the weight of the two end nodes; the scores differ by up to 2% before the first item, where the "
   "likelihood is 1 at those nodes, and no MLWISelector setting gives trapezoid weights"
 )
+_MEI_WEIGHTS = (
+  "catsim's MEISelector weights the information after a correct and an incorrect response by the probabilities that "
+  "the posterior of the responses so far predicts for them (van der Linden, 1998, Equations 13 and 14); catR's MEI "
+  "weights it by their probabilities at the current estimate (van der Linden, 1996, Equation 13), and no MEISelector "
+  "setting does"
+)
 _MEI_WHOLE_TEST = (
-  "catsim's MEISelector scores the information of the administered test plus the candidate at each look-ahead "
-  "estimate (van der Linden, 1998); catR's MEI scores the candidate's information alone, as the technique page "
-  "states. The two agree only before the first item"
+  f"{_MEI_WEIGHTS}. catR's MEI also scores the candidate's information alone, where catsim's MEISelector scores the "
+  "information of the administered test plus the candidate at each look-ahead estimate (van der Linden, 1998), as "
+  "the technique page states"
 )
 _KL_LIKELIHOOD = (
   "catR's nextItem KL weights the divergence by the likelihood of the responses over parInt; catsim's KLSelector "
@@ -169,6 +175,7 @@ _DEPARTURES: dict[str, dict[str, str]] = {
   },
   "selection": {
     "kl/two_items": _KL_LIKELIHOOD,
+    "mei/start": _MEI_WEIGHTS,
     **{f"mepv/{context}": _MEPV_WEIGHTS for context in ("start", "all_correct")},
   },
   "stopping": {
@@ -177,6 +184,7 @@ _DEPARTURES: dict[str, dict[str, str]] = {
     "min_info/excluded_item": _MIN_INFO_EXCLUDED,
   },
   "values": {
+    "mei/start": _MEI_WEIGHTS,
     "mei/two_items": _MEI_WHOLE_TEST,
     **{f"mepv/{context}": _MEPV_WEIGHTS for context in ("start", "two_items", "five_items", "all_correct")},
   },
@@ -440,17 +448,39 @@ class TestSelectors:
 
   @pytest.mark.parametrize("case", _cases(_SELECTION, "values", ("mei/",)))
   def test_mei_values(self, case: Case) -> None:
-    """Expected information with the response probabilities swapped, or the wrong look-ahead, would miss catR's MEI.
+    """Watches the departure from catR's MEI, which weights the responses at the estimate.
+
+    Every case is an expected failure while catsim weights them by the posterior's predictions; a case that passes
+    means the departure closed, and its entry in the departures is stale.
 
     The values depend on the look-ahead estimates, so each may differ by the estimates' tolerance times the steepest
     slope of its candidate's information, which generate.R records from catR's dIi.
     """
     context = _selection_context(case)
-    # select shows only the best score
-    scores = [_MEI._expected_information(context, item) for item in case["candidates"]]  # noqa: SLF001
+    scores = _MEI._score(context, np.array(case["candidates"], dtype=np.intp))  # noqa: SLF001 - select shows only the best score
 
     np.testing.assert_array_less(
-      np.abs(np.array(scores) - _floats(case["values"])), _ESTIMATE_ATOL * _floats(case["value_slopes"])
+      np.abs(scores - _floats(case["values"])), _ESTIMATE_ATOL * _floats(case["value_slopes"])
+    )
+
+  @pytest.mark.parametrize("case", _cases(_SELECTION, "mei_branch_values", ("mei/start",)))
+  def test_mei_branch_values(self, case: Case) -> None:
+    """A wrong look-ahead estimate, or information at the wrong one, would miss catR's MEI weighted as catR weights it.
+
+    Before the first item the administered test adds no information, and catR's MEI weights the candidate's
+    information at each look-ahead estimate by the response probabilities at the current estimate. catsim's look-ahead
+    information weighted the same way gives catR's values, to the estimates' tolerance times the steepest slope of
+    each candidate's information.
+    """
+    context = _selection_context(case)
+    at_estimate = irt.icc(context.theta, context.item_bank.items[case["candidates"]])
+    scores = np.array([
+      _MEI._expected_information(context, item, float(p_correct))  # noqa: SLF001 - select shows only the best score
+      for item, p_correct in zip(case["candidates"], at_estimate, strict=True)
+    ])
+
+    np.testing.assert_array_less(
+      np.abs(scores - _floats(case["values"])), _ESTIMATE_ATOL * _floats(case["value_slopes"])
     )
 
   @pytest.mark.parametrize("case", _cases(_SELECTION, "values", ("kl_window/",)))
