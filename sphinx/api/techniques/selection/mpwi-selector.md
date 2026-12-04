@@ -1,7 +1,7 @@
 # Maximum Posterior Weighted Information Selector
 
 :Class: {py:class}`catsim.selection.MPWISelector`
-:Sources: {cite:t}`vanderLinden1998`
+:Sources: {cite:t}`vanderLinden1998`; {cite:t}`vanderLinden2000`; {cite:t}`Choi2009`
 
 ## Motivation
 
@@ -11,14 +11,19 @@ rather than by their likelihood. Like MLWI it needs no point estimate, and
 averages information over the abilities the responses leave plausible. The
 posterior adds the prior, which can carry what is known about the examinee
 before the test, such as background variables related to ability: the
-advantage {cite:t}`vanderLinden1996{p. 10}` gives for the criterion.
+advantage {cite:t}`vanderLinden1998{p. 205}` gives for the criterion.
 
 {cite:t}`Choi2009{Equation 5 and Appendix}` prove that the maximum expected
 posterior weighted information criterion, which also averages over the
 candidate item's possible responses, selects the same item as MPWI for any
 parametric IRT model whose log-likelihood has a second derivative, as long as
 the items are locally independent given $\theta$, so the simpler criterion
-gives the same tests.
+gives the same tests. In van der Linden's simulation with two-parameter
+logistic items, the final estimates under MPWI had twice the mean squared error
+of those under the maximum expected posterior weighted information criterion
+after 30 items {cite:p}`vanderLinden1998{p. 209}`. Since, by Choi and Swartz's proof, the two
+criteria select the same items, that difference does not come from the
+criteria.
 
 ## Definition
 
@@ -34,20 +39,22 @@ where $I_i(\theta)$ is the item's Fisher information,
 {py:func}`irtlib.irt.information`, and $p(\theta \mid \mathbf{u})$ is the
 posterior density of $\theta$ given the responses $\mathbf{u}$: the prior
 density times the likelihood $L(\theta)$, normalized
-{cite:p}`vanderLinden1996{p. 7, Equation 8}`. Before any response it is the
+{cite:p}`vanderLinden1998{p. 203, Equation 8}`. Before any response it is the
 prior. The selector chooses the item, neither administered nor excluded, with
 the largest $\mathrm{MPWI}_i$. It does not use the current estimate
 $\hat{\theta}$.
 
-This is the maximum posterior expected information criterion of van der
-Linden's {cite:year}`vanderLinden1996` report (p. 10, Equation 12), which
-preceded the {cite:year}`vanderLinden1998` article. The sentence that
-introduces it says "minimize"; the equation and the criterion's name maximize,
-as catsim does. The report weights the observed information
-(p. 9, Equation 10), which equals Fisher information under the two-parameter
-logistic model it assumes (p. 5, Equation 1; p. 10, Equation 11). catsim
-weights Fisher information, as {cite:t}`Choi2009{Equation 2}` do; the two
-differ for items with guessing or slipping. {cite:t}`Magis12{p. 9, Table 1}`
+This is van der Linden's maximum posterior-weighted information criterion
+{cite:p}`vanderLinden1998{p. 205, Equation 12}`. He weights the observed
+information (p. 205, Equation 10), which equals Fisher information under the
+two-parameter logistic model he assumes (p. 202, Equation 1; p. 205,
+Equation 11). catsim weights Fisher information, as
+{cite:t}`vanderLinden2000{p. 15, Equation 25}` and
+{cite:t}`Choi2009{Equation 2}` do; the two differ for items with guessing or
+slipping. The {cite:year}`vanderLinden1996` research report that preceded the
+article calls it the maximum posterior expected information criterion (p. 10,
+Equation 12), and introduces it with "minimize"; its equation, the article and
+catsim maximize. {cite:t}`Magis12{p. 9, Table 1}`
 give the same criterion with the posterior unnormalized, which ranks the items
 the same way.
 
