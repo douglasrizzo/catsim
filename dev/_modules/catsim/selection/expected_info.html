@@ -780,29 +780,38 @@ window.runMermaid = runMermaid;</script>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">irtlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">irt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.quadrature</span><span class="w"> </span><span class="kn">import</span> <span class="n">LogPrior</span><span class="p">,</span> <span class="n">QuadratureGrid</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">irtlib.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">FloatArray</span><span class="p">,</span> <span class="n">IntArray</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">..context</span><span class="w"> </span><span class="kn">import</span> <span class="n">StepContext</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">..estimation.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseEstimator</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">..estimation.ml</span><span class="w"> </span><span class="kn">import</span> <span class="n">MLEstimator</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseSelector</span><span class="p">,</span> <span class="n">below_cap</span><span class="p">,</span> <span class="n">check_r_max</span><span class="p">,</span> <span class="n">pick_best</span><span class="p">,</span> <span class="n">remaining</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..estimation.bayesian</span><span class="w"> </span><span class="kn">import</span> <span class="n">MAPEstimator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">_PosteriorSelector</span><span class="p">,</span> <span class="n">below_cap</span><span class="p">,</span> <span class="n">pick_best</span><span class="p">,</span> <span class="n">remaining</span>
 
 
 <div class="viewcode-block" id="MEISelector">
 <a class="viewcode-back" href="../../../api/techniques/selection/mei-selector.html#catsim.selection.MEISelector">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">MEISelector</span><span class="p">(</span><span class="n">BaseSelector</span><span class="p">):</span>
-<span class="w">  </span><span class="sd">"""Maximum Expected Information selector.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MEISelector</span><span class="p">(</span><span class="n">_PosteriorSelector</span><span class="p">):</span>
+<span class="w">  </span><span class="sa">r</span><span class="sd">"""Maximum Expected Information selector.</span>
 
-<span class="sd">  For each candidate item, the selector re-estimates ability as if the candidate were answered</span>
-<span class="sd">  correctly and as if it were answered incorrectly. It scores the candidate by the information of</span>
-<span class="sd">  the administered test plus the candidate at each updated estimate, weighted by the probability</span>
-<span class="sd">  of each response at the current estimate, and selects the highest score.</span>
+<span class="sd">  For each candidate item, the selector re-estimates ability as if the candidate were answered correctly and as if it</span>
+<span class="sd">  were answered incorrectly. It scores the candidate by the information of the administered test plus the candidate at</span>
+<span class="sd">  each updated estimate, weighted by the probability the posterior of the responses so far predicts for each response,</span>
+<span class="sd">  and selects the highest score.</span>
 
 <span class="sd">  Parameters</span>
 <span class="sd">  ----------</span>
 <span class="sd">  estimator : BaseEstimator or None, optional</span>
 <span class="sd">      Estimator used for the one-step-ahead ability updates. Default is a new</span>
-<span class="sd">      :py:class:`catsim.estimation.MLEstimator`. It may be the engine's own</span>
+<span class="sd">      :py:class:`catsim.estimation.MAPEstimator`. It may be the engine's own</span>
 <span class="sd">      estimator: the look-ahead estimates are never recorded in the session.</span>
+<span class="sd">  grid : QuadratureGrid or None, optional</span>
+<span class="sd">      irtlib's :class:`~irtlib.quadrature.QuadratureGrid` over which the posterior that predicts the responses is</span>
+<span class="sd">      computed. Default is ``QuadratureGrid.uniform()``, 121 nodes on [-6, 6].</span>
+<span class="sd">  log_prior : LogPrior or None, optional</span>
+<span class="sd">      Vectorized log-density of that posterior's prior, such as irtlib's :func:`~irtlib.quadrature.normal_log_prior`.</span>
+<span class="sd">      Default is ``normal_log_prior()``, the standard normal, which is also the default estimator's prior. The</span>
+<span class="sd">      estimator keeps its own prior.</span>
 <span class="sd">  r_max : float, optional</span>
 <span class="sd">      Maximum exposure rate for items. Items with exposure rates &gt;= r_max are only selected when no</span>
 <span class="sd">      other item remains. Default is 1 (no restriction).</span>
@@ -810,44 +819,57 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">  Raises</span>
 <span class="sd">  ------</span>
 <span class="sd">  ValueError</span>
-<span class="sd">      If r_max is not in (0, 1].</span>
+<span class="sd">      If r_max is not in (0, 1], or if the prior is NaN or :math:`+\infty` at a node of the grid, or</span>
+<span class="sd">      has no mass at any node.</span>
 
 <span class="sd">  Notes</span>
 <span class="sd">  -----</span>
 <span class="sd">  For full algorithmic details, see :doc:`/api/techniques/selection/mei-selector`.</span>
 <span class="sd">  """</span>
 
-  <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">estimator</span><span class="p">:</span> <span class="n">BaseEstimator</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">r_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_estimator</span> <span class="o">=</span> <span class="n">estimator</span> <span class="k">if</span> <span class="n">estimator</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">MLEstimator</span><span class="p">()</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_r_max</span> <span class="o">=</span> <span class="n">check_r_max</span><span class="p">(</span><span class="n">r_max</span><span class="p">)</span>
+  <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+    <span class="bp">self</span><span class="p">,</span>
+    <span class="n">estimator</span><span class="p">:</span> <span class="n">BaseEstimator</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">grid</span><span class="p">:</span> <span class="n">QuadratureGrid</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">log_prior</span><span class="p">:</span> <span class="n">LogPrior</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">r_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
+  <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">log_prior</span><span class="p">,</span> <span class="n">r_max</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_estimator</span> <span class="o">=</span> <span class="n">estimator</span> <span class="k">if</span> <span class="n">estimator</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">MAPEstimator</span><span class="p">()</span>
 
   <span class="nd">@override</span>
   <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the selector as a constructor call that names every argument."""</span>
-    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">(estimator=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_estimator</span><span class="si">!r}</span><span class="s2">, r_max=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_r_max</span><span class="si">!r}</span><span class="s2">)"</span>
+<span class="w">    </span><span class="sd">"""Return the selector as a constructor call that names every argument, with None for a default grid or prior."""</span>
+    <span class="k">return</span> <span class="p">(</span>
+      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">(estimator=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_estimator</span><span class="si">!r}</span><span class="s2">, grid=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_grid_argument</span><span class="si">!r}</span><span class="s2">, "</span>
+      <span class="sa">f</span><span class="s2">"log_prior=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_log_prior_argument</span><span class="si">!r}</span><span class="s2">, r_max=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_r_max</span><span class="si">!r}</span><span class="s2">)"</span>
+    <span class="p">)</span>
 
   <span class="nd">@property</span>
   <span class="k">def</span><span class="w"> </span><span class="nf">estimator</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BaseEstimator</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the estimator used for one-step-ahead scoring."""</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_estimator</span>
 
-  <span class="nd">@property</span>
-  <span class="k">def</span><span class="w"> </span><span class="nf">r_max</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the maximum exposure rate accepted by the selector."""</span>
-    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_r_max</span>
-
-  <span class="k">def</span><span class="w"> </span><span class="nf">_expected_information</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">,</span> <span class="n">item</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return a candidate item's information, expected over its two responses, at the one-step-ahead estimates."""</span>
+  <span class="k">def</span><span class="w"> </span><span class="nf">_expected_information</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">,</span> <span class="n">item</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">p_correct</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return a candidate item's information at its one-step-ahead estimates, weighted by its predicted responses."""</span>
     <span class="n">administered_items</span> <span class="o">=</span> <span class="p">(</span><span class="o">*</span><span class="n">context</span><span class="o">.</span><span class="n">administered_items</span><span class="p">,</span> <span class="n">item</span><span class="p">)</span>
     <span class="n">correct</span> <span class="o">=</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">administered_items</span><span class="o">=</span><span class="n">administered_items</span><span class="p">,</span> <span class="n">responses</span><span class="o">=</span><span class="p">(</span><span class="o">*</span><span class="n">context</span><span class="o">.</span><span class="n">responses</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>
     <span class="n">incorrect</span> <span class="o">=</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">correct</span><span class="p">,</span> <span class="n">responses</span><span class="o">=</span><span class="p">(</span><span class="o">*</span><span class="n">context</span><span class="o">.</span><span class="n">responses</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
     <span class="n">theta_correct</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_estimator</span><span class="o">.</span><span class="n">estimate</span><span class="p">(</span><span class="n">correct</span><span class="p">)</span><span class="o">.</span><span class="n">theta</span>
     <span class="n">theta_incorrect</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_estimator</span><span class="o">.</span><span class="n">estimate</span><span class="p">(</span><span class="n">incorrect</span><span class="p">)</span><span class="o">.</span><span class="n">theta</span>
-    <span class="n">p_correct</span> <span class="o">=</span> <span class="n">irt</span><span class="o">.</span><span class="n">icc</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">theta</span><span class="p">,</span> <span class="n">context</span><span class="o">.</span><span class="n">item_bank</span><span class="o">.</span><span class="n">items</span><span class="p">[</span><span class="n">item</span><span class="p">])</span>
     <span class="n">info_correct</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">item_bank</span><span class="o">.</span><span class="n">total_information</span><span class="p">(</span><span class="n">theta_correct</span><span class="p">,</span> <span class="n">administered_items</span><span class="p">)</span>
     <span class="n">info_incorrect</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">item_bank</span><span class="o">.</span><span class="n">total_information</span><span class="p">(</span><span class="n">theta_incorrect</span><span class="p">,</span> <span class="n">administered_items</span><span class="p">)</span>
-    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">p_correct</span> <span class="o">*</span> <span class="n">info_correct</span> <span class="o">+</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">p_correct</span><span class="p">)</span> <span class="o">*</span> <span class="n">info_incorrect</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">p_correct</span> <span class="o">*</span> <span class="n">info_correct</span> <span class="o">+</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">p_correct</span><span class="p">)</span> <span class="o">*</span> <span class="n">info_incorrect</span>
+
+  <span class="k">def</span><span class="w"> </span><span class="nf">_score</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">,</span> <span class="n">candidates</span><span class="p">:</span> <span class="n">IntArray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return each candidate's information at its look-ahead estimates, expected under the posterior's predictions."""</span>
+    <span class="n">probabilities</span> <span class="o">=</span> <span class="n">irt</span><span class="o">.</span><span class="n">icc</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_grid_prior</span><span class="o">.</span><span class="n">nodes</span><span class="p">,</span> <span class="n">context</span><span class="o">.</span><span class="n">item_bank</span><span class="o">.</span><span class="n">get_items</span><span class="p">(</span><span class="n">candidates</span><span class="p">))</span>
+    <span class="c1"># a sum over the node axis adds each column in the same order, so identical items tie exactly (ADR-0017)</span>
+    <span class="n">predicted</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_posterior</span><span class="p">(</span><span class="n">context</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">probabilities</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">numpy</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+      <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_expected_information</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">item</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">p</span><span class="p">))</span> <span class="k">for</span> <span class="n">item</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">candidates</span><span class="p">,</span> <span class="n">predicted</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)],</span>
+      <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+    <span class="p">)</span>
 
 <div class="viewcode-block" id="MEISelector.select">
 <a class="viewcode-back" href="../../../api/techniques/selection/mei-selector.html#catsim.selection.MEISelector.select">[docs]</a>
@@ -855,8 +877,10 @@ window.runMermaid = runMermaid;</script>
   <span class="k">def</span><span class="w"> </span><span class="nf">select</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the available item with the largest expected information after its response.</span>
 
-<span class="sd">    The one-step-ahead estimates start from ``context.theta``, which also gives the response</span>
-<span class="sd">    probabilities.</span>
+<span class="sd">    The one-step-ahead estimates are the estimator's, from the context's items and responses and one hypothetical</span>
+<span class="sd">    response; an estimator that reads ``context.theta``, such as :py:class:`catsim.estimation.MLEstimator` on responses</span>
+<span class="sd">    all correct or all incorrect, starts from it. The probabilities of the two responses come from the posterior of</span>
+<span class="sd">    the context's items and responses.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -869,8 +893,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        Index of the selected item.</span>
 <span class="sd">    """</span>
     <span class="n">candidates</span> <span class="o">=</span> <span class="n">below_cap</span><span class="p">(</span><span class="n">remaining</span><span class="p">(</span><span class="n">context</span><span class="p">),</span> <span class="n">context</span><span class="o">.</span><span class="n">exposure_rates</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_r_max</span><span class="p">)</span>
-    <span class="n">scores</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">_expected_information</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">item</span><span class="p">))</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">candidates</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">pick_best</span><span class="p">(</span><span class="n">candidates</span><span class="p">,</span> <span class="n">scores</span><span class="p">,</span> <span class="n">context</span><span class="o">.</span><span class="n">rng</span><span class="p">)</span></div>
+    <span class="k">return</span> <span class="n">pick_best</span><span class="p">(</span><span class="n">candidates</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_score</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">candidates</span><span class="p">),</span> <span class="n">context</span><span class="o">.</span><span class="n">rng</span><span class="p">)</span></div>
 </div>
 
 </pre></div>

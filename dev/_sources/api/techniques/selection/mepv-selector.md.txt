@@ -1,7 +1,7 @@
 # Minimum Expected Posterior Variance Selector
 
 :Class: {py:class}`catsim.selection.MEPVSelector`
-:Sources: {cite:t}`vanderLinden1998`; {cite:t}`Choi2009`
+:Sources: {cite:t}`vanderLinden1998`; {cite:t}`vanderLinden2000`; {cite:t}`Choi2009`
 
 ## Motivation
 
@@ -9,20 +9,17 @@ MEPV selects the item expected to leave the least uncertainty about $\theta$
 once it is answered. For each candidate item, it updates the posterior of the
 responses so far with a correct and with an incorrect response, and averages
 the variances of the two updated posteriors, each weighted by how probable its
-response is. {cite:t}`vanderLinden1996{p. 8}` traces the criterion to Owen,
+response is. {cite:t}`vanderLinden1998{p. 203}` traces the criterion to Owen,
 who mentioned minimizing the preposterior risk under quadratic loss as an
 alternative item selection rule.
 
 Where the {doc}`MEI <mei-selector>` and {doc}`MPWI <mpwi-selector>` selectors
-score information, MEPV scores the posterior variance itself. From a Bayesian
-point of view, van der Linden prefers it to MEI, because the
-reciprocal of the information only approximates the posterior variance in
-large samples (p. 12). In his simulation with two-parameter logistic items,
-the bias and mean squared error of the final estimates under it did not differ
-in practice from those of MPWI and MEI on tests of 5 and 10 items; on tests of
-20 and 30 items MEI fell behind, while MEPV and MPWI did not (pp. 17–19). That
-simulation weighted the two responses at the current estimate, as described
-below.
+score information, MEPV scores the posterior variance itself. The reciprocal
+of the information only approximates the posterior variance in large samples,
+so van der Linden offers MEPV as the small-sample alternative to MEI (p. 206).
+In his simulation with two-parameter logistic items, the mean squared errors
+of the final estimates under MEPV and MEI differed negligibly on tests of 5,
+10, 20 and 30 items (p. 209).
 
 ## Definition
 
@@ -56,17 +53,20 @@ excluded, with the smallest $\mathrm{MEPV}_i$. Before any response the
 posterior is the prior. The selector does not use the current estimate
 $\hat{\theta}$.
 
-The weights follow {cite:t}`Choi2009{Equation 4, for dichotomous items}`, who
-weight the variance after each response by the probability the posterior of
-the previous responses predicts for it. van der Linden's
-{cite:year}`vanderLinden1996` report, which preceded the
-{cite:year}`vanderLinden1998` article, calls the criterion minimum predicted
-expected variance and weights the two variances by the probabilities of the
-responses at the current estimate, $P_i(\hat{\theta})$ and
-$1 - P_i(\hat{\theta})$ (p. 12, Equation 14); it mentions replacing them by
-expectations over the posterior as a possible variant (p. 13). The two weights
-can rank items differently. Both equations print a maximum; the criterion's
-name and purpose make it a minimum, as catsim does.
+This is van der Linden's minimum expected posterior variance criterion
+{cite:p}`vanderLinden1998{p. 206, Equation 15}`, which weights the variance
+after each response by the probability the posterior of the previous responses
+predicts for it (p. 206, Equation 13), as
+{cite:t}`vanderLinden2000{pp. 15–16, Equations 26 and 28}` and
+{cite:t}`Choi2009{Equation 4, for dichotomous items}` do. The
+{cite:year}`vanderLinden1996` research report that preceded the article calls
+the criterion minimum predicted expected variance and weights the two
+variances by the probabilities of the responses at the current estimate,
+$P_i(\hat{\theta})$ and $1 - P_i(\hat{\theta})$ (p. 12, Equation 14); it
+mentions replacing them by expectations over the posterior as a possible
+variant (p. 13). The two weights can rank items differently. The report's and
+Choi and Swartz's equations print a maximum; the article's prints the minimum
+that the criterion's name and purpose call for, as catsim does.
 
 ### Computation
 
@@ -110,9 +110,10 @@ they leave plausible, and MEPV prefers the items that discriminate there.
 
 Two sessions with the same administered items and responses get the same item
 from MEPV, ties aside, whatever their estimates, as from
-{doc}`MPWI <mpwi-selector>`. {doc}`MEI <mei-selector>` instead looks ahead
-from the current estimate, so its choice depends on the estimator the test
-uses.
+{doc}`MPWI <mpwi-selector>` and from {doc}`MEI <mei-selector>` with its
+default look-ahead estimator. A look-ahead estimator that reads the current
+estimate, such as maximum likelihood on responses all correct or all
+incorrect, makes MEI's choice depend on it.
 
 :::{dropdown} Comparison with catR
 
@@ -122,10 +123,11 @@ The selector is catR's `nextItem` with `criterion = "MEPV"`
 other weights. catR takes each response's variance as the square of the
 posterior standard deviation from
 [`eapSem.R`](https://github.com/cran/catR/blob/master/R/eapSem.R), around the
-EAP estimate from [`eapEst.R`](https://github.com/cran/catR/blob/master/R/eapEst.R)
-after the response, as catsim does. It weights them by the response
-probabilities at the current estimate {cite:p}`Magis12{p. 9, Table 1}`, as
-van der Linden's report does (see the Definition), where catsim weights them
+EAP estimate from
+[`eapEst.R`](https://github.com/cran/catR/blob/master/R/eapEst.R) after the
+response, as catsim does. It weights them by the response probabilities at the
+current estimate {cite:p}`Magis12{p. 9, Table 1}`, as van der Linden's research
+report does (see the Definition), where catsim, like the article, weights them
 by the probabilities the posterior predicts; no `MEPVSelector` setting weights
 them at the estimate. catR integrates by the trapezoid rule on its grid
 `parInt`, by default 33 nodes on $[-4, 4]$, with the standard normal prior by

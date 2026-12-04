@@ -474,7 +474,7 @@
 <dd class="field-odd"><p><a class="reference internal" href="#catsim.selection.MEISelector" title="catsim.selection.MEISelector"><code class="xref py py-class docutils literal notranslate"><span class="pre">catsim.selection.MEISelector</span></code></a></p>
 </dd>
 <dt class="field-even">Sources<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="bibtex-citation" id="id1">van der Linden [<a class="reference internal" href="#id28" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Psychometrika, 63(2):201–216, 1998. Not openly available; the 1996 research report of the same title preceded it. doi:10.1007/BF02294775.">1998</a>]</span></p>
+<dd class="field-even"><p><span class="bibtex-citation" id="id1">van der Linden [<a class="reference internal" href="#id31" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Psychometrika, 63(2):201–216, 1998. Not openly available; the 1996 research report of the same title preceded it. doi:10.1007/BF02294775.">1998</a>]</span>; <span class="bibtex-citation" id="id2">van der Linden and Pashley [<a class="reference internal" href="#id32" title="W. J. van der Linden and P. J. Pashley. Item selection and ability estimation in adaptive testing. In W. J. van der Linden and C. A. W. Glas, editors, Computerized Adaptive Testing: Theory and Practice, pages 1–25. Kluwer Academic Publishers, Dordrecht, 2000. doi:10.1007/0-306-47531-6_1.">2000</a>]</span>; <span class="bibtex-citation" id="id3">Choi and Swartz [<a class="reference internal" href="#id33" title="S. W. Choi and R. J. Swartz. Comparison of CAT item selection criteria for polytomous items. Applied Psychological Measurement, 33(6):419–440, 2009. Open copy: https://pmc.ncbi.nlm.nih.gov/articles/PMC2791416/. doi:10.1177/0146621608327801.">2009</a>]</span></p>
 </dd>
 </dl>
 <section id="motivation">
@@ -488,38 +488,56 @@ It is therefore a forward-looking selector rather than a purely local one.</p>
 </section>
 <section id="definition">
 <h2>Definition<a class="headerlink" href="#definition" title="Link to this heading">#</a></h2>
-<p>For candidate item <span class="math notranslate nohighlight">\(i\)</span>, let <span class="math notranslate nohighlight">\(P_i(\hat{\theta})\)</span> be the probability
-of a correct response at the current estimate. Let
-<span class="math notranslate nohighlight">\(\hat{\theta}_i^{(1)}\)</span> and <span class="math notranslate nohighlight">\(\hat{\theta}_i^{(0)}\)</span> be the updated
-ability estimates after a hypothetical correct or incorrect response to item
-<span class="math notranslate nohighlight">\(i\)</span>. Then</p>
+<p>Let <span class="math notranslate nohighlight">\(p(\theta \mid \mathbf{u})\)</span> be the posterior density of <span class="math notranslate nohighlight">\(\theta\)</span> given
+the responses <span class="math notranslate nohighlight">\(\mathbf{u}\)</span>, and let</p>
+<div class="math notranslate nohighlight">
+\[\tilde{P}_i
+=
+\int P_i(\theta)\, p(\theta \mid \mathbf{u})\, d\theta\]</div>
+<p>be the probability the posterior predicts for a correct response to candidate
+item <span class="math notranslate nohighlight">\(i\)</span>, where <span class="math notranslate nohighlight">\(P_i(\theta)\)</span> is the item’s probability of a correct response,
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/item-response-functions.html#irtlib.irt.icc" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.irt.icc()</span></code></a>. Let <span class="math notranslate nohighlight">\(\hat{\theta}_i^{(1)}\)</span> and
+<span class="math notranslate nohighlight">\(\hat{\theta}_i^{(0)}\)</span> be the updated ability estimates after a hypothetical
+correct or incorrect response to item <span class="math notranslate nohighlight">\(i\)</span>. Then</p>
 <div class="math notranslate nohighlight">
 \[\mathrm{MEI}_i
 =
-P_i(\hat{\theta})\,I(\hat{\theta}_i^{(1)})
+\tilde{P}_i\,I(\hat{\theta}_i^{(1)})
 +
-[1-P_i(\hat{\theta})]\,I(\hat{\theta}_i^{(0)}),\]</div>
+(1-\tilde{P}_i)\,I(\hat{\theta}_i^{(0)}),\]</div>
 <p>where <span class="math notranslate nohighlight">\(I(\cdot)\)</span> is the information of the administered test extended by
 the candidate item. The selector chooses the item, neither administered nor
-excluded, with the largest expected information value.</p>
-<p><span class="bibtex-citation" id="id2"><a class="reference internal" href="#id54" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf.">van der Linden</a></span>’s <span class="bibtex-citation" id="id3"><a class="reference internal" href="#id54" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf.">1996</a></span> report, which preceded the
-<span class="bibtex-citation" id="id4"><a class="reference internal" href="#id28" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Psychometrika, 63(2):201–216, 1998. Not openly available; the 1996 research report of the same title preceded it. doi:10.1007/BF02294775.">1998</a></span> article, defines MEI
-with the observed information of <strong>every response</strong>, to the administered
-items and the candidate’s predicted one, each evaluated at
-its updated estimate, and weights the two branches by the response
-probabilities at the current estimate (p. 11, Equation 13). He notes that the
-criterion therefore re-evaluates the information of the items already
-administered. <span class="bibtex-citation" id="id5">Choi and Swartz [<a class="reference internal" href="#id29" title="S. W. Choi and R. J. Swartz. Comparison of CAT item selection criteria for polytomous items. Applied Psychological Measurement, 33(6):419–440, 2009. Open copy: https://pmc.ncbi.nlm.nih.gov/articles/PMC2791416/. doi:10.1177/0146621608327801.">2009</a>, Equation 3, extended to polytomous items]</span>
-use the same whole-pattern measure. catsim follows this definition with Fisher
-rather than observed information; the two are equal under the 2PL model the
-report assumes (p. 10) and differ with guessing or slipping.</p>
+excluded, with the largest expected information value. Before any response
+the posterior is the prior.</p>
+<p>This is van der Linden’s maximum expected information criterion
+<span class="bibtex-citation" id="id4">[<a class="reference internal" href="#id31" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Psychometrika, 63(2):201–216, 1998. Not openly available; the 1996 research report of the same title preceded it. doi:10.1007/BF02294775.">van der Linden, 1998</a>, p. 206, Equations 13 and 14]</span>, as
+<span class="bibtex-citation" id="id5">van der Linden and Pashley [<a class="reference internal" href="#id32" title="W. J. van der Linden and P. J. Pashley. Item selection and ability estimation in adaptive testing. In W. J. van der Linden and C. A. W. Glas, editors, Computerized Adaptive Testing: Theory and Practice, pages 1–25. Kluwer Academic Publishers, Dordrecht, 2000. doi:10.1007/0-306-47531-6_1.">2000</a>, pp. 15–16, Equations 26 and 27]</span> and
+<span class="bibtex-citation" id="id6">Choi and Swartz [<a class="reference internal" href="#id33" title="S. W. Choi and R. J. Swartz. Comparison of CAT item selection criteria for polytomous items. Applied Psychological Measurement, 33(6):419–440, 2009. Open copy: https://pmc.ncbi.nlm.nih.gov/articles/PMC2791416/. doi:10.1177/0146621608327801.">2009</a>, Equation 3, extended to polytomous items]</span> give it. It uses
+the information of <strong>every response</strong>, to the administered items and the
+candidate’s predicted one, each evaluated at its updated estimate, so it
+re-evaluates the information of the items already administered
+<span class="bibtex-citation" id="id7">[<a class="reference internal" href="#id31" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Psychometrika, 63(2):201–216, 1998. Not openly available; the 1996 research report of the same title preceded it. doi:10.1007/BF02294775.">van der Linden, 1998</a>, p. 206]</span>. The article names maximum a posteriori and
+expected a posteriori estimation for the updated estimates (p. 206), and its
+simulation uses the maximum a posteriori estimate (p. 209), the selector’s
+default. It uses the observed information (p. 205, Equation 10), where catsim
+uses Fisher information; the two are equal under the two-parameter logistic
+model of the article (p. 202, Equation 1; p. 205, Equation 11) and differ with
+guessing or slipping. The
+<span class="bibtex-citation" id="id8"><a class="reference internal" href="#id58" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf.">1996</a></span> research report that preceded the article
+weights the two branches by the response probabilities at the current estimate
+instead, <span class="math notranslate nohighlight">\(P_i(\hat{\theta})\)</span> and <span class="math notranslate nohighlight">\(1 - P_i(\hat{\theta})\)</span> (p. 11,
+Equation 13). The two weights can rank items differently.</p>
 <section id="computation">
 <h3>Computation<a class="headerlink" href="#computation" title="Link to this heading">#</a></h3>
+<p>catsim computes the posterior over the nodes of a quadrature grid at every
+selection, as <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/quadrature.html#irtlib.quadrature.posterior" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.quadrature.posterior()</span></code></a> does, and the predicted
+probability <span class="math notranslate nohighlight">\(\tilde{P}_i\)</span> as the sum of <span class="math notranslate nohighlight">\(P_i\)</span> over the nodes, each weighted by
+its posterior probability.</p>
 <p>Each selection estimates ability twice for every candidate item, once per
 hypothetical response, so MEI is the slowest selector in catsim and its cost
 grows in proportion to the bank. With the default estimator, one selection
-after 20 items takes about 0.11 s on a bank of 500 items and 1 s on a bank of
-5,000, measured on one core of an Apple M4 Pro. A simulation of 1,000 examinees
+after 20 items takes about 0.12 s on a bank of 500 items and 1.3 s on a bank
+of 5,000, measured on one core of an Apple M4 Pro. A simulation of 1,000 examinees
 taking 20 items each from a 500-item bank spends about half an hour in item
 selection.</p>
 </section>
@@ -540,11 +558,21 @@ selection.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">estimator</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">MLEstimator()</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">MAPEstimator()</span></code></p></td>
 <td><p>Estimator used to compute the hypothetical one-step-ahead ability updates. Any estimator can be
-passed; EAP, MAP or WLE avoid the limitation described below. It may be the engine’s own
+passed; maximum likelihood has the limitation described below. It may be the engine’s own
 estimator: the selector reads only <code class="docutils literal notranslate"><span class="pre">.theta</span></code> from its look-ahead estimates, and the session
-never records them.</p></td>
+never records them. It keeps its own prior, which need not be <code class="docutils literal notranslate"><span class="pre">log_prior</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">grid</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">QuadratureGrid.uniform()</span></code></p></td>
+<td><p>irtlib’s quadrature grid over which the posterior that predicts the responses is computed:
+121 equally spaced nodes on <span class="math notranslate nohighlight">\([-6, 6]\)</span> by default.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">log_prior</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">normal_log_prior()</span></code></p></td>
+<td><p>Log-density of that posterior’s prior, the standard normal by default, which is also the
+default estimator’s prior.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">r_max</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">1.0</span></code></p></td>
@@ -558,28 +586,36 @@ item is.</p></td>
 </section>
 <section id="behavior-and-comparison">
 <h2>Behavior and Comparison<a class="headerlink" href="#behavior-and-comparison" title="Link to this heading">#</a></h2>
-<p>With the default estimator (maximum likelihood with Dodd’s heuristic), while the
-responses so far are all correct, the hypothetical correct branch is still an
-all-correct pattern, so Dodd’s heuristic returns the same updated estimate for
-every candidate; the same happens on the incorrect branch while all responses
-are incorrect. On that branch the look-ahead is a fixed jump rather than an
-estimate. Bayesian estimators and WLE give a genuine updated estimate on both
-branches from the first item.</p>
+<p>With <a class="reference internal" href="../estimation/ml-estimator.html#catsim.estimation.MLEstimator" title="catsim.estimation.MLEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">MLEstimator</span></code></a> as the look-ahead estimator,
+while the responses so far are all correct, the hypothetical correct branch is
+still an all-correct pattern, so Dodd’s heuristic returns the same updated
+estimate for every candidate; the same happens on the incorrect branch while
+all responses are incorrect. On that branch the look-ahead is a fixed jump
+rather than an estimate. The default maximum a posteriori estimator, EAP and
+WLE give a genuine updated estimate on both branches from the first item.</p>
+<p>The selector’s posterior and the look-ahead estimator each have a prior. When
+they differ, the responses are predicted under one prior and the estimates
+updated under the other.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Comparison with catR</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">catR</span></code> departs from van der Linden’s definition: its
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">catR</span></code> departs from van der Linden’s definition in two ways. Its
 <a class="reference external" href="https://github.com/cran/catR/blob/master/R/MEI.R"><code class="docutils literal notranslate"><span class="pre">MEI.R</span></code></a> uses only the
 <strong>candidate item’s</strong> information at each updated estimate
-<span class="bibtex-citation" id="id6">[<a class="reference internal" href="#id19" title="D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. Journal of Statistical Software, 48(8):1–31, 2012. Open access. doi:10.18637/jss.v048.i08.">Magis and Raîche, 2012</a>, p. 9, Table 1]</span>, observed information by default (p. 17). The two forms
-can rank items differently. catsim keeps the whole-pattern measure of the
-definition it follows, and no <code class="docutils literal notranslate"><span class="pre">MEISelector</span></code> setting scores the candidate alone.</p>
+<span class="bibtex-citation" id="id9">[<a class="reference internal" href="#id22" title="D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. Journal of Statistical Software, 48(8):1–31, 2012. Open access. doi:10.18637/jss.v048.i08.">Magis and Raîche, 2012</a>, p. 9, Table 1]</span>, observed information by default (p. 17),
+and weights the two responses by their probabilities at the current estimate,
+as van der Linden’s research report does (see the Definition). The forms can
+rank items differently. catsim keeps the whole-pattern measure and the
+predicted probabilities of the definition it follows, and no <code class="docutils literal notranslate"><span class="pre">MEISelector</span></code>
+setting scores the candidate alone or weights at the estimate.</p>
 <p class="sd-card-text">The parity tests (<a class="reference internal" href="../../../adr/0020-catr-as-the-reference.html"><span class="doc">ADR-0020</span></a>) run catR’s
 MEI with <code class="docutils literal notranslate"><span class="pre">infoType</span> <span class="pre">=</span> <span class="pre">&quot;Fisher&quot;</span></code> and its Bayes modal estimator on <span class="math notranslate nohighlight">\([-4, 4]\)</span>, which
-<code class="docutils literal notranslate"><span class="pre">MEISelector(estimator=MAPEstimator(bounds=(-4,</span> <span class="pre">4)))</span></code> matches. Before the first
-response, where the administered test adds no information, catR’s values and
-ranking are catsim’s. After two responses the values differ, a departure the
-tests keep as an expected failure, although in that context the two rank the
+<code class="docutils literal notranslate"><span class="pre">MEISelector(estimator=MAPEstimator(bounds=(-4,</span> <span class="pre">4)))</span></code> matches in its look-ahead
+estimates. Before the first response, where the administered test adds no
+information, the tests weight catsim’s look-ahead information at the estimate,
+as catR does, and get catR’s values. Before the first response catsim’s own
+scores and ranking differ from catR’s, departures the tests keep as expected
+failures. After two responses the scores differ too, but the two rank the
 items alike. No whole test compares the two.</p>
 </div>
 </details></section>
@@ -596,25 +632,30 @@ estimator.</p></li>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
-<div class="docutils container" id="id7">
+<div class="docutils container" id="id10">
 <div role="list" class="citation-list">
-<div class="citation" id="id29" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id5">CS09</a><span class="fn-bracket">]</span></span>
+<div class="citation" id="id33" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>CS09<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id3">1</a>,<a role="doc-backlink" href="#id6">2</a>)</span>
 <p>S. W. Choi and R. J. Swartz. Comparison of CAT item selection criteria for polytomous items. <em>Applied Psychological Measurement</em>, 33(6):419–440, 2009. Open copy: <a class="reference external" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2791416/">https://pmc.ncbi.nlm.nih.gov/articles/PMC2791416/</a>. <a class="reference external" href="https://doi.org/10.1177/0146621608327801">doi:10.1177/0146621608327801</a>.</p>
 </div>
-<div class="citation" id="id19" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id6">MR12</a><span class="fn-bracket">]</span></span>
+<div class="citation" id="id22" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id9">MR12</a><span class="fn-bracket">]</span></span>
 <p>D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. <em>Journal of Statistical Software</em>, 48(8):1–31, 2012. Open access. <a class="reference external" href="https://doi.org/10.18637/jss.v048.i08">doi:10.18637/jss.v048.i08</a>.</p>
 </div>
-<div class="citation" id="id54" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>vdL96<span class="fn-bracket">]</span></span>
-<span class="backrefs">(<a role="doc-backlink" href="#id2">1</a>,<a role="doc-backlink" href="#id3">2</a>)</span>
+<div class="citation" id="id58" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id8">vdL96</a><span class="fn-bracket">]</span></span>
 <p>W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: <a class="reference external" href="https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf">https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf</a>.</p>
 </div>
-<div class="citation" id="id28" role="doc-biblioentry">
+<div class="citation" id="id31" role="doc-biblioentry">
 <span class="label"><span class="fn-bracket">[</span>vdL98<span class="fn-bracket">]</span></span>
-<span class="backrefs">(<a role="doc-backlink" href="#id1">1</a>,<a role="doc-backlink" href="#id4">2</a>)</span>
+<span class="backrefs">(<a role="doc-backlink" href="#id1">1</a>,<a role="doc-backlink" href="#id4">2</a>,<a role="doc-backlink" href="#id7">3</a>)</span>
 <p>W. J. van der Linden. Bayesian item selection criteria for adaptive testing. <em>Psychometrika</em>, 63(2):201–216, 1998. Not openly available; the 1996 research report of the same title preceded it. <a class="reference external" href="https://doi.org/10.1007/BF02294775">doi:10.1007/BF02294775</a>.</p>
+</div>
+<div class="citation" id="id32" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>vdLP00<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id2">1</a>,<a role="doc-backlink" href="#id5">2</a>)</span>
+<p>W. J. van der Linden and P. J. Pashley. Item selection and ability estimation in adaptive testing. In W. J. van der Linden and C. A. W. Glas, editors, <em>Computerized Adaptive Testing: Theory and Practice</em>, pages 1–25. Kluwer Academic Publishers, Dordrecht, 2000. <a class="reference external" href="https://doi.org/10.1007/0-306-47531-6_1">doi:10.1007/0-306-47531-6_1</a>.</p>
 </div>
 </div>
 </div>
@@ -627,19 +668,26 @@ estimator.</p></li>
 <h2>API Reference<a class="headerlink" href="#api-reference" title="Link to this heading">#</a></h2>
 <dl class="py class">
 <dt class="sig sig-object py" id="catsim.selection.MEISelector">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">catsim.selection.</span></span><span class="sig-name descname"><span class="pre">MEISelector</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">estimator</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../estimation/index.html#catsim.estimation.BaseEstimator" title="catsim.estimation.base.BaseEstimator"><span class="pre">BaseEstimator</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_max</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/catsim/selection/expected_info.html#MEISelector"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.selection.MEISelector" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">catsim.selection.</span></span><span class="sig-name descname"><span class="pre">MEISelector</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">estimator</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../estimation/index.html#catsim.estimation.BaseEstimator" title="catsim.estimation.base.BaseEstimator"><span class="pre">BaseEstimator</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/quadrature.html#irtlib.quadrature.QuadratureGrid" title="(in irtlib v0.1.0)"><span class="pre">QuadratureGrid</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log_prior</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/quadrature.html#irtlib.quadrature.LogPrior" title="(in irtlib v0.1.0)"><span class="pre">LogPrior</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_max</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/catsim/selection/expected_info.html#MEISelector"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.selection.MEISelector" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="index.html#catsim.selection.BaseSelector" title="catsim.selection.base.BaseSelector"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseSelector</span></code></a></p>
 <p>Maximum Expected Information selector.</p>
-<p>For each candidate item, the selector re-estimates ability as if the candidate were answered
-correctly and as if it were answered incorrectly. It scores the candidate by the information of
-the administered test plus the candidate at each updated estimate, weighted by the probability
-of each response at the current estimate, and selects the highest score.</p>
+<p>For each candidate item, the selector re-estimates ability as if the candidate were answered correctly and as if it
+were answered incorrectly. It scores the candidate by the information of the administered test plus the candidate at
+each updated estimate, weighted by the probability the posterior of the responses so far predicts for each response,
+and selects the highest score.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">
 <dt><strong>estimator</strong><span class="classifier">BaseEstimator or None, optional</span></dt><dd><p>Estimator used for the one-step-ahead ability updates. Default is a new
-<a class="reference internal" href="../estimation/ml-estimator.html#catsim.estimation.MLEstimator" title="catsim.estimation.MLEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">catsim.estimation.MLEstimator</span></code></a>. It may be the engine’s own
+<a class="reference internal" href="../estimation/map-estimator.html#catsim.estimation.MAPEstimator" title="catsim.estimation.MAPEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">catsim.estimation.MAPEstimator</span></code></a>. It may be the engine’s own
 estimator: the look-ahead estimates are never recorded in the session.</p>
+</dd>
+<dt><strong>grid</strong><span class="classifier">QuadratureGrid or None, optional</span></dt><dd><p>irtlib’s <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/quadrature.html#irtlib.quadrature.QuadratureGrid" title="(in irtlib v0.1.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">QuadratureGrid</span></code></a> over which the posterior that predicts the responses is
+computed. Default is <code class="docutils literal notranslate"><span class="pre">QuadratureGrid.uniform()</span></code>, 121 nodes on [-6, 6].</p>
+</dd>
+<dt><strong>log_prior</strong><span class="classifier">LogPrior or None, optional</span></dt><dd><p>Vectorized log-density of that posterior’s prior, such as irtlib’s <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/quadrature.html#irtlib.quadrature.normal_log_prior" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">normal_log_prior()</span></code></a>.
+Default is <code class="docutils literal notranslate"><span class="pre">normal_log_prior()</span></code>, the standard normal, which is also the default estimator’s prior. The
+estimator keeps its own prior.</p>
 </dd>
 <dt><strong>r_max</strong><span class="classifier">float, optional</span></dt><dd><p>Maximum exposure rate for items. Items with exposure rates &gt;= r_max are only selected when no
 other item remains. Default is 1 (no restriction).</p>
@@ -648,7 +696,8 @@ other item remains. Default is 1 (no restriction).</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><dl class="simple">
-<dt>ValueError</dt><dd><p>If r_max is not in (0, 1].</p>
+<dt>ValueError</dt><dd><p>If r_max is not in (0, 1], or if the prior is NaN or <span class="math notranslate nohighlight">\(+\infty\)</span> at a node of the grid, or
+has no mass at any node.</p>
 </dd>
 </dl>
 </dd>
@@ -662,6 +711,12 @@ other item remains. Default is 1 (no restriction).</p>
 </dd></dl>
 
 <dl class="py property">
+<dt class="sig sig-object py" id="catsim.selection.MEISelector.grid">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">grid</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/quadrature.html#irtlib.quadrature.QuadratureGrid" title="(in irtlib v0.1.0)"><span class="pre">QuadratureGrid</span></a></span><a class="headerlink" href="#catsim.selection.MEISelector.grid" title="Link to this definition">#</a></dt>
+<dd><p>Return the quadrature grid over which the posterior is computed.</p>
+</dd></dl>
+
+<dl class="py property">
 <dt class="sig sig-object py" id="catsim.selection.MEISelector.r_max">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">r_max</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><a class="headerlink" href="#catsim.selection.MEISelector.r_max" title="Link to this definition">#</a></dt>
 <dd><p>Return the maximum exposure rate accepted by the selector.</p>
@@ -671,8 +726,10 @@ other item remains. Default is 1 (no restriction).</p>
 <dt class="sig sig-object py" id="catsim.selection.MEISelector.select">
 <span class="sig-name descname"><span class="pre">select</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../context.html#catsim.StepContext" title="catsim.context.StepContext"><span class="pre">StepContext</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></span><a class="reference internal" href="../../../_modules/catsim/selection/expected_info.html#MEISelector.select"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.selection.MEISelector.select" title="Link to this definition">#</a></dt>
 <dd><p>Return the available item with the largest expected information after its response.</p>
-<p>The one-step-ahead estimates start from <code class="docutils literal notranslate"><span class="pre">context.theta</span></code>, which also gives the response
-probabilities.</p>
+<p>The one-step-ahead estimates are the estimator’s, from the context’s items and responses and one hypothetical
+response; an estimator that reads <code class="docutils literal notranslate"><span class="pre">context.theta</span></code>, such as <a class="reference internal" href="../estimation/ml-estimator.html#catsim.estimation.MLEstimator" title="catsim.estimation.MLEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">catsim.estimation.MLEstimator</span></code></a> on responses
+all correct or all incorrect, starts from it. The probabilities of the two responses come from the posterior of
+the context’s items and responses.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">
@@ -753,6 +810,7 @@ probabilities.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#api-reference">API Reference</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.selection.MEISelector"><code class="docutils literal notranslate"><span class="pre">MEISelector</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.selection.MEISelector.estimator"><code class="docutils literal notranslate"><span class="pre">MEISelector.estimator</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.selection.MEISelector.grid"><code class="docutils literal notranslate"><span class="pre">MEISelector.grid</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.selection.MEISelector.r_max"><code class="docutils literal notranslate"><span class="pre">MEISelector.r_max</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#catsim.selection.MEISelector.select"><code class="docutils literal notranslate"><span class="pre">MEISelector.select()</span></code></a></li>
 </ul>

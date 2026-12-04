@@ -643,83 +643,87 @@ In the API: <code class="docutils literal notranslate"><span class="pre">deciles
 <td><p><span class="math notranslate nohighlight">\(1 - P_i(\theta)\)</span>, probability of an incorrect response</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(I_i(\theta)\)</span></p></td>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\tilde{P}_i\)</span></p></td>
+<td><p>probability of a correct response to item <span class="math notranslate nohighlight">\(i\)</span> that the posterior of the responses predicts, <span class="math notranslate nohighlight">\(P_i(\theta)\)</span> averaged over the posterior</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(I_i(\theta)\)</span></p></td>
 <td><p>information of item <span class="math notranslate nohighlight">\(i\)</span></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ItemBank.information</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(I(\theta)\)</span></p></td>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(I(\theta)\)</span></p></td>
 <td><p>test information, <span class="math notranslate nohighlight">\(\sum_i I_i(\theta)\)</span> over the administered items</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(SE(\hat{\theta})\)</span></p></td>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(SE(\hat{\theta})\)</span></p></td>
 <td><p>standard error of the estimate</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">se</span></code>, <code class="docutils literal notranslate"><span class="pre">current_se</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(u_i\)</span></p></td>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(u_i\)</span></p></td>
 <td><p>response to item <span class="math notranslate nohighlight">\(i\)</span>: 1 if correct, 0 if not</p></td>
 <td><p>an entry of <code class="docutils literal notranslate"><span class="pre">responses</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\mathbf{u}\)</span></p></td>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\mathbf{u}\)</span></p></td>
 <td><p>responses <span class="math notranslate nohighlight">\((u_1, \dots, u_n)\)</span></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">responses</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(L(\theta)\)</span></p></td>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(L(\theta)\)</span></p></td>
 <td><p>likelihood of the responses at ability <span class="math notranslate nohighlight">\(\theta\)</span></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\Lambda_n\)</span></p></td>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\Lambda_n\)</span></p></td>
 <td><p>log-likelihood ratio of the first <span class="math notranslate nohighlight">\(n\)</span> responses, <span class="math notranslate nohighlight">\(\log L(\theta_c + \delta) - \log L(\theta_c - \delta)\)</span></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">log_likelihood_ratio</span></code> of <code class="docutils literal notranslate"><span class="pre">SPRTStopper</span></code> and <code class="docutils literal notranslate"><span class="pre">StochasticCurtailmentStopper</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(n\)</span></p></td>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(n\)</span></p></td>
 <td><p>test length, the number of administered items</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">test_length</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(n_{\max}\)</span></p></td>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(n_{\max}\)</span></p></td>
 <td><p>maximum test length</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">max_items</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(N\)</span></p></td>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(N\)</span></p></td>
 <td><p>number of examinees</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">len(result.sessions)</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(j\)</span></p></td>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(j\)</span></p></td>
 <td><p>examinee index</p></td>
 <td><p>the <code class="docutils literal notranslate"><span class="pre">session</span></code> column of a simulation result’s tables</p></td>
 </tr>
-<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(M\)</span></p></td>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(M\)</span></p></td>
 <td><p>bank size, the number of items in the item bank</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ItemBank.n_items</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(r_i\)</span></p></td>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(r_i\)</span></p></td>
 <td><p>exposure rate of item <span class="math notranslate nohighlight">\(i\)</span></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">exposure_rates</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(r_{\max}\)</span></p></td>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(r_{\max}\)</span></p></td>
 <td><p>exposure cap</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">r_max</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(s_i\)</span></p></td>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(s_i\)</span></p></td>
 <td><p>proposal rate of item <span class="math notranslate nohighlight">\(i\)</span></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">proposal_rates</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(K_i\)</span></p></td>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(K_i\)</span></p></td>
 <td><p>acceptance probability of item <span class="math notranslate nohighlight">\(i\)</span></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">k_values</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\tau\)</span></p></td>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\tau\)</span></p></td>
 <td><p>target standard error</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">max_se</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\sigma\)</span>, <span class="math notranslate nohighlight">\(\sigma_i^{+}\)</span></p></td>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\sigma\)</span>, <span class="math notranslate nohighlight">\(\sigma_i^{+}\)</span></p></td>
 <td><p>posterior standard deviation of <span class="math notranslate nohighlight">\(\theta\)</span> given the responses, and its value predicted after a response to item <span class="math notranslate nohighlight">\(i\)</span></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\Delta\)</span></p></td>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\Delta\)</span></p></td>
 <td><p>largest predicted reduction of <span class="math notranslate nohighlight">\(\sigma\)</span> over the candidate items</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(H^{+}\)</span>, <span class="math notranslate nohighlight">\(H^{-}\)</span></p></td>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(H^{+}\)</span>, <span class="math notranslate nohighlight">\(H^{-}\)</span></p></td>
 <td><p>hyper and hypo thresholds of the predicted standard error reduction</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">hyper</span></code>, <code class="docutils literal notranslate"><span class="pre">hypo</span></code></p></td>
 </tr>

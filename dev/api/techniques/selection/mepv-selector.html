@@ -474,7 +474,7 @@
 <dd class="field-odd"><p><a class="reference internal" href="#catsim.selection.MEPVSelector" title="catsim.selection.MEPVSelector"><code class="xref py py-class docutils literal notranslate"><span class="pre">catsim.selection.MEPVSelector</span></code></a></p>
 </dd>
 <dt class="field-even">Sources<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="bibtex-citation" id="id1">van der Linden [<a class="reference internal" href="#id29" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Psychometrika, 63(2):201–216, 1998. Not openly available; the 1996 research report of the same title preceded it. doi:10.1007/BF02294775.">1998</a>]</span>; <span class="bibtex-citation" id="id2">Choi and Swartz [<a class="reference internal" href="#id30" title="S. W. Choi and R. J. Swartz. Comparison of CAT item selection criteria for polytomous items. Applied Psychological Measurement, 33(6):419–440, 2009. Open copy: https://pmc.ncbi.nlm.nih.gov/articles/PMC2791416/. doi:10.1177/0146621608327801.">2009</a>]</span></p>
+<dd class="field-even"><p><span class="bibtex-citation" id="id1">van der Linden [<a class="reference internal" href="#id31" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Psychometrika, 63(2):201–216, 1998. Not openly available; the 1996 research report of the same title preceded it. doi:10.1007/BF02294775.">1998</a>]</span>; <span class="bibtex-citation" id="id2">van der Linden and Pashley [<a class="reference internal" href="#id32" title="W. J. van der Linden and P. J. Pashley. Item selection and ability estimation in adaptive testing. In W. J. van der Linden and C. A. W. Glas, editors, Computerized Adaptive Testing: Theory and Practice, pages 1–25. Kluwer Academic Publishers, Dordrecht, 2000. doi:10.1007/0-306-47531-6_1.">2000</a>]</span>; <span class="bibtex-citation" id="id3">Choi and Swartz [<a class="reference internal" href="#id33" title="S. W. Choi and R. J. Swartz. Comparison of CAT item selection criteria for polytomous items. Applied Psychological Measurement, 33(6):419–440, 2009. Open copy: https://pmc.ncbi.nlm.nih.gov/articles/PMC2791416/. doi:10.1177/0146621608327801.">2009</a>]</span></p>
 </dd>
 </dl>
 <section id="motivation">
@@ -483,19 +483,16 @@
 once it is answered. For each candidate item, it updates the posterior of the
 responses so far with a correct and with an incorrect response, and averages
 the variances of the two updated posteriors, each weighted by how probable its
-response is. <span class="bibtex-citation" id="id3">van der Linden [<a class="reference internal" href="#id55" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf.">1996</a>, p. 8]</span> traces the criterion to Owen,
+response is. <span class="bibtex-citation" id="id4">van der Linden [<a class="reference internal" href="#id31" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Psychometrika, 63(2):201–216, 1998. Not openly available; the 1996 research report of the same title preceded it. doi:10.1007/BF02294775.">1998</a>, p. 203]</span> traces the criterion to Owen,
 who mentioned minimizing the preposterior risk under quadratic loss as an
 alternative item selection rule.</p>
 <p>Where the <a class="reference internal" href="mei-selector.html"><span class="doc">MEI</span></a> and <a class="reference internal" href="mpwi-selector.html"><span class="doc">MPWI</span></a> selectors
-score information, MEPV scores the posterior variance itself. From a Bayesian
-point of view, van der Linden prefers it to MEI, because the
-reciprocal of the information only approximates the posterior variance in
-large samples (p. 12). In his simulation with two-parameter logistic items,
-the bias and mean squared error of the final estimates under it did not differ
-in practice from those of MPWI and MEI on tests of 5 and 10 items; on tests of
-20 and 30 items MEI fell behind, while MEPV and MPWI did not (pp. 17–19). That
-simulation weighted the two responses at the current estimate, as described
-below.</p>
+score information, MEPV scores the posterior variance itself. The reciprocal
+of the information only approximates the posterior variance in large samples,
+so van der Linden offers MEPV as the small-sample alternative to MEI (p. 206).
+In his simulation with two-parameter logistic items, the mean squared errors
+of the final estimates under MEPV and MEI differed negligibly on tests of 5,
+10, 20 and 30 items (p. 209).</p>
 </section>
 <section id="definition">
 <h2>Definition<a class="headerlink" href="#definition" title="Link to this heading">#</a></h2>
@@ -522,17 +519,20 @@ page defines. The selector chooses the item, neither administered nor
 excluded, with the smallest <span class="math notranslate nohighlight">\(\mathrm{MEPV}_i\)</span>. Before any response the
 posterior is the prior. The selector does not use the current estimate
 <span class="math notranslate nohighlight">\(\hat{\theta}\)</span>.</p>
-<p>The weights follow <span class="bibtex-citation" id="id4">Choi and Swartz [<a class="reference internal" href="#id30" title="S. W. Choi and R. J. Swartz. Comparison of CAT item selection criteria for polytomous items. Applied Psychological Measurement, 33(6):419–440, 2009. Open copy: https://pmc.ncbi.nlm.nih.gov/articles/PMC2791416/. doi:10.1177/0146621608327801.">2009</a>, Equation 4, for dichotomous items]</span>, who
-weight the variance after each response by the probability the posterior of
-the previous responses predicts for it. van der Linden’s
-<span class="bibtex-citation" id="id5"><a class="reference internal" href="#id55" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf.">1996</a></span> report, which preceded the
-<span class="bibtex-citation" id="id6"><a class="reference internal" href="#id29" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Psychometrika, 63(2):201–216, 1998. Not openly available; the 1996 research report of the same title preceded it. doi:10.1007/BF02294775.">1998</a></span> article, calls the criterion minimum predicted
-expected variance and weights the two variances by the probabilities of the
-responses at the current estimate, <span class="math notranslate nohighlight">\(P_i(\hat{\theta})\)</span> and
-<span class="math notranslate nohighlight">\(1 - P_i(\hat{\theta})\)</span> (p. 12, Equation 14); it mentions replacing them by
-expectations over the posterior as a possible variant (p. 13). The two weights
-can rank items differently. Both equations print a maximum; the criterion’s
-name and purpose make it a minimum, as catsim does.</p>
+<p>This is van der Linden’s minimum expected posterior variance criterion
+<span class="bibtex-citation" id="id5">[<a class="reference internal" href="#id31" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Psychometrika, 63(2):201–216, 1998. Not openly available; the 1996 research report of the same title preceded it. doi:10.1007/BF02294775.">van der Linden, 1998</a>, p. 206, Equation 15]</span>, which weights the variance
+after each response by the probability the posterior of the previous responses
+predicts for it (p. 206, Equation 13), as
+<span class="bibtex-citation" id="id6">van der Linden and Pashley [<a class="reference internal" href="#id32" title="W. J. van der Linden and P. J. Pashley. Item selection and ability estimation in adaptive testing. In W. J. van der Linden and C. A. W. Glas, editors, Computerized Adaptive Testing: Theory and Practice, pages 1–25. Kluwer Academic Publishers, Dordrecht, 2000. doi:10.1007/0-306-47531-6_1.">2000</a>, pp. 15–16, Equations 26 and 28]</span> and
+<span class="bibtex-citation" id="id7">Choi and Swartz [<a class="reference internal" href="#id33" title="S. W. Choi and R. J. Swartz. Comparison of CAT item selection criteria for polytomous items. Applied Psychological Measurement, 33(6):419–440, 2009. Open copy: https://pmc.ncbi.nlm.nih.gov/articles/PMC2791416/. doi:10.1177/0146621608327801.">2009</a>, Equation 4, for dichotomous items]</span> do. The
+<span class="bibtex-citation" id="id8"><a class="reference internal" href="#id58" title="W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf.">1996</a></span> research report that preceded the article calls
+the criterion minimum predicted expected variance and weights the two
+variances by the probabilities of the responses at the current estimate,
+<span class="math notranslate nohighlight">\(P_i(\hat{\theta})\)</span> and <span class="math notranslate nohighlight">\(1 - P_i(\hat{\theta})\)</span> (p. 12, Equation 14); it
+mentions replacing them by expectations over the posterior as a possible
+variant (p. 13). The two weights can rank items differently. The report’s and
+Choi and Swartz’s equations print a maximum; the article’s prints the minimum
+that the criterion’s name and purpose call for, as catsim does.</p>
 <section id="computation">
 <h3>Computation<a class="headerlink" href="#computation" title="Link to this heading">#</a></h3>
 <p>catsim computes the posterior on a quadrature grid at every selection, and
@@ -585,9 +585,10 @@ center. As responses accumulate, the posterior narrows around the abilities
 they leave plausible, and MEPV prefers the items that discriminate there.</p>
 <p>Two sessions with the same administered items and responses get the same item
 from MEPV, ties aside, whatever their estimates, as from
-<a class="reference internal" href="mpwi-selector.html"><span class="doc">MPWI</span></a>. <a class="reference internal" href="mei-selector.html"><span class="doc">MEI</span></a> instead looks ahead
-from the current estimate, so its choice depends on the estimator the test
-uses.</p>
+<a class="reference internal" href="mpwi-selector.html"><span class="doc">MPWI</span></a> and from <a class="reference internal" href="mei-selector.html"><span class="doc">MEI</span></a> with its
+default look-ahead estimator. A look-ahead estimator that reads the current
+estimate, such as maximum likelihood on responses all correct or all
+incorrect, makes MEI’s choice depend on it.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Comparison with catR</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
@@ -597,10 +598,11 @@ uses.</p>
 other weights. catR takes each response’s variance as the square of the
 posterior standard deviation from
 <a class="reference external" href="https://github.com/cran/catR/blob/master/R/eapSem.R"><code class="docutils literal notranslate"><span class="pre">eapSem.R</span></code></a>, around the
-EAP estimate from <a class="reference external" href="https://github.com/cran/catR/blob/master/R/eapEst.R"><code class="docutils literal notranslate"><span class="pre">eapEst.R</span></code></a>
-after the response, as catsim does. It weights them by the response
-probabilities at the current estimate <span class="bibtex-citation" id="id7">[<a class="reference internal" href="#id20" title="D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. Journal of Statistical Software, 48(8):1–31, 2012. Open access. doi:10.18637/jss.v048.i08.">Magis and Raîche, 2012</a>, p. 9, Table 1]</span>, as
-van der Linden’s report does (see the Definition), where catsim weights them
+EAP estimate from
+<a class="reference external" href="https://github.com/cran/catR/blob/master/R/eapEst.R"><code class="docutils literal notranslate"><span class="pre">eapEst.R</span></code></a> after the
+response, as catsim does. It weights them by the response probabilities at the
+current estimate <span class="bibtex-citation" id="id9">[<a class="reference internal" href="#id22" title="D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. Journal of Statistical Software, 48(8):1–31, 2012. Open access. doi:10.18637/jss.v048.i08.">Magis and Raîche, 2012</a>, p. 9, Table 1]</span>, as van der Linden’s research
+report does (see the Definition), where catsim, like the article, weights them
 by the probabilities the posterior predicts; no <code class="docutils literal notranslate"><span class="pre">MEPVSelector</span></code> setting weights
 them at the estimate. catR integrates by the trapezoid rule on its grid
 <code class="docutils literal notranslate"><span class="pre">parInt</span></code>, by default 33 nodes on <span class="math notranslate nohighlight">\([-4, 4]\)</span>, with the standard normal prior by
@@ -629,26 +631,30 @@ remaining item with the smallest expected posterior variance.</p></li>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
-<div class="docutils container" id="id8">
+<div class="docutils container" id="id10">
 <div role="list" class="citation-list">
-<div class="citation" id="id30" role="doc-biblioentry">
+<div class="citation" id="id33" role="doc-biblioentry">
 <span class="label"><span class="fn-bracket">[</span>CS09<span class="fn-bracket">]</span></span>
-<span class="backrefs">(<a role="doc-backlink" href="#id2">1</a>,<a role="doc-backlink" href="#id4">2</a>)</span>
+<span class="backrefs">(<a role="doc-backlink" href="#id3">1</a>,<a role="doc-backlink" href="#id7">2</a>)</span>
 <p>S. W. Choi and R. J. Swartz. Comparison of CAT item selection criteria for polytomous items. <em>Applied Psychological Measurement</em>, 33(6):419–440, 2009. Open copy: <a class="reference external" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2791416/">https://pmc.ncbi.nlm.nih.gov/articles/PMC2791416/</a>. <a class="reference external" href="https://doi.org/10.1177/0146621608327801">doi:10.1177/0146621608327801</a>.</p>
 </div>
-<div class="citation" id="id20" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id7">MR12</a><span class="fn-bracket">]</span></span>
+<div class="citation" id="id22" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id9">MR12</a><span class="fn-bracket">]</span></span>
 <p>D. Magis and G. Raîche. Random generation of response patterns under computerized adaptive testing with the R package catR. <em>Journal of Statistical Software</em>, 48(8):1–31, 2012. Open access. <a class="reference external" href="https://doi.org/10.18637/jss.v048.i08">doi:10.18637/jss.v048.i08</a>.</p>
 </div>
-<div class="citation" id="id55" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>vdL96<span class="fn-bracket">]</span></span>
-<span class="backrefs">(<a role="doc-backlink" href="#id3">1</a>,<a role="doc-backlink" href="#id5">2</a>)</span>
+<div class="citation" id="id58" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id8">vdL96</a><span class="fn-bracket">]</span></span>
 <p>W. J. van der Linden. Bayesian item selection criteria for adaptive testing. Research Report 96-01, University of Twente, Enschede, 1996. Open copy: <a class="reference external" href="https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf">https://research.utwente.nl/files/247173933/Research_Report_96_01.pdf</a>.</p>
 </div>
-<div class="citation" id="id29" role="doc-biblioentry">
+<div class="citation" id="id31" role="doc-biblioentry">
 <span class="label"><span class="fn-bracket">[</span>vdL98<span class="fn-bracket">]</span></span>
-<span class="backrefs">(<a role="doc-backlink" href="#id1">1</a>,<a role="doc-backlink" href="#id6">2</a>)</span>
+<span class="backrefs">(<a role="doc-backlink" href="#id1">1</a>,<a role="doc-backlink" href="#id4">2</a>,<a role="doc-backlink" href="#id5">3</a>)</span>
 <p>W. J. van der Linden. Bayesian item selection criteria for adaptive testing. <em>Psychometrika</em>, 63(2):201–216, 1998. Not openly available; the 1996 research report of the same title preceded it. <a class="reference external" href="https://doi.org/10.1007/BF02294775">doi:10.1007/BF02294775</a>.</p>
+</div>
+<div class="citation" id="id32" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>vdLP00<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id2">1</a>,<a role="doc-backlink" href="#id6">2</a>)</span>
+<p>W. J. van der Linden and P. J. Pashley. Item selection and ability estimation in adaptive testing. In W. J. van der Linden and C. A. W. Glas, editors, <em>Computerized Adaptive Testing: Theory and Practice</em>, pages 1–25. Kluwer Academic Publishers, Dordrecht, 2000. <a class="reference external" href="https://doi.org/10.1007/0-306-47531-6_1">doi:10.1007/0-306-47531-6_1</a>.</p>
 </div>
 </div>
 </div>
