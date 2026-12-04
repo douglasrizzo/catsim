@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: "monthly"
     target-branch: "dev"
+    # Change a requirement in pyproject.toml only when a new release falls outside its range, and
+    # otherwise update uv.lock alone. The lower bounds are the oldest releases catsim supports, which
+    # CI's lowest-direct jobs test, so raising one is the maintainer's decision, not a monthly bump.
+    versioning-strategy: increase-if-necessary
     # Propose a version only once it is a week old, so a broken or compromised release has time
     # to be found and yanked first. Cooldown does not delay security updates.
     cooldown:

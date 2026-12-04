@@ -145,7 +145,7 @@ repos:
 
   # 6. Validation checks last
   - repo: https://github.com/abravalheri/validate-pyproject
-    rev: v0.24.1
+    rev: v0.27
     hooks:
       - id: validate-pyproject
 
