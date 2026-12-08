@@ -18,62 +18,19 @@ estimate repeats the updates from the prior.
 
 ## Definition
 
-Write the approximation after $n$ responses as the normal distribution
-$\mathcal{N}(\mu_n, \sigma_n^2)$, of mean $\mu_n$ and standard deviation $\sigma_n$. It starts from
-the prior, $\mathcal{N}(\mu_0, \sigma_0^2)$; {cite:t}`Jensema1977{p. 113}` starts from
-$\mathcal{N}(0, 1)$, the ability distribution assumed for the population. The next response, $u_i$
-to item $i$, updates the approximation by Bayes' theorem
-{cite:p}`Jensema1977{pp. 111–112, Equations 3 and 10}`:
+The estimate is irtlib's sequential Bayesian estimate, {py:func}`irtlib.ability.sequential_bayes`,
+of the responses in the order they were given. A normal approximation of the posterior, at first the
+normal prior of mean `prior_mean` and standard deviation `prior_sd`, is updated by each response in
+turn: the response's likelihood times the approximation is replaced by the normal distribution with
+the same mean and variance. The estimate is the last approximation's mean, and its standard error is
+that approximation's standard deviation. irtlib's
+{external+irtlib:doc}`Sequential Bayesian Estimate <methods/ability/sequential-bayes>` page gives
+the update's formulas and sources, how each update is summed over a grid of nodes that `n_nodes` and
+`half_width` set, and the accuracy those settings give.
 
-$$
-p(\theta \mid u_i)
-\propto
-\phi\left(\frac{\theta - \mu_n}{\sigma_n}\right)
-P_i(\theta)^{u_i}\, Q_i(\theta)^{1 - u_i},
-$$
-
-where $\phi$ is the standard normal density, and the approximation after it is the normal
-distribution with the same mean and variance:
-
-$$
-\mu_{n+1} = \mathrm{E}[\theta \mid u_i],
-\qquad
-\sigma_{n+1}^2 = \mathrm{Var}[\theta \mid u_i].
-$$
-
-The responses enter in the order they were given. The estimate after $n$ responses is
-$\hat{\theta} = \mu_n$, and its standard error is $\sigma_n$ {cite:p}`Jensema1977{p. 113}`.
-
-Owen's procedure assumes normal-ogive item characteristic curves with a guessing parameter
-{cite:p}`Jensema1977{p. 111, Equations 1 and 2}`, for which both moments have closed forms
-{cite:p}`Jensema1977{p. 112, Equations 7 to 18}`. catsim keeps Owen's update but not his model:
-$P_i(\theta)$ is the four-parameter logistic of {py:func}`irtlib.irt.icc`, whose moments have no
-closed form, so catsim computes them numerically.
 Owen's procedure also selects the next item, the one of smallest expected posterior variance
 {cite:p}`Jensema1977{pp. 112–113, Equations 19 to 22}`; this estimator can be paired with any
 selector.
-
-### Computation
-
-Each update is irtlib's EAP estimate of the one response,
-{py:func}`irtlib.ability.expected_a_posteriori`, under the prior $\mathcal{N}(\mu_n, \sigma_n^2)$,
-on `n_nodes` equally spaced nodes; irtlib's
-{external+irtlib:doc}`Expected A Posteriori <methods/ability/eap>` page defines the sums. The
-log-likelihood's slope lies between 0 and $a_i$, so the response moves the mean by at most
-$a_i\sigma_n^2$, and not much past $b_i$, where the likelihood levels off. The first grid, with $h$
-for `half_width`, runs $h\sigma_n$ either side of $\mu_n$, and further on the response's side (above
-after a correct response) by $\min(a_i\sigma_n^2, \delta + \sigma_n)$, where $\delta \ge 0$ is how far
-$b_i$ lies beyond $\mu_n$ on that side. Until a grid holds the update's mean $\pm h$ of its standard
-deviations, to within half a node spacing, and is at most 1.5 times that wide, the update is computed again on a grid around its
-mean, $2h$ of its standard deviations wide or half the last grid's width if that is wider, up to 30
-grids.
-
-With the defaults, 21 nodes and $h = 5$, each update's mean and standard deviation were within
-$2 \times 10^{-3}\,\sigma_n$ of their values by numerical integration for items with
-$a_i\sigma_n \le 4$, $|b_i - \mu_n| \le 3\sigma_n$, $c_i \le 0.25$ and $d_i$ of 0.95 or 1, and within
-$10^{-3}\,\sigma_n$ for $a_i\sigma_n$ from 4 to 8 and $b_i$ from 5 to $40\sigma_n$ away. A nearly
-vertical curve, such as $a_i = 1000$, is a step that 21 nodes resolve to about $0.05\,\sigma_n$.
-More nodes reduce the error.
 
 The estimate is kept within $[-6, 6]$, the ability scale of every catsim estimator
 ({ref}`estimation-scale`), while the next update starts from the mean itself, which hard,
@@ -99,11 +56,12 @@ not depend on the estimates reported before it ({doc}`ADR-0007 </adr/0007-strate
        :math:`10^{-5}`, the least standard error an estimate reports.
    * - ``n_nodes``
      - ``21``
-     - Number of nodes of each grid, both ends included; at least 5.
+     - Number of nodes of a grid over an update's mean plus or minus ``half_width`` of its standard
+       deviations, both ends included; at least 5.
    * - ``half_width``
      - ``5.0``
-     - How many standard deviations, :math:`h`, a grid reaches either side of the mean; finite and
-       at least 1.
+     - How many standard deviations a grid reaches at least either side of an update's mean; finite
+       and at least 1.
 ```
 
 ## Behavior and Comparison
@@ -117,6 +75,15 @@ first, and −0.17 when it comes second.
 The estimate parts from EAP's where the posterior is far from normal, which guessing and upper
 asymptotes below 1 make more likely; where Owen's standard error is the smaller, a precision
 stopper ends the test sooner than with EAP.
+
+Its standard error can understate its error at the ends of the scale. In 30-item maximum-information
+tests driven by EAP on generated 300-item banks, 100 examinees per ability, the two estimators
+scored the same responses. Between $\theta = -1.25$ and $1.25$ they were about as accurate, and each
+mean standard error was within 0.025 of its root mean squared error. At $\theta = -2.5$ on a 3PL
+bank, Owen's mean standard error was 0.23 against a root mean squared error of 0.52, where EAP's
+were 0.32 and 0.38. On a 2PL bank, Owen's were 0.20 against 0.25 at $\theta = -2.5$ and 0.19 against
+0.26 at $\theta = 2.5$, where EAP's were 0.23 and 0.24, and 0.22 and 0.23. A precision stopper
+reading Owen's standard error there would stop on a precision the estimate does not have.
 
 With one prior for every examinee, the estimates are drawn toward its mean. In simulations of
 Owen's strategy with a $\mathcal{N}(0, 1)$ prior and tests ending at a posterior variance of 0.10,

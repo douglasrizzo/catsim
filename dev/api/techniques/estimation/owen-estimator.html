@@ -462,15 +462,15 @@
 <dd class="field-odd"><p><a class="reference internal" href="#catsim.estimation.OwenEstimator" title="catsim.estimation.OwenEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">catsim.estimation.OwenEstimator</span></code></a></p>
 </dd>
 <dt class="field-even">Sources<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="bibtex-citation" id="id1">Owen [<a class="reference internal" href="#id31" title="R. J. Owen. A Bayesian sequential procedure for quantal response in the context of adaptive mental testing. Journal of the American Statistical Association, 70(350):351–356, 1975. Not openly available; Jensema (1977, pp. 111–113) and McBride (1977, p. 122) describe the method, which Jensema dates to Owen (1969). doi:10.1080/01621459.1975.10479871.">1975</a>]</span>; <span class="bibtex-citation" id="id2">Jensema [<a class="reference internal" href="#id32" title="C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. Applied Psychological Measurement, 1(1):111–120, 1977. Open copy: https://hdl.handle.net/11299/98433. doi:10.1177/014662167700100117.">1977</a>]</span>; <span class="bibtex-citation" id="id3">McBride [<a class="reference internal" href="#id33" title="J. R. McBride. Some properties of a Bayesian adaptive ability testing strategy. Applied Psychological Measurement, 1(1):121–140, 1977. Open copy: https://hdl.handle.net/11299/98434. doi:10.1177/014662167700100119.">1977</a>]</span>; <span class="bibtex-citation" id="id4">Weiss and McBride [<a class="reference internal" href="#id34" title="D. J. Weiss and J. R. McBride. Bias and information of Bayesian adaptive testing. Applied Psychological Measurement, 8(3):273–285, 1984. Open copy: https://hdl.handle.net/11299/107561. doi:10.1177/014662168400800303.">1984</a>]</span></p>
+<dd class="field-even"><p><span class="bibtex-citation" id="id1">Owen [<a class="reference internal" href="#id26" title="R. J. Owen. A Bayesian sequential procedure for quantal response in the context of adaptive mental testing. Journal of the American Statistical Association, 70(350):351–356, 1975. Not openly available; Jensema (1977, pp. 111–113) and McBride (1977, p. 122) describe the method, which Jensema dates to Owen (1969). doi:10.1080/01621459.1975.10479871.">1975</a>]</span>; <span class="bibtex-citation" id="id2">Jensema [<a class="reference internal" href="#id27" title="C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. Applied Psychological Measurement, 1(1):111–120, 1977. Open copy: https://hdl.handle.net/11299/98433. doi:10.1177/014662167700100117.">1977</a>]</span>; <span class="bibtex-citation" id="id3">McBride [<a class="reference internal" href="#id28" title="J. R. McBride. Some properties of a Bayesian adaptive ability testing strategy. Applied Psychological Measurement, 1(1):121–140, 1977. Open copy: https://hdl.handle.net/11299/98434. doi:10.1177/014662167700100119.">1977</a>]</span>; <span class="bibtex-citation" id="id4">Weiss and McBride [<a class="reference internal" href="#id29" title="D. J. Weiss and J. R. McBride. Bias and information of Bayesian adaptive testing. Applied Psychological Measurement, 8(3):273–285, 1984. Open copy: https://hdl.handle.net/11299/107561. doi:10.1177/014662168400800303.">1984</a>]</span></p>
 </dd>
 </dl>
 <section id="motivation">
 <h2>Motivation<a class="headerlink" href="#motivation" title="Link to this heading">#</a></h2>
-<p>Owen’s sequential Bayesian procedure <span class="bibtex-citation" id="id5">[<a class="reference internal" href="#id31" title="R. J. Owen. A Bayesian sequential procedure for quantal response in the context of adaptive mental testing. Journal of the American Statistical Association, 70(350):351–356, 1975. Not openly available; Jensema (1977, pp. 111–113) and McBride (1977, p. 122) describe the method, which Jensema dates to Owen (1969). doi:10.1080/01621459.1975.10479871.">Owen, 1975</a>]</span> carries only two numbers from one
+<p>Owen’s sequential Bayesian procedure <span class="bibtex-citation" id="id5">[<a class="reference internal" href="#id26" title="R. J. Owen. A Bayesian sequential procedure for quantal response in the context of adaptive mental testing. Journal of the American Statistical Association, 70(350):351–356, 1975. Not openly available; Jensema (1977, pp. 111–113) and McBride (1977, p. 122) describe the method, which Jensema dates to Owen (1969). doi:10.1080/01621459.1975.10479871.">Owen, 1975</a>]</span> carries only two numbers from one
 response to the next, a mean and a variance: after each response the posterior is replaced by the
 normal distribution with its mean and variance, which serves as the prior for the next item
-<span class="bibtex-citation" id="id6">[<a class="reference internal" href="#id33" title="J. R. McBride. Some properties of a Bayesian adaptive ability testing strategy. Applied Psychological Measurement, 1(1):121–140, 1977. Open copy: https://hdl.handle.net/11299/98434. doi:10.1177/014662167700100119.">McBride, 1977</a>, p. 122]</span>. The EAP estimator, by contrast, computes the posterior of all the
+<span class="bibtex-citation" id="id6">[<a class="reference internal" href="#id28" title="J. R. McBride. Some properties of a Bayesian adaptive ability testing strategy. Applied Psychological Measurement, 1(1):121–140, 1977. Open copy: https://hdl.handle.net/11299/98434. doi:10.1177/014662167700100119.">McBride, 1977</a>, p. 122]</span>. The EAP estimator, by contrast, computes the posterior of all the
 responses so far at every step.</p>
 <p>catsim reproduces Owen’s procedure to compare it with the full posterior, or to replicate the
 studies that used it. Its estimate depends on the order of the responses, and differs from the EAP
@@ -479,58 +479,22 @@ estimate repeats the updates from the prior.</p>
 </section>
 <section id="definition">
 <h2>Definition<a class="headerlink" href="#definition" title="Link to this heading">#</a></h2>
-<p>Write the approximation after <span class="math notranslate nohighlight">\(n\)</span> responses as the normal distribution
-<span class="math notranslate nohighlight">\(\mathcal{N}(\mu_n, \sigma_n^2)\)</span>, of mean <span class="math notranslate nohighlight">\(\mu_n\)</span> and standard deviation <span class="math notranslate nohighlight">\(\sigma_n\)</span>. It starts from
-the prior, <span class="math notranslate nohighlight">\(\mathcal{N}(\mu_0, \sigma_0^2)\)</span>; <span class="bibtex-citation" id="id7">Jensema [<a class="reference internal" href="#id32" title="C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. Applied Psychological Measurement, 1(1):111–120, 1977. Open copy: https://hdl.handle.net/11299/98433. doi:10.1177/014662167700100117.">1977</a>, p. 113]</span> starts from
-<span class="math notranslate nohighlight">\(\mathcal{N}(0, 1)\)</span>, the ability distribution assumed for the population. The next response, <span class="math notranslate nohighlight">\(u_i\)</span>
-to item <span class="math notranslate nohighlight">\(i\)</span>, updates the approximation by Bayes’ theorem
-<span class="bibtex-citation" id="id8">[<a class="reference internal" href="#id32" title="C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. Applied Psychological Measurement, 1(1):111–120, 1977. Open copy: https://hdl.handle.net/11299/98433. doi:10.1177/014662167700100117.">Jensema, 1977</a>, pp. 111–112, Equations 3 and 10]</span>:</p>
-<div class="math notranslate nohighlight">
-\[p(\theta \mid u_i)
-\propto
-\phi\left(\frac{\theta - \mu_n}{\sigma_n}\right)
-P_i(\theta)^{u_i}\, Q_i(\theta)^{1 - u_i},\]</div>
-<p>where <span class="math notranslate nohighlight">\(\phi\)</span> is the standard normal density, and the approximation after it is the normal
-distribution with the same mean and variance:</p>
-<div class="math notranslate nohighlight">
-\[\mu_{n+1} = \mathrm{E}[\theta \mid u_i],
-\qquad
-\sigma_{n+1}^2 = \mathrm{Var}[\theta \mid u_i].\]</div>
-<p>The responses enter in the order they were given. The estimate after <span class="math notranslate nohighlight">\(n\)</span> responses is
-<span class="math notranslate nohighlight">\(\hat{\theta} = \mu_n\)</span>, and its standard error is <span class="math notranslate nohighlight">\(\sigma_n\)</span> <span class="bibtex-citation" id="id9">[<a class="reference internal" href="#id32" title="C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. Applied Psychological Measurement, 1(1):111–120, 1977. Open copy: https://hdl.handle.net/11299/98433. doi:10.1177/014662167700100117.">Jensema, 1977</a>, p. 113]</span>.</p>
-<p>Owen’s procedure assumes normal-ogive item characteristic curves with a guessing parameter
-<span class="bibtex-citation" id="id10">[<a class="reference internal" href="#id32" title="C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. Applied Psychological Measurement, 1(1):111–120, 1977. Open copy: https://hdl.handle.net/11299/98433. doi:10.1177/014662167700100117.">Jensema, 1977</a>, p. 111, Equations 1 and 2]</span>, for which both moments have closed forms
-<span class="bibtex-citation" id="id11">[<a class="reference internal" href="#id32" title="C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. Applied Psychological Measurement, 1(1):111–120, 1977. Open copy: https://hdl.handle.net/11299/98433. doi:10.1177/014662167700100117.">Jensema, 1977</a>, p. 112, Equations 7 to 18]</span>. catsim keeps Owen’s update but not his model:
-<span class="math notranslate nohighlight">\(P_i(\theta)\)</span> is the four-parameter logistic of <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/models/item-response-functions.html#irtlib.irt.icc" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.irt.icc()</span></code></a>, whose moments have no
-closed form, so catsim computes them numerically.
-Owen’s procedure also selects the next item, the one of smallest expected posterior variance
-<span class="bibtex-citation" id="id12">[<a class="reference internal" href="#id32" title="C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. Applied Psychological Measurement, 1(1):111–120, 1977. Open copy: https://hdl.handle.net/11299/98433. doi:10.1177/014662167700100117.">Jensema, 1977</a>, pp. 112–113, Equations 19 to 22]</span>; this estimator can be paired with any
+<p>The estimate is irtlib’s sequential Bayesian estimate, <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/ability/sequential-bayes.html#irtlib.ability.sequential_bayes" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.ability.sequential_bayes()</span></code></a>,
+of the responses in the order they were given. A normal approximation of the posterior, at first the
+normal prior of mean <code class="docutils literal notranslate"><span class="pre">prior_mean</span></code> and standard deviation <code class="docutils literal notranslate"><span class="pre">prior_sd</span></code>, is updated by each response in
+turn: the response’s likelihood times the approximation is replaced by the normal distribution with
+the same mean and variance. The estimate is the last approximation’s mean, and its standard error is
+that approximation’s standard deviation. irtlib’s
+<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/ability/sequential-bayes.html" title="(in irtlib v0.1.0)"><span class="xref std std-doc">Sequential Bayesian Estimate</span></a> page gives
+the update’s formulas and sources, how each update is summed over a grid of nodes that <code class="docutils literal notranslate"><span class="pre">n_nodes</span></code> and
+<code class="docutils literal notranslate"><span class="pre">half_width</span></code> set, and the accuracy those settings give.</p>
+<p>Owen’s procedure also selects the next item, the one of smallest expected posterior variance
+<span class="bibtex-citation" id="id7">[<a class="reference internal" href="#id27" title="C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. Applied Psychological Measurement, 1(1):111–120, 1977. Open copy: https://hdl.handle.net/11299/98433. doi:10.1177/014662167700100117.">Jensema, 1977</a>, pp. 112–113, Equations 19 to 22]</span>; this estimator can be paired with any
 selector.</p>
-<section id="computation">
-<h3>Computation<a class="headerlink" href="#computation" title="Link to this heading">#</a></h3>
-<p>Each update is irtlib’s EAP estimate of the one response,
-<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/ability/eap.html#irtlib.ability.expected_a_posteriori" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">irtlib.ability.expected_a_posteriori()</span></code></a>, under the prior <span class="math notranslate nohighlight">\(\mathcal{N}(\mu_n, \sigma_n^2)\)</span>,
-on <code class="docutils literal notranslate"><span class="pre">n_nodes</span></code> equally spaced nodes; irtlib’s
-<a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/ability/eap.html" title="(in irtlib v0.1.0)"><span class="xref std std-doc">Expected A Posteriori</span></a> page defines the sums. The
-log-likelihood’s slope lies between 0 and <span class="math notranslate nohighlight">\(a_i\)</span>, so the response moves the mean by at most
-<span class="math notranslate nohighlight">\(a_i\sigma_n^2\)</span>, and not much past <span class="math notranslate nohighlight">\(b_i\)</span>, where the likelihood levels off. The first grid, with <span class="math notranslate nohighlight">\(h\)</span>
-for <code class="docutils literal notranslate"><span class="pre">half_width</span></code>, runs <span class="math notranslate nohighlight">\(h\sigma_n\)</span> either side of <span class="math notranslate nohighlight">\(\mu_n\)</span>, and further on the response’s side (above
-after a correct response) by <span class="math notranslate nohighlight">\(\min(a_i\sigma_n^2, \delta + \sigma_n)\)</span>, where <span class="math notranslate nohighlight">\(\delta \ge 0\)</span> is how far
-<span class="math notranslate nohighlight">\(b_i\)</span> lies beyond <span class="math notranslate nohighlight">\(\mu_n\)</span> on that side. Until a grid holds the update’s mean <span class="math notranslate nohighlight">\(\pm h\)</span> of its standard
-deviations, to within half a node spacing, and is at most 1.5 times that wide, the update is computed again on a grid around its
-mean, <span class="math notranslate nohighlight">\(2h\)</span> of its standard deviations wide or half the last grid’s width if that is wider, up to 30
-grids.</p>
-<p>With the defaults, 21 nodes and <span class="math notranslate nohighlight">\(h = 5\)</span>, each update’s mean and standard deviation were within
-<span class="math notranslate nohighlight">\(2 \times 10^{-3}\,\sigma_n\)</span> of their values by numerical integration for items with
-<span class="math notranslate nohighlight">\(a_i\sigma_n \le 4\)</span>, <span class="math notranslate nohighlight">\(|b_i - \mu_n| \le 3\sigma_n\)</span>, <span class="math notranslate nohighlight">\(c_i \le 0.25\)</span> and <span class="math notranslate nohighlight">\(d_i\)</span> of 0.95 or 1, and within
-<span class="math notranslate nohighlight">\(10^{-3}\,\sigma_n\)</span> for <span class="math notranslate nohighlight">\(a_i\sigma_n\)</span> from 4 to 8 and <span class="math notranslate nohighlight">\(b_i\)</span> from 5 to <span class="math notranslate nohighlight">\(40\sigma_n\)</span> away. A nearly
-vertical curve, such as <span class="math notranslate nohighlight">\(a_i = 1000\)</span>, is a step that 21 nodes resolve to about <span class="math notranslate nohighlight">\(0.05\,\sigma_n\)</span>.
-More nodes reduce the error.</p>
 <p>The estimate is kept within <span class="math notranslate nohighlight">\([-6, 6]\)</span>, the ability scale of every catsim estimator
 (<a class="reference internal" href="index.html#estimation-scale"><span class="std std-ref">Ability scale and constant responses</span></a>), while the next update starts from the mean itself, which hard,
 discriminating items can carry past 6. Each estimate repeats the updates from the prior, so it does
 not depend on the estimates reported before it (<a class="reference internal" href="../../../adr/0007-strategy-contracts.html"><span class="doc">ADR-0007</span></a>).</p>
-</section>
 </section>
 <section id="parameters">
 <h2>Parameters<a class="headerlink" href="#parameters" title="Link to this heading">#</a></h2>
@@ -558,12 +522,13 @@ not depend on the estimates reported before it (<a class="reference internal" hr
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">n_nodes</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">21</span></code></p></td>
-<td><p>Number of nodes of each grid, both ends included; at least 5.</p></td>
+<td><p>Number of nodes of a grid over an update’s mean plus or minus <code class="docutils literal notranslate"><span class="pre">half_width</span></code> of its standard
+deviations, both ends included; at least 5.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">half_width</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">5.0</span></code></p></td>
-<td><p>How many standard deviations, <span class="math notranslate nohighlight">\(h\)</span>, a grid reaches either side of the mean; finite and
-at least 1.</p></td>
+<td><p>How many standard deviations a grid reaches at least either side of an update’s mean; finite
+and at least 1.</p></td>
 </tr>
 </tbody>
 </table>
@@ -579,11 +544,19 @@ first, and −0.17 when it comes second.</p>
 <p>The estimate parts from EAP’s where the posterior is far from normal, which guessing and upper
 asymptotes below 1 make more likely; where Owen’s standard error is the smaller, a precision
 stopper ends the test sooner than with EAP.</p>
+<p>Its standard error can understate its error at the ends of the scale. In 30-item maximum-information
+tests driven by EAP on generated 300-item banks, 100 examinees per ability, the two estimators
+scored the same responses. Between <span class="math notranslate nohighlight">\(\theta = -1.25\)</span> and <span class="math notranslate nohighlight">\(1.25\)</span> they were about as accurate, and each
+mean standard error was within 0.025 of its root mean squared error. At <span class="math notranslate nohighlight">\(\theta = -2.5\)</span> on a 3PL
+bank, Owen’s mean standard error was 0.23 against a root mean squared error of 0.52, where EAP’s
+were 0.32 and 0.38. On a 2PL bank, Owen’s were 0.20 against 0.25 at <span class="math notranslate nohighlight">\(\theta = -2.5\)</span> and 0.19 against
+0.26 at <span class="math notranslate nohighlight">\(\theta = 2.5\)</span>, where EAP’s were 0.23 and 0.24, and 0.22 and 0.23. A precision stopper
+reading Owen’s standard error there would stop on a precision the estimate does not have.</p>
 <p>With one prior for every examinee, the estimates are drawn toward its mean. In simulations of
 Owen’s strategy with a <span class="math notranslate nohighlight">\(\mathcal{N}(0, 1)\)</span> prior and tests ending at a posterior variance of 0.10,
 the bias at <span class="math notranslate nohighlight">\(\theta = -3\)</span> was about 0.6 to 1.45, more with more discriminating items; with each
 examinee’s true ability as the prior’s mean, no bias exceeded 0.10
-<span class="bibtex-citation" id="id13">[<a class="reference internal" href="#id34" title="D. J. Weiss and J. R. McBride. Bias and information of Bayesian adaptive testing. Applied Psychological Measurement, 8(3):273–285, 1984. Open copy: https://hdl.handle.net/11299/107561. doi:10.1177/014662168400800303.">Weiss and McBride, 1984</a>, pp. 278–282, Figures 1, 3 and 5]</span>. <span class="bibtex-citation" id="id14">Weiss and McBride [<a class="reference internal" href="#id34" title="D. J. Weiss and J. R. McBride. Bias and information of Bayesian adaptive testing. Applied Psychological Measurement, 8(3):273–285, 1984. Open copy: https://hdl.handle.net/11299/107561. doi:10.1177/014662168400800303.">1984</a>, p. 284]</span> attribute the
+<span class="bibtex-citation" id="id8">[<a class="reference internal" href="#id29" title="D. J. Weiss and J. R. McBride. Bias and information of Bayesian adaptive testing. Applied Psychological Measurement, 8(3):273–285, 1984. Open copy: https://hdl.handle.net/11299/107561. doi:10.1177/014662168400800303.">Weiss and McBride, 1984</a>, pp. 278–282, Figures 1, 3 and 5]</span>. <span class="bibtex-citation" id="id9">Weiss and McBride [<a class="reference internal" href="#id29" title="D. J. Weiss and J. R. McBride. Bias and information of Bayesian adaptive testing. Applied Psychological Measurement, 8(3):273–285, 1984. Open copy: https://hdl.handle.net/11299/107561. doi:10.1177/014662168400800303.">1984</a>, p. 284]</span> attribute the
 bias to the incorrect prior, not to guessing or to the distribution of the <span class="math notranslate nohighlight">\(a\)</span> and <span class="math notranslate nohighlight">\(b\)</span> parameters,
 and, citing other studies, conclude that maximum likelihood estimation may be preferable when no
 prior information distinguishes the examinees, or when it might be inaccurate.</p>
@@ -604,26 +577,26 @@ included, and its standard error is finite and positive.</p></li>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
-<div class="docutils container" id="id15">
+<div class="docutils container" id="id10">
 <div role="list" class="citation-list">
-<div class="citation" id="id32" role="doc-biblioentry">
+<div class="citation" id="id27" role="doc-biblioentry">
 <span class="label"><span class="fn-bracket">[</span>Jen77<span class="fn-bracket">]</span></span>
-<span class="backrefs">(<a role="doc-backlink" href="#id2">1</a>,<a role="doc-backlink" href="#id7">2</a>,<a role="doc-backlink" href="#id8">3</a>,<a role="doc-backlink" href="#id9">4</a>,<a role="doc-backlink" href="#id10">5</a>,<a role="doc-backlink" href="#id11">6</a>,<a role="doc-backlink" href="#id12">7</a>)</span>
+<span class="backrefs">(<a role="doc-backlink" href="#id2">1</a>,<a role="doc-backlink" href="#id7">2</a>)</span>
 <p>C. J. Jensema. Bayesian tailored testing and the influence of item bank characteristics. <em>Applied Psychological Measurement</em>, 1(1):111–120, 1977. Open copy: <a class="reference external" href="https://hdl.handle.net/11299/98433">https://hdl.handle.net/11299/98433</a>. <a class="reference external" href="https://doi.org/10.1177/014662167700100117">doi:10.1177/014662167700100117</a>.</p>
 </div>
-<div class="citation" id="id33" role="doc-biblioentry">
+<div class="citation" id="id28" role="doc-biblioentry">
 <span class="label"><span class="fn-bracket">[</span>McB77<span class="fn-bracket">]</span></span>
 <span class="backrefs">(<a role="doc-backlink" href="#id3">1</a>,<a role="doc-backlink" href="#id6">2</a>)</span>
 <p>J. R. McBride. Some properties of a Bayesian adaptive ability testing strategy. <em>Applied Psychological Measurement</em>, 1(1):121–140, 1977. Open copy: <a class="reference external" href="https://hdl.handle.net/11299/98434">https://hdl.handle.net/11299/98434</a>. <a class="reference external" href="https://doi.org/10.1177/014662167700100119">doi:10.1177/014662167700100119</a>.</p>
 </div>
-<div class="citation" id="id31" role="doc-biblioentry">
+<div class="citation" id="id26" role="doc-biblioentry">
 <span class="label"><span class="fn-bracket">[</span>Owe75<span class="fn-bracket">]</span></span>
 <span class="backrefs">(<a role="doc-backlink" href="#id1">1</a>,<a role="doc-backlink" href="#id5">2</a>)</span>
 <p>R. J. Owen. A Bayesian sequential procedure for quantal response in the context of adaptive mental testing. <em>Journal of the American Statistical Association</em>, 70(350):351–356, 1975. Not openly available; Jensema (1977, pp. 111–113) and McBride (1977, p. 122) describe the method, which Jensema dates to Owen (1969). <a class="reference external" href="https://doi.org/10.1080/01621459.1975.10479871">doi:10.1080/01621459.1975.10479871</a>.</p>
 </div>
-<div class="citation" id="id34" role="doc-biblioentry">
+<div class="citation" id="id29" role="doc-biblioentry">
 <span class="label"><span class="fn-bracket">[</span>WM84<span class="fn-bracket">]</span></span>
-<span class="backrefs">(<a role="doc-backlink" href="#id4">1</a>,<a role="doc-backlink" href="#id13">2</a>,<a role="doc-backlink" href="#id14">3</a>)</span>
+<span class="backrefs">(<a role="doc-backlink" href="#id4">1</a>,<a role="doc-backlink" href="#id8">2</a>,<a role="doc-backlink" href="#id9">3</a>)</span>
 <p>D. J. Weiss and J. R. McBride. Bias and information of Bayesian adaptive testing. <em>Applied Psychological Measurement</em>, 8(3):273–285, 1984. Open copy: <a class="reference external" href="https://hdl.handle.net/11299/107561">https://hdl.handle.net/11299/107561</a>. <a class="reference external" href="https://doi.org/10.1177/014662168400800303">doi:10.1177/014662168400800303</a>.</p>
 </div>
 </div>
@@ -636,13 +609,10 @@ included, and its standard error is finite and positive.</p></li>
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">catsim.estimation.</span></span><span class="sig-name descname"><span class="pre">OwenEstimator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">prior_mean</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior_sd</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_nodes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">21</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">half_width</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">5.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/catsim/estimation/bayesian.html#OwenEstimator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#catsim.estimation.OwenEstimator" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="index.html#catsim.estimation.BaseEstimator" title="catsim.estimation.base.BaseEstimator"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseEstimator</span></code></a></p>
 <p>Owen’s sequential Bayesian estimator: a normal approximation of the posterior, updated one response at a time.</p>
-<p>Each response, in administration order, turns the current normal approximation, at first the
-prior, into the normal with the mean and standard deviation of that approximation times the
-response’s likelihood; see <a class="reference internal" href="#"><span class="doc">Owen Sequential Bayesian Estimator</span></a>. Each update is
-irtlib’s EAP estimate on grids of <code class="docutils literal notranslate"><span class="pre">n_nodes</span></code> nodes: the first reaches <code class="docutils literal notranslate"><span class="pre">half_width</span></code> standard
-deviations of the approximation either side of its mean, and the next ones are recentred on the
-update until its mean, <code class="docutils literal notranslate"><span class="pre">half_width</span></code> of its standard deviations either side, fits in one. The
-estimator keeps nothing between calls: each call replays the context’s responses from the prior.</p>
+<p>The estimate is irtlib’s <a class="reference external" href="https://douglasrizzo.com.br/irtlib/dev/methods/ability/sequential-bayes.html#irtlib.ability.sequential_bayes" title="(in irtlib v0.1.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">sequential_bayes()</span></code></a> of the session’s responses, in
+administration order, under a normal prior; see <a class="reference internal" href="#"><span class="doc">Owen Sequential Bayesian Estimator</span></a>.
+The estimator keeps nothing between calls: each call replays the context’s responses from the
+prior.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">
@@ -650,9 +620,11 @@ estimator keeps nothing between calls: each call replays the context’s respons
 </dd>
 <dt><strong>prior_sd</strong><span class="classifier">float, optional</span></dt><dd><p>Standard deviation of the normal prior, at least 1e-5. Default is 1.</p>
 </dd>
-<dt><strong>n_nodes</strong><span class="classifier">int, optional</span></dt><dd><p>Number of nodes of each grid of an update, both ends included. Default is 21.</p>
+<dt><strong>n_nodes</strong><span class="classifier">int, optional</span></dt><dd><p>Number of nodes of a grid over an update’s mean plus or minus <code class="docutils literal notranslate"><span class="pre">half_width</span></code> of its standard
+deviations, both ends included; at least 5. Default is 21.</p>
 </dd>
-<dt><strong>half_width</strong><span class="classifier">float, optional</span></dt><dd><p>How many standard deviations a grid reaches either side of the mean, at least 1. Default is 5.</p>
+<dt><strong>half_width</strong><span class="classifier">float, optional</span></dt><dd><p>How many standard deviations a grid reaches at least either side of an update’s mean, finite and
+at least 1. Default is 5.</p>
 </dd>
 </dl>
 </dd>
@@ -760,10 +732,7 @@ number of nodes evaluated over all the updates.</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#motivation">Motivation</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#definition">Definition</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#computation">Computation</a></li>
-</ul>
-</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#definition">Definition</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#parameters">Parameters</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#behavior-and-comparison">Behavior and Comparison</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#guarantees">Guarantees</a></li>
