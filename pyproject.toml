@@ -38,7 +38,7 @@ description = "Computerized adaptive testing toolkit"
 # irtlib: the item response theory catsim builds on (ADR-0024), at a commit of its dev branch until its
 # first release, which the next release of catsim waits for, since PyPI refuses a dependency given as a URL.
 dependencies = [
-    "irtlib @ git+https://github.com/douglasrizzo/irtlib@a206f17db098ab3a4b6f392364cf19506185172d",
+    "irtlib @ git+https://github.com/douglasrizzo/irtlib@93f4983f92cf9d85dd1cf9587d9a2fe6debb7c7a",
     "numpy>=2.3.1",
     "scipy>=1.16",
 ]
