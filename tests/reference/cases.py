@@ -219,7 +219,7 @@ def _estimation_cases() -> dict[str, Case]:
 
 ESTIMATION_EXEMPT = {
   "BaseEstimator": "abstract",
-  "OwenEstimator": "added after adda72dc; tested against SciPy's integrals in test_estimation.py",
+  "OwenEstimator": "added after adda72dc; its estimate is irtlib's sequential_bayes, tested in irtlib",
 }
 
 # The selection family.

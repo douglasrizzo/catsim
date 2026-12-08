@@ -38,7 +38,7 @@ gives the better design (`AGENTS.md`).
 
 <!-- backlog-index:start -->
 
-34 cards: 15 ready, 5 needs-research, 7 needs-decision, 3 blocked, 4 parked.
+33 cards: 15 ready, 5 needs-research, 7 needs-decision, 2 blocked, 4 parked.
 
 ## Waiting for the maintainer
 
@@ -85,7 +85,6 @@ gives the better design (`AGENTS.md`).
 | [Save and load simulation results, and the cost of unpickling them](analysis/saving-results.md) | analysis | decision | needs-decision | M |  | Wang & Vispoel (1998) walkthrough; Babcock & Weiss (2012) walkthrough; Chang & Ying (1999) walkthrough |
 | [Content-constrained selection (content balancing, WDM, Sympson-Hetter with content, shadow tests)](content/content-constrained-selection.md) | content | technique | needs-research | L |  | catR comparison; strategies literature review (April 2026) |
 | [Let WarmLikelihoodEstimator report irtlib's corrected and sandwich standard errors](estimation/wle-standard-error.md) | estimation | feature | ready | S |  | technique-wave report on the WLE standard error |
-| [Take Owen's sequential estimate from irtlib](estimation/owen-from-irtlib.md) | estimation | maintenance | blocked | S |  | technique-wave report on the Owen estimator |
 | [Starting rules (catR `randomCAT`'s `start` list)](initialization/starting-rules.md) | initialization | technique | needs-research | M |  | catR comparison |
 | [Editorial review of every document against the charter, and drift checks](maintenance/editorial-review.md) | maintenance | maintenance | ready | M |  | documentation charter |
 | [One annotation for responses across the package?](maintenance/responses-annotation.md) | maintenance | decision | needs-decision | S |  | ADR audit (#225) |
