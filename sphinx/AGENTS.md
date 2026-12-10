@@ -203,10 +203,23 @@ Each kind has one job, audience and level. "Not here" names where the excluded m
   target the bank cannot reach, or an overlap rate that is `None` for tests of different lengths.
 - **Not here:** design rationale (link the ADR), history, a method's definition (link its technique
   page), every parameter of a class (link the API reference).
+- **Code:** every example runs in the test suite, so a page cannot drift from the code. pytest runs
+  each page as a doctest (`--doctest-glob` in `pyproject.toml`), its examples in order in one
+  namespace.
+  - An example is a `pycon` block: `>>>` and `...` prompts, and each call's printed output under it.
+  - A figure's code is a plot directive whose content takes the same prompts, so the build draws it
+    and the suite runs it. It assigns the axes a plot returns rather than calling
+    `matplotlib.pyplot.show()`, which warns under Agg, the backend `tests/conftest.py` sets.
+  - A blank line comes before each closing fence; without it, doctest reads the fence as output. A
+    blank line of output is written `<BLANKLINE>`, which the rendered page hides.
+  - Every random draw takes a seed, so the output repeats on the same versions of catsim and NumPy;
+    CI checks it on every platform it tests.
+  - Code that cannot run in a session, such as a script's `if __name__ == "__main__":` guard, is a
+    `python` block that only outlines the file and prints nothing.
 - **Length:** about 800-1,500 words each.
 - **Review:**
   - Can the reader finish the task from this page alone, following links only for depth?
-  - Does every code block run as written, in order?
+  - Does every number in the prose follow from the output the page shows?
   - Does it re-explain a topic whose home is elsewhere?
 
 ### Technique pages (`sphinx/api/techniques/<family>/`)
@@ -404,6 +417,7 @@ asks:
 3. **One home:** does it re-explain a topic whose home is elsewhere, rather than link it?
 4. **Terms:** does every term and symbol match "Terms and notation"?
 5. **Code:** does every example run as written against the current API, importing from the package's
-   exports? No test runs the code in Sphinx pages and README; only doctests and notebooks are run.
+   exports? pytest runs the `pycon` examples of the Sphinx pages and the docstrings, and the
+   notebooks; the docs build runs the other plot directives; nothing runs the README's code.
 6. **Build:** does the docs build pass with no new warnings?
 7. **Length:** is the document within its budget?

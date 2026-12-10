@@ -9,19 +9,18 @@ of strategy must do, and ends by running all four in one simulation. It assumes
 
 The examples share these imports:
 
-```python
-from typing import override
+```pycon
+>>> from typing import override
+>>> import numpy
+>>> from catsim import CatEngine, Estimate, NoItemsAvailableError, StepContext, simulate
+>>> from catsim.estimation import BaseEstimator
+>>> from catsim.initialization import BaseInitializer
+>>> from catsim.selection import BaseSelector, below_cap, check_r_max, pick_best, remaining
+>>> from catsim.stopping import BaseStopper, MaxLengthStopper, StopRule
+>>> from irtlib import ItemBank
+>>> from irtlib.irt import log_likelihood
+>>> from irtlib.typing import IntArray
 
-import numpy
-
-from catsim import CatEngine, Estimate, NoItemsAvailableError, StepContext, simulate
-from catsim.estimation import BaseEstimator
-from catsim.initialization import BaseInitializer
-from catsim.selection import BaseSelector, below_cap, check_r_max, pick_best, remaining
-from catsim.stopping import BaseStopper, MaxLengthStopper, StopRule
-from irtlib import ItemBank
-from irtlib.irt import log_likelihood
-from irtlib.typing import IntArray
 ```
 
 The item bank, the item response functions and the array types come from
@@ -36,17 +35,18 @@ An initializer gives each session its ability estimate before the first item. Wh
 starts at the same estimate, every examinee gets the same first item. This initializer starts each
 session near the bank's median difficulty, moved at random by up to `spread`:
 
-```python
-class MedianDifficultyInitializer(BaseInitializer):
-    """Start near the bank's median difficulty, moved at random by up to `spread`."""
+```pycon
+>>> class MedianDifficultyInitializer(BaseInitializer):
+...     """Start near the bank's median difficulty, moved at random by up to `spread`."""
+...
+...     def __init__(self, spread: float = 0.5) -> None:
+...         self.spread = spread
+...
+...     @override
+...     def initialize(self, *, item_bank: ItemBank, rng: numpy.random.Generator) -> float:
+...         median = float(numpy.median(item_bank.difficulty))
+...         return median + rng.uniform(-self.spread, self.spread)
 
-    def __init__(self, spread: float = 0.5) -> None:
-        self.spread = spread
-
-    @override
-    def initialize(self, *, item_bank: ItemBank, rng: numpy.random.Generator) -> float:
-        median = float(numpy.median(item_bank.difficulty))
-        return median + rng.uniform(-self.spread, self.spread)
 ```
 
 **What an initializer must do:** implement
@@ -79,21 +79,22 @@ a grid of abilities and returns the grid point where it is highest. Its standard
 $1/\sqrt{I(\hat{\theta}) + 1}$, where $I(\hat{\theta})$ is the test information at the estimate and
 the 1 comes from the prior.
 
-```python
-class GridMAPEstimator(BaseEstimator):
-    """Return the most probable ability on a grid, under a standard normal prior."""
+```pycon
+>>> class GridMAPEstimator(BaseEstimator):
+...     """Return the most probable ability on a grid, under a standard normal prior."""
+...
+...     def __init__(self, low: float = -4.0, high: float = 4.0, points: int = 161) -> None:
+...         self.grid = numpy.linspace(low, high, points)
+...
+...     @override
+...     def estimate(self, context: StepContext) -> Estimate:
+...         items = context.item_bank.get_items(context.administered_items)
+...         # one row of responses, the session's, gives one row of log-likelihoods
+...         log_posterior = log_likelihood(self.grid, [context.responses], items)[0] - self.grid**2 / 2
+...         theta = float(self.grid[numpy.argmax(log_posterior)])
+...         information = context.item_bank.total_information(theta, context.administered_items)
+...         return Estimate(theta=theta, se=1 / numpy.sqrt(information + 1), evaluations=self.grid.size)
 
-    def __init__(self, low: float = -4.0, high: float = 4.0, points: int = 161) -> None:
-        self.grid = numpy.linspace(low, high, points)
-
-    @override
-    def estimate(self, context: StepContext) -> Estimate:
-        items = context.item_bank.get_items(context.administered_items)
-        # one row of responses, the session's, gives one row of log-likelihoods
-        log_posterior = log_likelihood(self.grid, [context.responses], items)[0] - self.grid**2 / 2
-        theta = float(self.grid[numpy.argmax(log_posterior)])
-        information = context.item_bank.total_information(theta, context.administered_items)
-        return Estimate(theta=theta, se=1 / numpy.sqrt(information + 1), evaluations=self.grid.size)
 ```
 
 The estimator, the selector and the stopper receive a {py:class}`~catsim.StepContext`: what they
@@ -136,23 +137,24 @@ of the area the session has had least, among the items under an exposure cap. Th
 configuration; how many items of each area the session has had, it counts from the context at every
 call.
 
-```python
-class ContentBalancedSelector(BaseSelector):
-    """Give the most informative item of the content area given least so far."""
+```pycon
+>>> class ContentBalancedSelector(BaseSelector):
+...     """Give the most informative item of the content area given least so far."""
+...
+...     def __init__(self, areas: IntArray, r_max: float = 1.0) -> None:
+...         self.areas = numpy.asarray(areas)
+...         self.n_areas = int(numpy.max(self.areas)) + 1
+...         self.r_max = check_r_max(r_max)
+...
+...     @override
+...     def select(self, context: StepContext) -> int:
+...         candidates = remaining(context)
+...         given = numpy.bincount(self.areas[list(context.administered_items)], minlength=self.n_areas)
+...         open_areas = numpy.unique(self.areas[candidates])
+...         area = open_areas[numpy.argmin(given[open_areas])]
+...         in_area = below_cap(candidates[self.areas[candidates] == area], context.exposure_rates, self.r_max)
+...         return pick_best(in_area, context.item_bank.information(context.theta)[in_area], context.rng)
 
-    def __init__(self, areas: IntArray, r_max: float = 1.0) -> None:
-        self.areas = numpy.asarray(areas)
-        self.n_areas = int(numpy.max(self.areas)) + 1
-        self.r_max = check_r_max(r_max)
-
-    @override
-    def select(self, context: StepContext) -> int:
-        candidates = remaining(context)
-        given = numpy.bincount(self.areas[list(context.administered_items)], minlength=self.n_areas)
-        open_areas = numpy.unique(self.areas[candidates])
-        area = open_areas[numpy.argmin(given[open_areas])]
-        in_area = below_cap(candidates[self.areas[candidates] == area], context.exposure_rates, self.r_max)
-        return pick_best(in_area, context.item_bank.information(context.theta)[in_area], context.rng)
 ```
 
 Among the areas with items left, `argmin` picks the area given least, the lowest-numbered on a tie.
@@ -179,17 +181,15 @@ A strategy can be called by hand, which is how to test one. A context needs only
 generator; its other fields default to an empty test. For a session that an engine runs,
 {py:meth}`CatEngine.context <catsim.CatEngine.context>` returns the context its selector sees next.
 
-```python
-item_bank = ItemBank.generate(300, "3PL", rng=1)
-areas = numpy.resize([0, 1, 2], item_bank.n_items)
-selector = ContentBalancedSelector(areas, r_max=0.3)
-context = StepContext(item_bank=item_bank, rng=numpy.random.default_rng(0), administered_items=(0, 1), responses=(True, False))
-item = selector.select(context)
-print(item, areas[item])
-```
-
-```text
+```pycon
+>>> item_bank = ItemBank.generate(300, "3PL", rng=1)
+>>> areas = numpy.resize([0, 1, 2], item_bank.n_items)
+>>> selector = ContentBalancedSelector(areas, r_max=0.3)
+>>> context = StepContext(item_bank=item_bank, rng=numpy.random.default_rng(0), administered_items=(0, 1), responses=(True, False))
+>>> item = selector.select(context)
+>>> print(item, areas[item])
 155 2
+
 ```
 
 The items belong to the three areas in turn: 0, 1, 2, 0, 1, 2 and so on. Items 0 and 1 are of areas
@@ -202,20 +202,21 @@ much more about the examinee. This stopper ends it once the most informative can
 less than `min_info` at the current estimate, a simpler version of the built-in
 {py:class}`~catsim.stopping.MinInfoInBankStopper`:
 
-```python
-class MinInfoStopper(BaseStopper):
-    """Stop once no candidate item gives at least `min_info` at the current estimate."""
+```pycon
+>>> class MinInfoStopper(BaseStopper):
+...     """Stop once no candidate item gives at least `min_info` at the current estimate."""
+...
+...     def __init__(self, min_info: float) -> None:
+...         self.min_info = min_info
+...
+...     @override
+...     def stop(self, context: StepContext) -> bool:
+...         try:
+...             candidates = remaining(context)
+...         except NoItemsAvailableError:
+...             return False  # the engine ends a session whose items ran out
+...         return bool(numpy.max(context.item_bank.information(context.theta)[candidates]) < self.min_info)
 
-    def __init__(self, min_info: float) -> None:
-        self.min_info = min_info
-
-    @override
-    def stop(self, context: StepContext) -> bool:
-        try:
-            candidates = remaining(context)
-        except NoItemsAvailableError:
-            return False  # the engine ends a session whose items ran out
-        return bool(numpy.max(context.item_bank.information(context.theta)[candidates]) < self.min_info)
 ```
 
 **What a stopper must do:** implement {py:meth}`~catsim.stopping.BaseStopper.stop`, which the
@@ -230,27 +231,25 @@ The four strategies go wherever built-in ones do. Here a {py:class}`~catsim.stop
 combines the custom stopper with a length cap of 30 items and a minimum of 5, as it combines
 built-in stoppers:
 
-```python
-engine = CatEngine(
-    item_bank,
-    MedianDifficultyInitializer(spread=0.5),
-    selector,
-    GridMAPEstimator(),
-    StopRule(MinInfoStopper(0.5), MaxLengthStopper(30), min_items=5),
-)
-true_thetas = numpy.random.default_rng(2).normal(0, 1, 500)
-result = simulate(engine, true_thetas=true_thetas, rng=3)
-lengths = result.examinees()["test_length"]
-first_items = {session.administered_items[0] for session in result.sessions}
-print(areas[list(result.sessions[0].administered_items[:9])])
-print(f"{len(first_items)} first items, highest exposure rate {result.exposure_rates().value.max():.2f}")
-print(f"{numpy.sum(lengths < 30)} tests end before 30 items; RMSE {result.rmse().value:.3f}")
-```
-
-```text
+```pycon
+>>> engine = CatEngine(
+...     item_bank,
+...     MedianDifficultyInitializer(spread=0.5),
+...     selector,
+...     GridMAPEstimator(),
+...     StopRule(MinInfoStopper(0.5), MaxLengthStopper(30), min_items=5),
+... )
+>>> true_thetas = numpy.random.default_rng(2).normal(0, 1, 500)
+>>> result = simulate(engine, true_thetas=true_thetas, rng=3)
+>>> lengths = result.examinees()["test_length"]
+>>> first_items = {session.administered_items[0] for session in result.sessions}
+>>> print(areas[list(result.sessions[0].administered_items[:9])])
 [0 1 2 0 1 2 0 1 2]
+>>> print(f"{len(first_items)} first items, highest exposure rate {result.exposure_rates().value.max():.2f}")
 20 first items, highest exposure rate 0.30
+>>> print(f"{numpy.sum(lengths < 30)} tests end before 30 items; RMSE {result.rmse().value:.3f}")
 21 tests end before 30 items; RMSE 0.243
+
 ```
 
 Each test takes its items from the three areas in turn, as the first nine items of the first test

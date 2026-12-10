@@ -191,6 +191,7 @@ given: `True` or 1 for a correct response, `False` or 0 for an incorrect one.
 
 ```pycon
 >>> responses = [True, True, False, True, False]
+
 ```
 
 Estimators fall into two groups. Maximum likelihood estimators return the ability at which the

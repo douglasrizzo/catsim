@@ -226,12 +226,13 @@ docs = [
 ]
 
 [tool.pytest.ini_options]
-# The suite and the package's docstring examples.
-testpaths = ["tests", "src/catsim"]
+# The suite, the package's docstring examples and the documentation's `pycon` examples.
+testpaths = ["tests", "src/catsim", "sphinx/**/*.md"]
 # importlib: the tests and the docstring examples both import the catsim that is installed. With the
 # default mode, running the suite from an unpacked sdist imported src/catsim a second time beside the
-# installed package and failed with "import file mismatch".
-addopts = "--strict-markers --strict-config --doctest-modules --import-mode=importlib"
+# installed package and failed with "import file mismatch". --doctest-glob: a Markdown page runs as a
+# doctest, each page in one namespace from its first example to its last.
+addopts = "--strict-markers --strict-config --doctest-modules --doctest-glob=*.md --import-mode=importlib"
 xfail_strict = true
 filterwarnings = [
     "error",
