@@ -34,7 +34,7 @@ uv run pytest -q
 uv run pre-commit run --all-files
 ```
 
-pytest also runs the docstring examples in `src/catsim`, and turns warnings into errors. The hooks run Ruff, ty, pylint, import-linter (the layer contracts in `pyproject.toml`), vulture, typos and the notebooks.
+pytest also runs the docstring examples in `src/catsim` and the `pycon` examples of the documentation's pages, and turns warnings into errors. The hooks run Ruff, ty, pylint, import-linter (the layer contracts in `pyproject.toml`), vulture, typos and the notebooks.
 
 The tutorials are `.ipynb` files in `notebooks/`, versioned with the package so that they open from GitHub and Colab and are checked as the API changes. Commit them without outputs: pre-commit strips the outputs (nbstripout) and runs the notebooks a commit changes (nbmake), and CI runs every notebook, so a notebook that fails to run fails the gate like a failing test. If you change a notebook, run the notebooks too:
 

@@ -38,6 +38,10 @@ myst_enable_extensions = [
   "fieldlist",
 ]
 
+# pytest runs the pages' pycon examples as doctests, which need a blank line before each closing
+# fence; Sphinx keeps the newlines at the ends of a pycon block unless the lexer strips them.
+highlight_options = {"pycon": {"stripnl": True}}
+
 # Mermaid diagrams are drawn in the reader's browser, and sphinxcontrib-mermaid redraws them
 # when the page switches between light and dark mode. Mermaid writes each diagram's natural
 # size into the SVG (useMaxWidth off), which _static/mermaid.css keeps unless the diagram is

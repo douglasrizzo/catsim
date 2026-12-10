@@ -18,18 +18,17 @@ A test is an item bank and four strategies: an *initializer* gives the first abi
     :nofigs:
     :include-source: true
 
-    import numpy
+    >>> import numpy
+    >>> from catsim import CatEngine, simulate
+    >>> from catsim.estimation import EAPEstimator
+    >>> from catsim.initialization import FixedPointInitializer
+    >>> from catsim.selection import MaxInfoSelector
+    >>> from catsim.stopping import MaxLengthStopper, StandardErrorStopper, StopRule
+    >>> from irtlib import ItemBank
+    >>> item_bank = ItemBank.generate(300, "3PL", rng=1)
+    >>> stopper = StopRule(StandardErrorStopper(0.35), MaxLengthStopper(30))
+    >>> engine = CatEngine(item_bank, FixedPointInitializer(0.0), MaxInfoSelector(), EAPEstimator(), stopper)
 
-    from catsim import CatEngine, simulate
-    from catsim.estimation import EAPEstimator
-    from catsim.initialization import FixedPointInitializer
-    from catsim.selection import MaxInfoSelector
-    from catsim.stopping import MaxLengthStopper, StandardErrorStopper, StopRule
-    from irtlib import ItemBank
-
-    item_bank = ItemBank.generate(300, "3PL", rng=1)
-    stopper = StopRule(StandardErrorStopper(0.35), MaxLengthStopper(30))
-    engine = CatEngine(item_bank, FixedPointInitializer(0.0), MaxInfoSelector(), EAPEstimator(), stopper)
 ```
 
 `ItemBank.generate` draws 300 items of the three-parameter
@@ -60,8 +59,9 @@ otherwise give them every item in the bank.
     :nofigs:
     :include-source: true
 
-    true_thetas = numpy.random.default_rng(2).normal(0, 1, 500)
-    result = simulate(engine, true_thetas=true_thetas, rng=3)
+    >>> true_thetas = numpy.random.default_rng(2).normal(0, 1, 500)
+    >>> result = simulate(engine, true_thetas=true_thetas, rng=3)
+
 ```
 
 {py:func}`~catsim.simulate` gives one test to each true ability, in the order of `true_thetas`, which
@@ -81,24 +81,24 @@ same result; {doc}`reproducibility` explains how a study is seeded. `progress` t
 `simulate` returns a {py:class}`~catsim.SimulationResult`, which holds the sessions, in the order of
 `true_thetas`, and computes the run's metrics:
 
-```python
-for name in ("bias", "rmse", "test_length", "se"):
-    value, mc_se = getattr(result, name)()
-    print(f"{name}: {value:.3f} ± {mc_se:.3f}")
-examinees = result.examinees()
-print(f"tests at the 30-item cap: {numpy.mean(examinees['test_length'] == 30):.2f}")
-print(f"highest exposure rate: {result.exposure_rates().value.max():.2f}")
-print(f"overlap rate: {result.overlap_rate()}")
-```
-
-```text
+```pycon
+>>> for name in ("bias", "rmse", "test_length", "se"):
+...     value, mc_se = getattr(result, name)()
+...     print(f"{name}: {value:.3f} ± {mc_se:.3f}")
 bias: 0.025 ± 0.016
 rmse: 0.350 ± 0.016
 test_length: 11.478 ± 0.135
 se: 0.339 ± 0.000
-tests at the 30-item cap: 0.01
-highest exposure rate: 1.00
+>>> examinees = result.examinees()
+>>> at_cap = examinees["test_length"] == 30
+>>> print(f"tests at the 30-item cap: {at_cap.sum()}, {(examinees['se'][at_cap] > 0.35).sum()} of them above the target")
+tests at the 30-item cap: 3, 2 of them above the target
+>>> rates = result.exposure_rates().value
+>>> print(f"highest exposure rate: {rates.max():.2f}, share of the bank never given: {numpy.mean(rates == 0):.2f}")
+highest exposure rate: 1.00, share of the bank never given: 0.67
+>>> print(f"overlap rate: {result.overlap_rate()}")
 overlap rate: None
+
 ```
 
 Each metric is a {py:class}`~catsim.metrics.Metric`, the value and its *Monte Carlo standard error*:
@@ -130,22 +130,20 @@ name, the response and the estimate after it; `deciles()` the metrics by decile 
 ability; and `ability_levels()` the same metrics at each distinct true ability, for a design that
 gives many examinees each of a few abilities, which deciles would group unevenly:
 
-```python
-print(list(result.steps()))
-deciles = result.deciles()
-for decile in (0, 4, 9):
-    print(
-        f"decile {decile}: mean ability {deciles['true_theta'][decile]:+.2f}, "
-        f"bias {deciles['bias'][decile]:+.2f}, RMSE {deciles['rmse'][decile]:.2f}, "
-        f"length {deciles['test_length'][decile]:.1f}"
-    )
-```
-
-```text
+```pycon
+>>> list(result.steps())
 ['session', 'position', 'item', 'name', 'response', 'theta', 'se', 'evaluations', 'true_theta']
+>>> deciles = result.deciles()
+>>> for decile in (0, 4, 9):
+...     print(
+...         f"decile {decile}: mean ability {deciles['true_theta'][decile]:+.2f}, "
+...         f"bias {deciles['bias'][decile]:+.2f}, RMSE {deciles['rmse'][decile]:.2f}, "
+...         f"length {deciles['test_length'][decile]:.1f}"
+...     )
 decile 0: mean ability -1.77, bias +0.36, RMSE 0.58, length 12.0
 decile 4: mean ability -0.21, bias +0.05, RMSE 0.28, length 10.5
 decile 9: mean ability +1.76, bias -0.21, RMSE 0.43, length 15.5
+
 ```
 
 The examinees at both ends of the scale get longer tests and less accurate estimates: the bank has
@@ -161,23 +159,20 @@ in the bank's order: 1 or `True` for a correct answer, 0 or `False` for an incor
 where an answer is missing. Here a matrix drawn from the model stands in for real data from two test
 forms, each examinee having answered one:
 
-```python
-draws = numpy.random.default_rng(4).random((500, item_bank.n_items))
-responses = numpy.where(draws < item_bank.icc(true_thetas), 1.0, 0.0)
-responses[:250, 1::2] = numpy.nan
-responses[250:, ::2] = numpy.nan
-
-recorded = simulate(engine, responses=responses, rng=3)
-print(f"mean test length {recorded.test_length().value:.1f}")
-try:
-    recorded.rmse()
-except ValueError as error:
-    print(error)
-```
-
-```text
+```pycon
+>>> draws = numpy.random.default_rng(4).random((500, item_bank.n_items))
+>>> responses = numpy.where(draws < item_bank.icc(true_thetas), 1.0, 0.0)
+>>> responses[:250, 1::2] = numpy.nan
+>>> responses[250:, ::2] = numpy.nan
+>>> recorded = simulate(engine, responses=responses, rng=3)
+>>> print(f"mean test length {recorded.test_length().value:.1f}")
 mean test length 12.8
+>>> try:
+...     recorded.rmse()
+... except ValueError as error:
+...     print(error)
 rmse needs the examinees' true abilities, and this result has none; pass true_thetas to simulate with the responses when they are known
+
 ```
 
 An examinee is given only the items they answered, and one who runs out of them ends with
@@ -195,38 +190,34 @@ The metrics of one run depend on its random draws. To compare strategies, run ea
 replications, on the same item bank and the same population, with the same seeds for every
 strategy, and compare them replication by replication:
 
-```python
-from catsim.selection import RandomesqueSelector
-
-selectors = {
-    "max info": MaxInfoSelector(),
-    "max info, r_max=0.2": MaxInfoSelector(r_max=0.2),
-    "randomesque": RandomesqueSelector(bin_size=5),
-}
-seeds = range(10)
-rmse = {}
-for name, selector in selectors.items():
-    engine = CatEngine(item_bank, FixedPointInitializer(0.0), selector, EAPEstimator(), stopper)
-    results = [simulate(engine, true_thetas=true_thetas, rng=seed) for seed in seeds]
-    rmse[name] = numpy.array([result.rmse().value for result in results])
-    length = numpy.mean([result.test_length().value for result in results])
-    exposure = numpy.mean([result.exposure_rates().value.max() for result in results])
-    print(f"{name}: RMSE {rmse[name].mean():.3f}, length {length:.1f}, top exposure {exposure:.2f}")
-
-pairs = [("max info, r_max=0.2", "randomesque"), ("max info", "randomesque"), ("max info", "max info, r_max=0.2")]
-for first, second in pairs:
-    difference = rmse[first] - rmse[second]
-    standard_error = numpy.std(difference, ddof=1) / numpy.sqrt(len(difference))
-    print(f"{first} minus {second}: RMSE {difference.mean():+.3f} ± {standard_error:.3f}")
-```
-
-```text
+```pycon
+>>> from catsim.selection import RandomesqueSelector
+>>> selectors = {
+...     "max info": MaxInfoSelector(),
+...     "max info, r_max=0.2": MaxInfoSelector(r_max=0.2),
+...     "randomesque": RandomesqueSelector(bin_size=5),
+... }
+>>> seeds = range(10)
+>>> rmse = {}
+>>> for name, selector in selectors.items():
+...     engine = CatEngine(item_bank, FixedPointInitializer(0.0), selector, EAPEstimator(), stopper)
+...     results = [simulate(engine, true_thetas=true_thetas, rng=seed) for seed in seeds]
+...     rmse[name] = numpy.array([result.rmse().value for result in results])
+...     length = numpy.mean([result.test_length().value for result in results])
+...     exposure = numpy.mean([result.exposure_rates().value.max() for result in results])
+...     print(f"{name}: RMSE {rmse[name].mean():.3f}, length {length:.1f}, top exposure {exposure:.2f}")
 max info: RMSE 0.342, length 11.5, top exposure 1.00
 max info, r_max=0.2: RMSE 0.345, length 12.3, top exposure 0.20
 randomesque: RMSE 0.349, length 11.9, top exposure 0.51
+>>> pairs = [("max info, r_max=0.2", "randomesque"), ("max info", "randomesque"), ("max info", "max info, r_max=0.2")]
+>>> for first, second in pairs:
+...     difference = rmse[first] - rmse[second]
+...     standard_error = numpy.std(difference, ddof=1) / numpy.sqrt(len(difference))
+...     print(f"{first} minus {second}: RMSE {difference.mean():+.3f} ± {standard_error:.3f}")
 max info, r_max=0.2 minus randomesque: RMSE -0.004 ± 0.005
 max info minus randomesque: RMSE -0.007 ± 0.006
 max info minus max info, r_max=0.2: RMSE -0.003 ± 0.005
+
 ```
 
 The output shows the trade-off between precision and exposure. The cap `r_max=0.2` keeps every
@@ -254,9 +245,10 @@ population, and the results at each ability depend on its place in the order. A 
 models examinees who arrive at random. A design that gives many examinees each of a few abilities
 comes sorted from `numpy.repeat`, so shuffle it:
 
-```python
-rng = numpy.random.default_rng(5)
-design = rng.permutation(numpy.repeat(numpy.linspace(-3, 3, 13), 100))
+```pycon
+>>> rng = numpy.random.default_rng(5)
+>>> design = rng.permutation(numpy.repeat(numpy.linspace(-3, 3, 13), 100))
+
 ```
 
 The result keeps the shuffled order, and `ability_levels()` groups the sessions by true ability
@@ -276,28 +268,27 @@ module; {doc}`reproducibility` shows both.
 
 ## Plot the Results
 
-The plots need matplotlib, which the plot extra installs: `pip install 'catsim[plot]'`.
+The plots need matplotlib, which the plot extra installs: `pip install 'catsim[plot]'`. Called
+without `ax`, each plot draws a figure of its own; each returns its axes, and a script shows the
+figures with `matplotlib.pyplot.show()`.
 
 ```{eval-rst}
 .. plot::
     :context: close-figs
     :include-source: true
 
-    import matplotlib.pyplot as plt
+    >>> from catsim import plot
+    >>> ax = plot.session_progress(result.sessions[0], item_bank, true_theta=true_thetas[0])
+    >>> ax = plot.item_exposure(result.exposure_rates().value, item_bank, par="b")
 
-    from catsim import plot
-
-    plot.session_progress(result.sessions[0], item_bank, true_theta=true_thetas[0])
-    plot.item_exposure(result.exposure_rates().value, item_bank, par="b")
-    plt.show()
 ```
 
 The first figure follows one examinee: the ability estimate after each item, with a band of one
 standard error on each side, the difficulty of each item given and the true ability. The band
 narrows as items are given, and the test ends when the standard error reaches the target. The
 second figure draws each item's exposure rate at its difficulty. In this run, the items given most
-are among the most discriminating, with difficulties near the middle of the population, and more
-than half of the bank is never given.
+are among the most discriminating, with difficulties near the middle of the population, and two
+thirds of the bank are never given.
 
 For a study, {py:func}`~catsim.plot.metric_by_ability` draws a column of `deciles()` with its Monte
 Carlo error bars, and {py:func}`~catsim.plot.recovery` the final estimates against the true

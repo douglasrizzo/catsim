@@ -10,19 +10,18 @@ step by step, then lists what catsim checks in its inputs and what stays with th
 
 ## Configure the Test Once
 
-```python
-import numpy
+```pycon
+>>> import numpy
+>>> from catsim import CatEngine
+>>> from catsim.estimation import EAPEstimator
+>>> from catsim.initialization import FixedPointInitializer
+>>> from catsim.selection import MaxInfoSelector
+>>> from catsim.stopping import MaxLengthStopper, StandardErrorStopper, StopRule
+>>> from irtlib import ItemBank
+>>> item_bank = ItemBank.generate(200, "3PL", rng=7)
+>>> stopper = StopRule(StandardErrorStopper(0.4), MaxLengthStopper(25), min_items=5)
+>>> engine = CatEngine(item_bank, FixedPointInitializer(0.0), MaxInfoSelector(r_max=0.3), EAPEstimator(), stopper)
 
-from catsim import CatEngine
-from catsim.estimation import EAPEstimator
-from catsim.initialization import FixedPointInitializer
-from catsim.selection import MaxInfoSelector
-from catsim.stopping import MaxLengthStopper, StandardErrorStopper, StopRule
-from irtlib import ItemBank
-
-item_bank = ItemBank.generate(200, "3PL", rng=7)
-stopper = StopRule(StandardErrorStopper(0.4), MaxLengthStopper(25), min_items=5)
-engine = CatEngine(item_bank, FixedPointInitializer(0.0), MaxInfoSelector(r_max=0.3), EAPEstimator(), stopper)
 ```
 
 A {py:class}`~catsim.CatEngine` holds the item bank and the strategies that make up the test:
@@ -47,18 +46,16 @@ A test takes three methods: {py:meth}`~catsim.CatEngine.start` begins a
 {py:meth}`~catsim.CatEngine.answer` records the response to it. A session never changes: each
 method returns a new one, `select` within a {py:class}`~catsim.Selection`.
 
-```python
-rng = numpy.random.default_rng()
-session = engine.start(rng=rng)
-selection = engine.select(session, rng=rng)
-print(selection.item, item_bank.names[selection.item])
-session = engine.answer(selection.session, selection.item, True, rng=rng)
-print(round(session.current_theta, 2), round(session.current_se, 2), session.stop_reason)
-```
-
-```text
+```pycon
+>>> rng = numpy.random.default_rng(0)
+>>> session = engine.start(rng=rng)
+>>> selection = engine.select(session, rng=rng)
+>>> print(selection.item, item_bank.names[selection.item])
 173 item_173
+>>> session = engine.answer(selection.session, selection.item, True, rng=rng)
+>>> print(round(session.current_theta, 2), round(session.current_se, 2), session.stop_reason)
 0.45 0.9 None
+
 ```
 
 `select` returns a {py:class}`~catsim.Selection`: the item to show, the session to answer it in
@@ -76,24 +73,20 @@ fresh entropy at every step.
 A whole test is a loop that ends when `select` has no item to offer. Here a function stands in for
 the examinee:
 
-```python
-def respond(item: int) -> bool:
-    """Answer correctly the items whose difficulty is below 0.5."""
-    return bool(item_bank.difficulty[item] < 0.5)
-
-
-session = engine.start(rng=rng)
-while True:
-    selection = engine.select(session, rng=rng)
-    session = selection.session
-    if selection.item is None:
-        break
-    session = engine.answer(session, selection.item, respond(selection.item), rng=rng)
-print(len(session.administered_items), session.stop_reason, round(session.current_theta, 2))
-```
-
-```text
+```pycon
+>>> def respond(item: int) -> bool:
+...     """Answer correctly the items whose difficulty is below 0.5."""
+...     return bool(item_bank.difficulty[item] < 0.5)
+>>> session = engine.start(rng=rng)
+>>> while True:
+...     selection = engine.select(session, rng=rng)
+...     session = selection.session
+...     if selection.item is None:
+...         break
+...     session = engine.answer(session, selection.item, respond(selection.item), rng=rng)
+>>> print(len(session.administered_items), session.stop_reason, round(session.current_theta, 2))
 8 stopper 0.49
+
 ```
 
 In an application the loop is spread over requests: one calls `select` and shows the item, a later
@@ -119,12 +112,10 @@ To tell which criteria of a {py:class}`~catsim.stopping.StopRule` hold as a test
 about the session as {py:meth}`~catsim.CatEngine.context` gives it
 ({ref}`combining-stopping-rules`):
 
-```python
-print(stopper.satisfied(engine.context(session)))
-```
-
-```text
+```pycon
+>>> stopper.satisfied(engine.context(session))
 (StandardErrorStopper(max_se=0.4),)
+
 ```
 
 The standard error reached its target before the test reached 25 items.
@@ -146,19 +137,17 @@ or `answer` is called:
 A failed check raises `TypeError` or `ValueError` and changes nothing. The message names the input,
 the position, the value and the rule, and an item by its index and name:
 
-```python
-running = engine.answer(engine.start(rng=rng), 51, True, rng=rng)
-for item, response in [(3.7, True), (51, False), (60, "yes")]:
-    try:
-        engine.answer(running, item, response, rng=rng)
-    except (TypeError, ValueError) as error:
-        print(error)
-```
-
-```text
+```pycon
+>>> running = engine.answer(engine.start(rng=rng), 51, True, rng=rng)
+>>> for item, response in [(3.7, True), (51, False), (60, "yes")]:
+...     try:
+...         engine.answer(running, item, response, rng=rng)
+...     except (TypeError, ValueError) as error:
+...         print(error)
 item is 3.7; item indices must be integers
 item is 51 ('item_051'); the session has already been given that item
 response is 'yes'; responses must be bools or the integers 0 and 1
+
 ```
 
 catsim does not check whether a stored estimate is the one the responses give, or whether the
@@ -184,16 +173,14 @@ applies. The application counts how often it gives each item and computes the ra
 suits sessions that run side by side; {py:func}`~catsim.simulate` documents the rule a simulation
 uses. Here the item proposed first is passed over when its rate, 0.5, is above the cap of 0.3:
 
-```python
-session = engine.start(rng=rng)
-first = engine.select(session, rng=rng).item
-rates = numpy.zeros(item_bank.n_items)
-rates[first] = 0.5
-print(first, engine.select(session, rng=rng, exposure_rates=rates).item)
-```
-
-```text
+```pycon
+>>> session = engine.start(rng=rng)
+>>> first = engine.select(session, rng=rng).item
+>>> rates = numpy.zeros(item_bank.n_items)
+>>> rates[first] = 0.5
+>>> print(first, engine.select(session, rng=rng, exposure_rates=rates).item)
 173 143
+
 ```
 
 An application that keeps proposal counts, for example to calibrate an exposure control, adds each

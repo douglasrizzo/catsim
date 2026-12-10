@@ -107,7 +107,8 @@ Hard rules:
 - No internal names or design rationale in user pages: link the ADR.
 - One home per topic; other documents link to it.
 - When a public API changes, update its docstrings, the Sphinx pages, the notebooks and the README
-  in the same PR. No test runs the code in Sphinx pages or the README: run it by hand.
+  in the same PR. pytest runs the `pycon` examples of the Sphinx pages; run the README's code by
+  hand.
 
 ## Testing And Validation
 
@@ -117,7 +118,8 @@ Hard rules:
 - Pre-commit runs ruff, ty, pylint, import-linter, vulture, typos and the notebooks; run them all
   with `uv run pre-commit run --all-files`.
 - Preferred validation commands:
-  - `uv run pytest -q` (also runs the docstring examples in `src/catsim`; warnings are errors)
+  - `uv run pytest -q` (also runs the docstring examples in `src/catsim` and the `pycon` examples
+    of the Sphinx pages; warnings are errors)
   - `uv run ruff check .`
   - `uv run pylint src/catsim`
   - `uv run ty check`
