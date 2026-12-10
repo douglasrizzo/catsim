@@ -41,6 +41,7 @@ False
 ...     engine, true_thetas=true_thetas, rng=generator
 ... ).sessions
 False
+
 ```
 
 A seeded run repeats on the same versions of catsim and NumPy, and across platforms its results
@@ -68,6 +69,7 @@ on the tests of the examinees before it:
 True
 >>> first.sessions[4:] == simulate(engine, true_thetas=true_thetas[4:], rng=42).sessions
 False
+
 ```
 
 The first four examinees take the same tests in a run of their own. What counts is the position,
@@ -88,6 +90,7 @@ examinee 4 of the items the first engine gave, and the answers to them agree:
 >>> shared = answers.keys() & others.keys()
 >>> len(shared), all(answers[item] == others[item] for item in shared)
 (4, True)
+
 ```
 
 These are *common random numbers*: the difference between two strategies run on the same seed is
@@ -105,16 +108,14 @@ catsim draws this way.
 The metrics of one run depend on its draws. To measure their spread, run each configuration
 several times, each replication with a seed of its own:
 
-```python
-results = [simulate(engine, true_thetas=true_thetas, rng=seed) for seed in range(10)]
-rmses = [result.rmse().value for result in results]
-print(f"RMSE {numpy.mean(rmses):.3f}, standard deviation over replications {numpy.std(rmses, ddof=1):.3f}")
-print(f"Monte Carlo error of the first replication's RMSE {results[0].rmse().mc_se:.3f}")
-```
-
-```text
+```pycon
+>>> results = [simulate(engine, true_thetas=true_thetas, rng=seed) for seed in range(10)]
+>>> rmses = [result.rmse().value for result in results]
+>>> print(f"RMSE {numpy.mean(rmses):.3f}, standard deviation over replications {numpy.std(rmses, ddof=1):.3f}")
 RMSE 0.508, standard deviation over replications 0.083
+>>> print(f"Monte Carlo error of the first replication's RMSE {results[0].rmse().mc_se:.3f}")
 Monte Carlo error of the first replication's RMSE 0.078
+
 ```
 
 The whole study repeats from its seeds. Give every configuration you compare the same seeds, so that
@@ -136,45 +137,43 @@ examinee sees the exposure of the earlier examinees of its part only, so the res
 the sequential one; the cap still holds over the whole run. Record `parts`, which the result keeps
 as `result.parts`, with the seed.
 
+Here a test without an exposure cap and one with `r_max=0.2` each run in order, in four parts, and
+in four parts on four workers:
+
+```pycon
+>>> from catsim.estimation import EAPEstimator
+>>> from catsim.initialization import FixedPointInitializer
+>>> from catsim.stopping import MaxLengthStopper
+>>> item_bank = ItemBank.generate(300, "3PL", rng=1)
+>>> true_thetas = numpy.random.default_rng(2).normal(0, 1, 500)
+>>> for r_max in (1.0, 0.2):
+...     selector = MaxInfoSelector(r_max=r_max)
+...     engine = CatEngine(item_bank, FixedPointInitializer(0.0), selector, EAPEstimator(), MaxLengthStopper(20))
+...     sequential = simulate(engine, true_thetas=true_thetas, rng=3)
+...     in_parts = simulate(engine, true_thetas=true_thetas, rng=3, parts=4)
+...     on_workers = simulate(engine, true_thetas=true_thetas, rng=3, parts=4, workers=4)
+...     print(
+...         f"r_max={r_max}: parts change the tests: {in_parts.sessions != sequential.sessions}, "
+...         f"workers change them: {on_workers.sessions != in_parts.sessions}, "
+...         f"highest exposure rate {in_parts.exposure_rates().value.max():.2f}"
+...     )
+r_max=1.0: parts change the tests: False, workers change them: False, highest exposure rate 1.00
+r_max=0.2: parts change the tests: True, workers change them: False, highest exposure rate 0.20
+
+```
+
 A script that runs on workers calls `simulate` under `if __name__ == "__main__":`, as every process
 pool of Python requires: each worker imports the script, and without the guard each would start the
-study again, which fails.
+study again, which fails. Saved as a script, the study above takes this shape:
 
 ```python
 # study.py
-import numpy
-
-from catsim import CatEngine, simulate
-from catsim.estimation import EAPEstimator
-from catsim.initialization import FixedPointInitializer
-from catsim.selection import MaxInfoSelector
-from catsim.stopping import MaxLengthStopper
-from irtlib import ItemBank
-
-
 def main() -> None:
-    item_bank = ItemBank.generate(300, "3PL", rng=1)
-    true_thetas = numpy.random.default_rng(2).normal(0, 1, 2000)
-    for r_max in (1.0, 0.2):
-        selector = MaxInfoSelector(r_max=r_max)
-        engine = CatEngine(item_bank, FixedPointInitializer(0.0), selector, EAPEstimator(), MaxLengthStopper(20))
-        sequential = simulate(engine, true_thetas=true_thetas, rng=3)
-        in_parts = simulate(engine, true_thetas=true_thetas, rng=3, parts=4)
-        on_workers = simulate(engine, true_thetas=true_thetas, rng=3, parts=4, workers=4)
-        print(
-            f"r_max={r_max}: parts change the tests: {in_parts.sessions != sequential.sessions}, "
-            f"workers change them: {on_workers.sessions != in_parts.sessions}, "
-            f"highest exposure rate {in_parts.exposure_rates().value.max():.2f}"
-        )
+    ...  # build the bank, the population and the engines, and call simulate with workers
 
 
 if __name__ == "__main__":
     main()
-```
-
-```text
-r_max=1.0: parts change the tests: False, workers change them: False, highest exposure rate 1.00
-r_max=0.2: parts change the tests: True, workers change them: False, highest exposure rate 0.20
 ```
 
 The built-in strategies run on workers from anywhere, notebooks included. A custom strategy class, a
