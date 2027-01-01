@@ -200,26 +200,26 @@ line-ending = "auto"
 
 [dependency-groups]
 dev = [
-    "hypothesis>=6.170.22",
-    "import-linter>=2.17",
+    "hypothesis>=6.179.0",
+    "import-linter>=2.18",
     "ipykernel>=7.1.0",
     "matplotlib>=3.10.7",  # the plot extra: tests/test_plot.py and the notebooks
     "nbmake>=1.5.5",
     "pre-commit>=4.5.1",
-    "pylint>=4.0.5",
+    "pylint>=4.2.1",
     "pytest>=8.4.2",
     "pytest-cov>=7.0.0",
     "pytest-timeout>=2.4.0",  # the worker tests' timeout; 2.4.0 first skips it under sys.monitoring debuggers (3.12+)
-    "ruff>=0.15.9",
-    "ty>=0.0.112",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
 ]
 docs = [
     "matplotlib>=3.10.6",
-    "myst-parser>=4.0.1",
+    "myst-parser>=5.2.1",
     "numpydoc>=1.9.0",
     "sphinx>=8.1.3",
     "sphinxcontrib-bibtex>=2.6.3",
-    "pydata-sphinx-theme>=0.16.0",
+    "pydata-sphinx-theme>=0.25.0",
     "sphinxcontrib-mermaid>=2.1.1",
     "sphinx-reredirects>=1.1.0",
     "sphinx-design>=0.6.1",
